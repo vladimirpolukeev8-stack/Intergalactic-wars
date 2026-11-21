@@ -467,9 +467,9 @@ export class AccountStore {
         const room = this.ctx.storage.sql.exec("SELECT id,leader_id,visibility,status,mode,created_at FROM party_rooms WHERE id=? AND status IN ('open','queueing')", roomId).toArray()[0];
         if (!room) return null;
         const members = this.ctx.storage.sql.exec(
-          "SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.ready,m.joined_at FROM party_members m JOIN users u ON u.telegram_id=m.telegram_id WHERE m.room_id=? ORDER BY CASE WHEN m.telegram_id=? THEN 0 ELSE 1 END,m.joined_at",
+          "SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.ready,m.joined_at,p.data_json FROM party_members m JOIN users u ON u.telegram_id=m.telegram_id LEFT JOIN profiles p ON p.telegram_id=u.telegram_id WHERE m.room_id=? ORDER BY CASE WHEN m.telegram_id=? THEN 0 ELSE 1 END,m.joined_at",
           roomId, room.leader_id
-        ).toArray().map(r => ({ ...userCard(r), ready: !!r.ready }));
+        ).toArray().map(r => { let profile={}; try { profile=JSON.parse(r.data_json||"{}"); } catch {} return { ...userCard(r), ready: !!r.ready, roster:Array.isArray(profile.team)?profile.team.filter(id=>typeof id==="string").slice(0,3):[] }; });
         return { id: room.id, leaderId: room.leader_id, visibility: room.visibility, status: room.status, mode: room.mode || "", createdAt: room.created_at, members };
       };
       if (path === "/social/rooms" && request.method === "GET") {
