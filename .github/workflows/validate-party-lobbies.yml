@@ -48,6 +48,8 @@ jobs:
           grep -q '"/social/rooms/create"' src/index.js
           grep -q '"/social/rooms/start"' src/index.js
           grep -q '"/social/rooms/ticket"' src/index.js
+          grep -q '"/social/clans/members"' src/index.js
           grep -q 'data-lobby-play' public/index.html
+          ! grep -q 'try{renderMenu();' public/index.html
           grep -q 'data-social-tab="friends"' public/index.html
           grep -q 'data-social-tab="clans"' public/index.html
