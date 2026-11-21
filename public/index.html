@@ -1154,7 +1154,7 @@ async function initializeTelegramAccount(){
   }else{await putCloudProfile();}
   cloudSyncReady=true;startSocialPresence();
   window.__igwAccount=authData.user;window.__igwAccountStatus='connected';window.__igwAuthError='';
-  if(curScreen==='social')renderSocial();
+  if(curScreen==='social')renderSocial();else if(curScreen==='menu')renderLobby();
  }catch(error){
   cloudToken=null;cloudSyncReady=false;window.__igwAccountStatus='offline';
   window.__igwAuthError=String(error&&error.message||'Неизвестная ошибка авторизации');
@@ -3104,7 +3104,7 @@ document.addEventListener('click',async e=>{
  const modeChoice=e.target.closest('[data-lobby-mode]');if(modeChoice){document.querySelectorAll('[data-lobby-mode]').forEach(x=>x.classList.toggle('active',x===modeChoice));return;}
  const confirm=e.target.closest('[data-lobby-confirm]');if(confirm){const modeId=document.querySelector('[data-lobby-mode].active')?.dataset.lobbyMode||'team';confirm.disabled=true;try{await socialRequest('/rooms/settings',{mode:modeId});await socialRequest('/rooms/start',{mode:modeId});$('#modal').classList.remove('on');say2('ПОДБОР ЗАПУЩЕН · ПОДКЛЮЧАЕМ УЧАСТНИКОВ');await renderLobby();}catch(err){say2(err.message||'НЕ УДАЛОСЬ ЗАПУСТИТЬ ПОДБОР');confirm.disabled=false;}return;}
  const inviteOpen=e.target.closest('[data-lobby-invite-open]');if(inviteOpen){openModal('<h2>ПРИГЛАСИТЬ В ОТРЯД</h2><div class="lobbyInviteList">'+((socialSnapshot?.friends||[]).map(u=>'<div class="lobbyFriendRow"><div class="socialAvatar">'+(u.photoUrl?'<img src="'+socialEsc(u.photoUrl)+'" alt="">':'✦')+'</div><div><b>'+socialEsc(u.firstName||u.username||'Игрок')+'</b><small>'+(u.online?'В сети':'Не в сети')+'</small></div><button class="btn" data-social-action="room-invite" data-id="'+socialEsc(u.id)+'">+</button></div>').join('')||'<div class="socialEmpty">Список друзей пуст.</div>')+'</div><button class="btn big" data-lobby-modal-close>ЗАКРЫТЬ</button>');return;}
- if(e.target.closest('[data-lobby-visibility]')){const visibility=roomSnapshot?.room?.visibility==='public'?'private':'public';try{await socialRequest('/rooms/settings',{visibility});await renderLobby();}catch(err){say2(err.message);}return;}
+ if(e.target.closest('[data-lobby-visibility]')){openModal('<h2>ТИП ЛОББИ</h2><p class="mut">Выбери, кто сможет найти и открыть твою комнату.</p><div class="lobbyModeGrid"><button class="lobbyModeChoice" data-social-action="room-visibility" data-value="public"><b>ОТКРЫТОЕ</b><small>Видно всем игрокам</small></button><button class="lobbyModeChoice" data-social-action="room-visibility" data-value="friends"><b>ДЛЯ ДРУЗЕЙ</b><small>Видно только твоим друзьям</small></button><button class="lobbyModeChoice" data-social-action="room-visibility" data-value="private"><b>ПО ПРИГЛАШЕНИЮ</b><small>Войти можно только по приглашению</small></button></div><button class="btn big" data-lobby-modal-close>ОТМЕНА</button>');return;}
  if(e.target.closest('[data-lobby-modal-close]')){$('#modal').classList.remove('on');return;}
 });
 document.addEventListener('click',async e=>{
@@ -3124,7 +3124,7 @@ document.addEventListener('click',async e=>{
   else if(action==='room-accept'||action==='room-decline'){await socialRequest('/rooms/respond',{inviteId:id,accept:action==='room-accept'});say2(action==='room-accept'?'ТЫ ВСТУПИЛ В ЛОББИ':'ПРИГЛАШЕНИЕ ОТКЛОНЕНО');await renderLobby();return;}
   else if(action==='room-join'){await socialRequest('/rooms/join-public',{roomId:id});say2('ТЫ ВСТУПИЛ В ЛОББИ');await renderLobby();return;}
   else if(action==='room-leave'){await socialRequest('/rooms/leave',{});say2('ТЫ ПОКИНУЛ ЛОББИ');await renderLobby();return;}
-  else if(action==='room-visibility'){await socialRequest('/rooms/settings',{visibility:b.dataset.value});say2('ТИП ЛОББИ ИЗМЕНЁН');await renderLobby();return;}
+  else if(action==='room-visibility'){await socialRequest('/rooms/settings',{visibility:b.dataset.value});$('#modal').classList.remove('on');say2('ТИП ЛОББИ ИЗМЕНЁН');await renderLobby();return;}
   else if(action==='room-ready'){await socialRequest('/rooms/ready',{ready:b.dataset.value==='1'});say2(b.dataset.value==='1'?'ТЫ ГОТОВ':'ГОТОВНОСТЬ СНЯТА');await renderLobby();return;}
   else if(action==='clan-create'){await socialRequest('/clans/create',{name:val('clanName'),tag:val('clanTag')});say2('КЛАН СОЗДАН');}
   else if(action==='clan-join'){await socialRequest('/clans/join',{clanId:id});say2('ТЫ ВСТУПИЛ В КЛАН');}
