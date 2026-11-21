@@ -563,9 +563,11 @@ export class AccountStore {
         const room = membership && this.ctx.storage.sql.exec("SELECT leader_id FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
         if (!room || room.leader_id !== me) return Response.json({ error:"Настройки меняет только лидер" }, { status:403 });
         const visibility = body.visibility === "public" ? "public" : body.visibility === "private" ? "private" : null;
-        const modeValue = typeof body.mode === "string" ? body.mode.slice(0,24) : null;
-        if (visibility) this.ctx.storage.sql.exec("UPDATE party_rooms SET visibility=?,updated_at=? WHERE id=?",visibility,now,membership.room_id);
-        else this.ctx.storage.sql.exec("UPDATE party_rooms SET updated_at=? WHERE id=?",now,membership.room_id);
+        const modeValue = typeof body.mode === "string" && ["team","survival","royale","raid","tournament"].includes(body.mode) ? body.mode : null;
+        if (visibility && modeValue) this.ctx.storage.sql.exec("UPDATE party_rooms SET visibility=?,mode=?,updated_at=? WHERE id=?",visibility,modeValue,now,membership.room_id);
+        else if (visibility) this.ctx.storage.sql.exec("UPDATE party_rooms SET visibility=?,updated_at=? WHERE id=?",visibility,now,membership.room_id);
+        else if (modeValue) this.ctx.storage.sql.exec("UPDATE party_rooms SET mode=?,updated_at=? WHERE id=?",modeValue,now,membership.room_id);
+        else return Response.json({ error:"Нет настроек для изменения" }, { status:400 });
         return Response.json({ ok:true, room:roomCard(membership.room_id) });
       }
       if (path === "/social/rooms/ready" && request.method === "POST") {
@@ -594,6 +596,23 @@ export class AccountStore {
         const outgoingBattleInvites=this.ctx.storage.sql.exec("SELECT i.id,i.mode,i.status,i.created_at,u.telegram_id,u.username,u.first_name FROM battle_invites i JOIN users u ON u.telegram_id=i.to_id WHERE i.from_id=? AND i.status='pending' AND i.created_at>? ORDER BY i.created_at DESC LIMIT 20",me,now-120000).toArray().map(r=>({id:r.id,mode:r.mode,createdAt:r.created_at,to:userCard(r)}));
         const readyBattleInvites=this.ctx.storage.sql.exec("SELECT i.id,i.mode,i.from_id,i.to_id,i.created_at,u.telegram_id,u.username,u.first_name FROM battle_invites i JOIN users u ON u.telegram_id=CASE WHEN i.from_id=? THEN i.to_id ELSE i.from_id END WHERE (i.from_id=? OR i.to_id=?) AND i.status='accepted' AND i.created_at>? ORDER BY i.updated_at DESC LIMIT 10",me,me,me,now-300000).toArray().map(r=>({id:r.id,mode:r.mode,createdAt:r.created_at,peer:userCard(r)}));
         return Response.json({friends,incoming,outgoing,clan,clanInvites,battleInvites,outgoingBattleInvites,readyBattleInvites});
+      }
+      if (path === "/social/friends/remove" && request.method === "POST") {
+        const target = String(body.target || "").trim().slice(0,24);
+        if (!/^[0-9]{1,24}$/.test(target) || target === me) return Response.json({ error:"Некорректный игрок" }, { status:400 });
+        const result = this.ctx.storage.sql.exec("DELETE FROM friend_requests WHERE status='accepted' AND ((from_id=? AND to_id=?) OR (from_id=? AND to_id=?))",me,target,target,me);
+        if (result.rowsWritten !== 1) return Response.json({ error:"Игрок не найден в друзьях" }, { status:404 });
+        return Response.json({ ok:true });
+      }
+      if (path === "/social/friends/profile" && request.method === "POST") {
+        const target = String(body.target || "").trim().slice(0,24);
+        const friend = this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,p.data_json FROM users u JOIN friend_requests f ON ((f.from_id=? AND f.to_id=u.telegram_id) OR (f.to_id=? AND f.from_id=u.telegram_id)) LEFT JOIN profiles p ON p.telegram_id=u.telegram_id WHERE u.telegram_id=? AND f.status='accepted' LIMIT 1",me,me,target).toArray()[0];
+        if (!friend) return Response.json({ error:"Друг не найден" }, { status:404 });
+        let profile = {};
+        try { profile = JSON.parse(friend.data_json || "{}"); } catch {}
+        const modeWins = profile.modeWins && typeof profile.modeWins === "object" ? profile.modeWins : {};
+        const modeStats = profile.modeStats && typeof profile.modeStats === "object" ? profile.modeStats : {};
+        return Response.json({ player:userCard(friend), rating:Number(profile.rating)||1000, wins:Object.values(modeWins).reduce((a,v)=>a+(Number(v)||0),0), battles:Object.values(modeStats).reduce((a,v)=>a+(Number(v)||0),0), tournamentPoints:Number(profile.tournamentPoints)||0 });
       }
       if (path === "/social/friends/request" && request.method === "POST") {
         const target = String(body.target || "").trim().replace(/^@/,"").slice(0,64);
