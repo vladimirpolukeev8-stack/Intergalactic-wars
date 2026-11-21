@@ -1072,13 +1072,17 @@ async function initializeTelegramAccount(){
  const initData=tg.initData||'';
  if(!initData){window.__igwAccountStatus='init_data_missing';window.__igwAuthError='Telegram не передал данные запуска. Открой именно кнопку мини-приложения в чате с ботом, а не обычную ссылку.';if(curScreen==='social')renderSocial();return;}
  try{
-  const auth=await fetch(CLOUD_API+'/api/auth/telegram',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({initData})});
-  const authData=await auth.json().catch(()=>({}));
-  if(!auth.ok)throw new Error(authData.error||('Ошибка авторизации Telegram: HTTP '+auth.status));
+  const authUrl=CLOUD_API+'/api/auth/telegram';
+  const auth=await fetch(authUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({initData})});
+  const authText=await auth.text();
+  let authData={};try{authData=JSON.parse(authText);}catch{}
+  window.__igwAuthDiagnostics={stage:'telegram_auth',status:auth.status,url:authUrl,response:authText.slice(0,240)};
+  if(!auth.ok)throw new Error((authData.error||authText.slice(0,120)||'Ошибка авторизации Telegram')+' [HTTP '+auth.status+'; '+new URL(authUrl).host+'/api/auth/telegram]');
   if(!authData.token)throw new Error('Сервер авторизации не выдал сессию. Проверь настройку Telegram Bot Token в онлайн Worker.');
   cloudToken=authData.token;
-  const response=await fetch(CLOUD_API+'/api/profile',{headers:{'authorization':'Bearer '+cloudToken}});
-  if(!response.ok)throw new Error('Не удалось загрузить профиль: HTTP '+response.status);
+  const profileUrl=CLOUD_API+'/api/profile';
+  const response=await fetch(profileUrl,{headers:{'authorization':'Bearer '+cloudToken}});
+  if(!response.ok){const detail=await response.text().catch(()=> '');window.__igwAuthDiagnostics={stage:'profile_load',status:response.status,url:profileUrl,response:detail.slice(0,240)};throw new Error('Не удалось загрузить профиль [HTTP '+response.status+'; '+new URL(profileUrl).host+'/api/profile] '+detail.slice(0,100));}
   const remote=await response.json();
   if(remote.profile&&typeof remote.profile==='object'){
    const cloudTime=Number(remote.updatedAt)||0;
