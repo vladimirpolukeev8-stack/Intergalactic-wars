@@ -53,3 +53,5 @@ jobs:
           ! grep -q 'try{renderMenu();' public/index.html
           grep -q 'data-social-tab="friends"' public/index.html
           grep -q 'data-social-tab="clans"' public/index.html
+          grep -Fq "socialRequest('/rooms/ticket',{})" public/index.html
+          grep -Fq "lobbyChanged&&curScreen==='menu'" public/index.html
