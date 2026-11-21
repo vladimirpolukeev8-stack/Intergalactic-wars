@@ -580,6 +580,49 @@ export class AccountStore {
         else return Response.json({ error:"Нет настроек для изменения" }, { status:400 });
         return Response.json({ ok:true, room:roomCard(membership.room_id) });
       }
+      if (path === "/social/rooms/start" && request.method === "POST") {
+        const membership=this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        const room=membership&&this.ctx.storage.sql.exec("SELECT leader_id,status FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        if(!room||room.leader_id!==me)return Response.json({error:"Запустить подбор может только лидер лобби"},{status:403});
+        if(room.status!=="open")return Response.json({error:"Подбор для этого лобби уже запущен"},{status:409});
+        const modeValue=String(body.mode||"");
+        const limits={team:2,tournament:2,survival:3,raid:3,royale:6};
+        const target=limits[modeValue];
+        if(!target)return Response.json({error:"Неизвестный онлайн-режим"},{status:400});
+        const members=this.ctx.storage.sql.exec("SELECT telegram_id,ready FROM party_members WHERE room_id=? ORDER BY joined_at",membership.room_id).toArray();
+        if(members.length>target)return Response.json({error:"Для выбранного режима слишком много участников. Убери лишних игроков из отряда."},{status:409});
+        if(members.some(m=>!m.ready))return Response.json({error:"Не все участники готовы"},{status:409});
+        this.ctx.storage.sql.exec("UPDATE party_rooms SET status='queueing',mode=?,updated_at=? WHERE id=?",modeValue,now,membership.room_id);
+        this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=?",membership.room_id);
+        return Response.json({ok:true,room:roomCard(membership.room_id),partySize:members.length,playersNeeded:target});
+      }
+      if (path === "/social/rooms/ticket" && request.method === "POST") {
+        const membership=this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        if(!membership)return Response.json({error:"Ты не состоишь в лобби"},{status:404});
+        const room=this.ctx.storage.sql.exec("SELECT mode,status FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        if(!room||room.status!=="queueing")return Response.json({error:"Лидер ещё не запустил подбор"},{status:409});
+        const count=this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_members WHERE room_id=?",membership.room_id).toArray()[0]?.n||0;
+        const existing=this.ctx.storage.sql.exec("SELECT ticket,expires_at,consumed_at FROM party_match_tickets WHERE room_id=? AND user_id=?",membership.room_id,me).toArray()[0];
+        if(existing){
+          if(existing.consumed_at)return Response.json({error:"Подключение к подбору уже выполняется"},{status:409});
+          if(existing.expires_at>now)return Response.json({ok:true,ticket:existing.ticket,mode:room.mode,partyId:membership.room_id,partySize:count,expiresAt:existing.expires_at});
+          this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=? AND user_id=?",membership.room_id,me);
+        }
+        const raw=new Uint8Array(32);crypto.getRandomValues(raw);
+        const ticket=btoa(String.fromCharCode(...raw)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+        const hashBytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ticket)));
+        const hash=[...hashBytes].map(v=>v.toString(16).padStart(2,"0")).join("");
+        this.ctx.storage.sql.exec("INSERT INTO party_match_tickets (token_hash,ticket,room_id,user_id,mode,party_size,expires_at,consumed_at) VALUES (?,?,?,?,?,?,?,0)",hash,ticket,membership.room_id,me,room.mode,count,now+90000);
+        return Response.json({ok:true,ticket,mode:room.mode,partyId:membership.room_id,partySize:count,expiresAt:now+90000});
+      }
+      if (path === "/social/rooms/cancel" && request.method === "POST") {
+        const membership=this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        const room=membership&&this.ctx.storage.sql.exec("SELECT leader_id,status FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        if(!room||room.leader_id!==me)return Response.json({error:"Отменить подбор может только лидер"},{status:403});
+        this.ctx.storage.sql.exec("UPDATE party_rooms SET status='open',updated_at=? WHERE id=?",now,membership.room_id);
+        this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=?",membership.room_id);
+        return Response.json({ok:true});
+      }
       if (path === "/social/rooms/ready" && request.method === "POST") {
         const ready = body.ready === true;
         const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
