@@ -233,7 +233,7 @@ export class Matchmaker {
       !validQueue ||
       roster.length !== expectedRosterSize ||
       (privateMode && (partyMode || mode !== "ranked_duel" || !/^[0-9]{1,24}$/.test(userId) || !/^[0-9]{1,24}$/.test(peerUserId) || userId === peerUserId || !/^[0-9a-f-]{36}$/i.test(inviteId))) ||
-      (partyMode && (privateMode || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize || (["team","tournament"].includes(arenaType) && partySize !== 1)))
+      (partyMode && (privateMode || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize))
     ) {
       return Response.json({ error: "Invalid playerId, rating, mode or roster" }, { status: 400 });
     }
@@ -610,7 +610,6 @@ export class AccountStore {
         if(!target)return Response.json({error:"Неизвестный онлайн-режим"},{status:400});
         const members=this.ctx.storage.sql.exec("SELECT telegram_id,ready FROM party_members WHERE room_id=? ORDER BY joined_at",membership.room_id).toArray();
         if(members.length>target)return Response.json({error:"Для выбранного режима слишком много участников. Убери лишних игроков из отряда."},{status:409});
-        if(["team","tournament"].includes(modeValue)&&members.length>1)return Response.json({error:"Этот режим рассчитан на дуэль. Для запуска оставь в лобби только лидера; друзья смогут играть вместе в режимах «Выживание», «Рейд» и «Королевская битва»."},{status:409});
         if(members.some(m=>!m.ready))return Response.json({error:"Не все участники готовы"},{status:409});
         this.ctx.storage.sql.exec("UPDATE party_rooms SET status='queueing',mode=?,updated_at=? WHERE id=?",modeValue,now,membership.room_id);
         this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=?",membership.room_id);
