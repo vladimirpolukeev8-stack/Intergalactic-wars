@@ -233,7 +233,7 @@ export class Matchmaker {
       !validQueue ||
       roster.length !== expectedRosterSize ||
       (privateMode && (partyMode || mode !== "ranked_duel" || !/^[0-9]{1,24}$/.test(userId) || !/^[0-9]{1,24}$/.test(peerUserId) || userId === peerUserId || !/^[0-9a-f-]{36}$/i.test(inviteId))) ||
-      (partyMode && (privateMode || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize))
+      (partyMode && (privateMode || (arenaType==="ranked" && partySize>1) || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize))
     ) {
       return Response.json({ error: "Invalid playerId, rating, mode or roster" }, { status: 400 });
     }
@@ -434,6 +434,7 @@ export class AccountStore {
       const tokenHash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,"0")).join("");
       const partyTicket=this.ctx.storage.sql.exec("SELECT t.token_hash,t.room_id,t.user_id,t.mode,t.party_size,t.expires_at,t.consumed_at,r.mode AS arena_type FROM party_match_tickets t JOIN party_rooms r ON r.id=t.room_id WHERE t.token_hash=?",tokenHash).toArray()[0];
       if(partyTicket){
+        if(partyTicket.arena_type==="ranked" && partyTicket.party_size>1)return Response.json({error:"Рейтинговый режим доступен только в одиночку. Покинь лобби с друзьями и запусти рейтинг отдельно."},{status:403});
         const now=Date.now();
         const changed=this.ctx.storage.sql.exec("UPDATE party_match_tickets SET consumed_at=? WHERE token_hash=? AND consumed_at=0 AND expires_at>?",now,tokenHash,now);
         if(changed.rowsWritten!==1)return Response.json({error:"Party ticket expired or already used"},{status:401});
@@ -609,6 +610,7 @@ export class AccountStore {
         const target=limits[modeValue];
         if(!target)return Response.json({error:"Неизвестный онлайн-режим"},{status:400});
         const members=this.ctx.storage.sql.exec("SELECT telegram_id,ready FROM party_members WHERE room_id=? ORDER BY joined_at",membership.room_id).toArray();
+        if(modeValue==="ranked" && members.length>1)return Response.json({error:"Рейтинговый режим доступен только в одиночку. Покинь лобби с друзьями и запусти рейтинг отдельно."},{status:409});
         if(members.length>target)return Response.json({error:"Для выбранного режима слишком много участников. Убери лишних игроков из отряда."},{status:409});
         if(members.some(m=>!m.ready))return Response.json({error:"Не все участники готовы"},{status:409});
         this.ctx.storage.sql.exec("UPDATE party_rooms SET status='queueing',mode=?,updated_at=? WHERE id=?",modeValue,now,membership.room_id);
@@ -621,6 +623,7 @@ export class AccountStore {
         const room=this.ctx.storage.sql.exec("SELECT mode,status FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
         if(!room||room.status!=="queueing")return Response.json({error:"Лидер ещё не запустил подбор"},{status:409});
         const count=this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_members WHERE room_id=?",membership.room_id).toArray()[0]?.n||0;
+        if(room.mode==="ranked" && count>1)return Response.json({error:"Рейтинговый режим доступен только в одиночку. Покинь лобби с друзьями и запусти рейтинг отдельно."},{status:403});
         const queueMode=({ranked:"ranked_duel",team:"ranked_duel",tournament:"ranked_duel",survival:"boss_coop",raid:"boss_coop",royale:"battle_royale"})[room.mode];
         if(!queueMode)return Response.json({error:"Неизвестный режим лобби"},{status:400});
         const existing=this.ctx.storage.sql.exec("SELECT ticket,expires_at,consumed_at FROM party_match_tickets WHERE room_id=? AND user_id=?",membership.room_id,me).toArray()[0];
