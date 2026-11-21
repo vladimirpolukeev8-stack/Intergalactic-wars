@@ -59,13 +59,21 @@ export default {
     }
 
     if (url.pathname === "/health") {
+      let accountStore = { reachable: false };
+      try {
+        const probe = await accountRequest(env, "/_internal/health", "GET");
+        accountStore = { reachable: probe.ok, status: probe.status, ...(await probe.json().catch(() => ({}))) };
+      } catch (error) {
+        accountStore = { reachable: false, error: String(error?.message || error).slice(0, 160) };
+      }
       return Response.json(
         {
           ok: true,
           service: "intergalactic-wars-matchmaker",
-          version: 4,
+          version: 5,
           telegramAccounts: true,
           telegramAuthConfigured: !!env.TELEGRAM_BOT_TOKEN,
+          accountStore,
           social: { friends: true, clans: true, clanInvites: true },
           queues: {
             ranked_duel: { playersPerMatch: 2, rosterPerPlayer: 3 },
@@ -84,6 +92,13 @@ export default {
         const body = await request.json();
         const user = await verifyTelegramInitData(body?.initData, env.TELEGRAM_BOT_TOKEN);
         const result = await accountRequest(env, "/session/create", "POST", { user });
+        if (!result.ok) {
+          const detail = await result.clone().json().catch(() => ({}));
+          return Response.json(
+            { error: "AccountStore /session/create failed", stage: "account_store_session_create", upstreamStatus: result.status, detail: detail.error || "Unknown AccountStore response" },
+            { status: 502, headers: JSON_HEADERS },
+          );
+        }
         return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
       } catch (error) {
         return Response.json({ error: error.message || "Telegram authentication failed" }, { status: 401, headers: JSON_HEADERS });
@@ -384,6 +399,9 @@ export class AccountStore {
   }
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === "/_internal/health" && request.method === "GET") {
+      return Response.json({ ok: true, class: "AccountStore", sessionCreateRoute: true });
+    }
     if (url.pathname === "/ticket/consume" && request.method === "POST") {
       const body=await request.json().catch(()=>({}));
       const ticket=String(body.ticket||"");
