@@ -480,13 +480,13 @@ export class AccountStore {
           me, now - 120000
         ).toArray().map(r => ({ id:r.id, roomId:r.room_id, createdAt:r.created_at, from:userCard(r), visibility:r.visibility, mode:r.mode, members:r.members }));
         const publicRooms = this.ctx.storage.sql.exec(
-          "SELECT r.id,r.leader_id,r.visibility,r.mode,r.created_at,(SELECT COUNT(*) FROM party_members m WHERE m.room_id=r.id) AS members,u.username,u.first_name FROM party_rooms r JOIN users u ON u.telegram_id=r.leader_id WHERE r.status='open' AND r.visibility='public' AND r.id<>? ORDER BY r.updated_at DESC LIMIT 20",
-          room?.id || ""
+          "SELECT r.id,r.leader_id,r.visibility,r.mode,r.created_at,(SELECT COUNT(*) FROM party_members m WHERE m.room_id=r.id) AS members,u.username,u.first_name FROM party_rooms r JOIN users u ON u.telegram_id=r.leader_id WHERE r.status='open' AND r.visibility IN ('public','friends') AND r.id<>? AND (r.visibility='public' OR EXISTS (SELECT 1 FROM friend_requests f WHERE f.status='accepted' AND ((f.from_id=? AND f.to_id=r.leader_id) OR (f.to_id=? AND f.from_id=r.leader_id)))) ORDER BY r.updated_at DESC LIMIT 20",
+          room?.id || "", me, me
         ).toArray().map(r => ({ id:r.id, leaderId:r.leader_id, leader:r.username || r.first_name || "Игрок", mode:r.mode || "", members:r.members, createdAt:r.created_at }));
         return Response.json({ room, invites, publicRooms });
       }
       if (path === "/social/rooms/create" && request.method === "POST") {
-        const visibility = body.visibility === "public" ? "public" : "private";
+        const visibility = ["public","friends","private"].includes(body.visibility) ? body.visibility : "private";
         const current = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?", me).toArray()[0];
         if (current) return Response.json({ error:"Сначала покинь текущее лобби" }, { status:409 });
         const id = crypto.randomUUID();
@@ -536,8 +536,9 @@ export class AccountStore {
       }
       if (path === "/social/rooms/join-public" && request.method === "POST") {
         const roomId = String(body.roomId || "").slice(0,64);
-        const room = this.ctx.storage.sql.exec("SELECT id FROM party_rooms WHERE id=? AND status='open' AND visibility='public'",roomId).toArray()[0];
+        const room = this.ctx.storage.sql.exec("SELECT id,leader_id,visibility FROM party_rooms WHERE id=? AND status='open' AND visibility IN ('public','friends')",roomId).toArray()[0];
         if (!room) return Response.json({ error:"Открытое лобби не найдено" }, { status:404 });
+        if (room.visibility === "friends") { const friend = this.ctx.storage.sql.exec("SELECT id FROM friend_requests WHERE status='accepted' AND ((from_id=? AND to_id=?) OR (from_id=? AND to_id=?))",me,room.leader_id,room.leader_id,me).toArray()[0]; if (!friend) return Response.json({ error:"Это лобби доступно только друзьям лидера" }, { status:403 }); }
         const current = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
         if (current) return Response.json({ error:"Сначала покинь текущее лобби" }, { status:409 });
         const size = this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_members WHERE room_id=?",roomId).toArray()[0]?.n || 0;
@@ -572,7 +573,7 @@ export class AccountStore {
         const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
         const room = membership && this.ctx.storage.sql.exec("SELECT leader_id FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
         if (!room || room.leader_id !== me) return Response.json({ error:"Настройки меняет только лидер" }, { status:403 });
-        const visibility = body.visibility === "public" ? "public" : body.visibility === "private" ? "private" : null;
+        const visibility = ["public","friends","private"].includes(body.visibility) ? body.visibility : null;
         const modeValue = typeof body.mode === "string" && ["team","survival","royale","raid","tournament"].includes(body.mode) ? body.mode : null;
         if (visibility && modeValue) this.ctx.storage.sql.exec("UPDATE party_rooms SET visibility=?,mode=?,updated_at=? WHERE id=?",visibility,modeValue,now,membership.room_id);
         else if (visibility) this.ctx.storage.sql.exec("UPDATE party_rooms SET visibility=?,updated_at=? WHERE id=?",visibility,now,membership.room_id);
