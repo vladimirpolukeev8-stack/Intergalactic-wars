@@ -1,0 +1,55 @@
+name: Validate party lobby changes
+
+on:
+  push:
+    branches: [feature/party-lobbies-social-ui]
+    paths:
+      - "src/index.js"
+      - "public/index.html"
+      - ".github/workflows/validate-party-lobbies.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/index.js"
+      - "public/index.html"
+      - ".github/workflows/validate-party-lobbies.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: JavaScript syntax and lobby route checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Check online Worker syntax
+        run: node --check src/index.js
+      - name: Extract and check inline game scripts
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("public/index.html").read_text(encoding="utf-8")
+          blocks = re.findall(r'<script\b([^>]*)>([\s\S]*?)</script\s*>', html, re.I)
+          inline = [body for attrs, body in blocks if not re.search(r'\bsrc\s*=', attrs, re.I) and body.strip()]
+          if not inline:
+              raise SystemExit("No inline game scripts found")
+          for index, body in enumerate(inline):
+              Path(f"/tmp/game-inline-{index}.mjs").write_text(body, encoding="utf-8")
+          print(f"Extracted {len(inline)} inline script(s)")
+          PY
+          for file in /tmp/game-inline-*.mjs; do node --check "$file"; done
+      - name: Verify party lobby routes and modes exist
+        run: |
+          grep -q '"/social/rooms/create"' src/index.js
+          grep -q '"/social/rooms/start"' src/index.js
+          grep -q '"/social/rooms/ticket"' src/index.js
+          grep -q '"/social/clans/members"' src/index.js
+          grep -q 'data-lobby-play' public/index.html
+          ! grep -q 'try{renderMenu();' public/index.html
+          grep -q 'data-social-tab="friends"' public/index.html
+          grep -q 'data-social-tab="clans"' public/index.html

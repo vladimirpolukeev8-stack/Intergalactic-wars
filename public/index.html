@@ -443,6 +443,63 @@ background:rgba(10,10,12,.72);border-top:1px solid var(--line);backdrop-filter:b
 .btn:disabled{opacity:.48;filter:grayscale(.3);pointer-events:none}
 @media(max-width:900px){.socialGrid{grid-template-columns:1fr}#tabbar{grid-template-columns:repeat(7,minmax(0,1fr))}.socialPanel{padding:16px}}
 @media(max-width:520px){#tabbar{gap:3px;padding-left:5px;padding-right:5px}#tabbar button{padding:8px 2px;font-size:8px;letter-spacing:0}.socialPerson{align-items:flex-start;flex-wrap:wrap}.socialActions{width:100%;justify-content:flex-start}.socialActions .btn{flex:1}.clanBanner{flex-wrap:wrap}.clanBanner>.btn{margin-left:auto}.socialForm .btn{flex:1}}
+
+/* ---------- cosmic social + party lobby ---------- */
+.lobbySquadMini{display:flex;gap:4px;justify-content:center;margin-top:2px}.lobbySquadMini span{width:23px;height:23px;display:block;border-radius:7px;overflow:hidden;border:1px solid rgba(154,173,255,.35);background:#111a3b}.lobbySquadMini img{width:100%;height:100%;object-fit:cover}.lobbyReadyBtn{margin-top:4px;font-size:8px!important;padding:5px 8px!important;min-height:0!important}.lobbyReadyBtn.ready{border-color:#58d9ad;color:#8ff1c8}.lobbyMember small{line-height:1.3}
+body.cosmic-screen{--acc:#69baff;--acc2:#c1a1ff;--accSoft:rgba(105,186,255,.14);--line:rgba(155,190,255,.16);background:radial-gradient(900px 560px at 78% -8%,rgba(93,85,220,.26),transparent 62%),radial-gradient(780px 520px at 8% 105%,rgba(43,119,205,.2),transparent 60%),linear-gradient(145deg,#050817,#090b20 55%,#090718)}
+body.cosmic-screen::before{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.72;background-image:radial-gradient(1px 1px at 8% 13%,#fff 55%,transparent 100%),radial-gradient(1.5px 1.5px at 22% 71%,#a9caff 55%,transparent 100%),radial-gradient(1px 1px at 38% 26%,#fff 55%,transparent 100%),radial-gradient(1px 1px at 57% 82%,#c8b6ff 55%,transparent 100%),radial-gradient(1.5px 1.5px at 76% 18%,#fff 55%,transparent 100%),radial-gradient(1px 1px at 91% 57%,#9fcaff 55%,transparent 100%);background-size:310px 240px}
+body.cosmic-screen #topbar{background:rgba(6,10,28,.68);border-color:rgba(142,170,255,.14)}
+body.cosmic-screen #content{scrollbar-color:#34416e transparent}
+body.cosmic-screen .hRow h1 em{color:#9f9cff;text-shadow:0 0 22px rgba(119,133,255,.6)}
+body.cosmic-screen .tag.ok,body.cosmic-screen .tag{border-color:rgba(129,169,255,.3);color:#b8c9ff}
+body.cosmic-screen .btn.primary{background:linear-gradient(135deg,#438fe8,#9b7bea);color:#071020;box-shadow:0 10px 30px -10px rgba(91,126,255,.7)}
+body.cosmic-screen .btn:hover{border-color:rgba(145,164,255,.55);color:#c9baff}
+body.cosmic-screen .socialCount{background:linear-gradient(135deg,rgba(90,154,255,.24),rgba(169,125,255,.1));border-color:rgba(135,159,255,.35);color:#c4d0ff}
+.socialHubTabs{display:flex;gap:10px;margin:0 0 18px}
+.socialHubTabs .btn{flex:1;min-height:52px;justify-content:flex-start;padding:14px 18px;font-size:12px}
+.socialHubTabs .btn.active{border-color:rgba(142,165,255,.62);background:linear-gradient(120deg,rgba(62,119,210,.22),rgba(132,92,202,.2));color:#d7d5ff}
+.socialHubTabs .btn small{display:block;font-size:9px;color:#9eafd9;letter-spacing:.5px;margin-top:3px}
+.socialPanelCosmic{padding:18px;border:1px solid rgba(142,170,255,.17);background:linear-gradient(145deg,rgba(22,31,68,.7),rgba(12,14,37,.72))}
+.socialPanelCosmic .socialPerson,.socialPanelCosmic .clanListRow{border-color:rgba(148,171,255,.16);background:linear-gradient(110deg,rgba(115,146,255,.08),rgba(255,255,255,.018))}
+.socialPanelCosmic .socialAvatar{background:linear-gradient(135deg,#294f91,#4c367b);color:#c9c6ff}
+.socialPanelCosmic .socialSubhead{color:#b5a7ff}
+.socialPerson.selectable{cursor:pointer;transition:.16s}
+.socialPerson.selectable:hover,.socialPerson.selectable.selected{border-color:rgba(139,161,255,.6);background:rgba(99,126,220,.14)}
+.friendDetail{margin-top:14px;padding:18px;border:1px solid rgba(142,170,255,.25);border-radius:18px;background:radial-gradient(circle at 100% 0,rgba(132,101,235,.18),transparent 52%),rgba(11,17,42,.75)}
+.friendDetailActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.friendDetailActions .btn{font-size:10px;padding:11px 9px}
+.lobbyHero{position:relative;min-height:360px;overflow:hidden;padding:22px;border:1px solid rgba(135,164,255,.22);border-radius:24px;background:radial-gradient(ellipse at 50% 0,rgba(87,112,223,.24),transparent 55%),linear-gradient(145deg,rgba(16,25,61,.82),rgba(8,10,30,.88));box-shadow:0 22px 60px -34px rgba(71,91,215,.75),inset 0 1px 0 rgba(255,255,255,.08)}
+.lobbyHero:before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.6;background-image:radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 100%),radial-gradient(1px 1px at 82% 28%,#c5c8ff 50%,transparent 100%),radial-gradient(1.5px 1.5px at 63% 72%,#fff 50%,transparent 100%),radial-gradient(1px 1px at 35% 85%,#9ccfff 50%,transparent 100%)}
+.lobbyTop,.lobbyMembers,.lobbyActions,.lobbyBelow{position:relative;z-index:1}
+.lobbyTop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.lobbyTop h2{font:800 16px Unbounded;letter-spacing:1px}
+.lobbyMembers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:28px 0 22px}
+.lobbyMember{min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(142,170,255,.2);border-radius:16px;background:rgba(12,19,49,.62);padding:12px;text-align:center}
+.lobbyMember .socialAvatar{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#345da0,#60428e)}
+.lobbyMember b{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lobbyMember small{font-size:9px;color:#a9b7e5}
+.lobbyMember.empty{border-style:dashed;color:#8c9bc8;background:rgba(9,14,35,.35)}
+.lobbyActions{position:absolute;right:20px;bottom:20px;display:flex;gap:9px}
+.lobbyActions .btn{min-width:130px}
+.lobbyBelow{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.lobbyInfoCard{padding:16px;border:1px solid rgba(142,170,255,.16);border-radius:17px;background:rgba(12,18,43,.7)}
+.lobbyInfoCard h3{font:800 11px Unbounded;letter-spacing:1px;margin-bottom:10px}
+.lobbyModeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}
+.lobbyModeChoice{padding:13px;text-align:left;border:1px solid rgba(145,166,255,.22);border-radius:14px;background:rgba(31,42,86,.4);cursor:pointer}
+.lobbyModeChoice.active{border-color:#9e9aff;background:rgba(115,104,220,.22);box-shadow:0 0 0 1px rgba(153,143,255,.2)}
+.lobbyModeChoice b{display:block;font-size:11px;margin-bottom:5px}
+.lobbyModeChoice small{display:block;color:#aab8df;font-size:9px;line-height:1.5}
+.lobbyFriendRow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(140,164,255,.13)}
+.lobbyFriendRow:last-child{border-bottom:0}
+.lobbyFriendRow .socialAvatar{width:34px;height:34px}
+.lobbyFriendRow>div:nth-child(2){flex:1;min-width:0}
+.lobbyFriendRow b{display:block;font-size:11px}
+.lobbyFriendRow small{font-size:9px;color:#9eafd9}
+.lobbyInviteList{max-height:54vh;overflow:auto}
+.lobbyMemberActions{display:flex;gap:6px;flex-wrap:wrap}
+.lobbyMemberActions .btn{font-size:9px;padding:8px 10px}
+@media(max-width:900px){.lobbyMembers{grid-template-columns:repeat(3,minmax(0,1fr))}.lobbyActions{position:static;justify-content:flex-end;margin-top:20px}.lobbyBelow{grid-template-columns:1fr}}
+@media(max-width:520px){.socialHubTabs{gap:6px}.socialHubTabs .btn{padding:11px 9px;font-size:10px}.friendDetailActions{grid-template-columns:1fr 1fr}.lobbyHero{padding:15px;min-height:0}.lobbyMembers{gap:6px;margin:18px 0}.lobbyMember{min-height:105px;padding:8px 4px}.lobbyMember .socialAvatar{width:38px;height:38px}.lobbyActions{display:grid;grid-template-columns:1fr 1fr}.lobbyActions .btn{min-width:0;padding:12px 8px;font-size:10px}.lobbyModeGrid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body class="pc">
@@ -1096,7 +1153,7 @@ async function initializeTelegramAccount(){
   }else{await putCloudProfile();}
   cloudSyncReady=true;startSocialPresence();
   window.__igwAccount=authData.user;window.__igwAccountStatus='connected';window.__igwAuthError='';
-  if(curScreen==='social')renderSocial();
+  if(curScreen==='social')renderSocial();else if(curScreen==='menu')renderLobby();
  }catch(error){
   cloudToken=null;cloudSyncReady=false;window.__igwAccountStatus='offline';
   window.__igwAuthError=String(error&&error.message||'Неизвестная ошибка авторизации');
@@ -2893,6 +2950,7 @@ clearKeys();dragLook=false;
 if(document.pointerLockElement)document.exitPointerLock();
 }
 const inMenu=['menu','stages','arena','social','summon','team','char','profile','tasks'].includes(name);
+ document.body.classList.toggle('cosmic-screen',name==='social'||name==='menu');
 if(inMenu){
 // Keep the menu transition independent from optional 3D showcase refresh.
 try{resetLights();renderer.setClearColor(0x090a0d,0);}catch(e){console.error('Menu lighting:',e);}
@@ -2900,7 +2958,7 @@ SND.menu();mode='menu';battleG.visible=false;menuG.visible=true;scene.background
 try{buildFeatured();}catch(e){console.error('Menu character preview:',e);}
 }
 document.querySelectorAll('#snav button,#tabbar button,.tbRight button[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===(name==='char'?'team':name)));
-if(name==='menu')renderMenu();
+if(name==='menu')renderLobby();
 if(name==='stages')renderStages();
 if(name==='arena')renderArena();
 if(name==='social')renderSocial();
@@ -2924,7 +2982,7 @@ if(e.target.closest('.slot:not(.filled)'))say2('ВЫБЕРИ БОЙЦА НИЖЕ
 function renderCur(){$('#cCoins').textContent=state.coins;$('#cCry').textContent=state.crystals;$('#cRate').textContent=state.rating;}
 function say2(t){const el=$('#toast');el.textContent=t;el.style.opacity=1;clearTimeout(say2.t);say2.t=setTimeout(()=>el.style.opacity=0,1500);}
 /* ---------- nav ---------- */
-const NAV=[['menu','ОБЗОР',IC.user],['stages','КАМПАНИЯ',IC.flag],['arena','АРЕНА',IC.swords],['social','СОЦИУМ',IC.users],['summon','ПРИЗЫВ',IC.star],['team','ОТРЯД',IC.users],['tasks','ЗАДАНИЯ',IC.check],['profile','ПРОФИЛЬ',IC.user]];
+const NAV=[['menu','ЛОББИ',IC.users],['stages','КАМПАНИЯ',IC.flag],['arena','АРЕНА',IC.swords],['social','СОЦИУМ',IC.users],['summon','ПРИЗЫВ',IC.star],['team','ОТРЯД',IC.users],['tasks','ЗАДАНИЯ',IC.check],['profile','ПРОФИЛЬ',IC.user]];
 $('#snav').innerHTML=NAV.map(x=>'<button data-go="'+x[0]+'">'+x[2]+'<span>'+x[1]+'</span></button>').join('');
 $('#tabbar').innerHTML=NAV.filter(x=>x[0]!=='profile').map(x=>'<button data-go="'+x[0]+'">'+x[2]+'<span>'+x[1]+'</span></button>').join('');
 /* ---------- social hub ---------- */
@@ -2952,6 +3010,7 @@ async function beginFriendBattle(inviteId){
   connectRankedOnline({ticket:issued.ticket,inviteId});
  }catch(e){friendMatchStarting.delete(inviteId);say2(e.message||'НЕ УДАЛОСЬ ПОДКЛЮЧИТЬСЯ К ДРУГУ');}
 }
+let knownRoomInviteIds=new Set();
 async function refreshFriendPresence(){
  if(!cloudToken)return;
  try{
@@ -2960,47 +3019,120 @@ async function refreshFriendPresence(){
    const online=new Map((data.friends||[]).map(u=>[String(u.id),!!u.online]));
    document.querySelectorAll('[data-friend-id]').forEach(el=>{const on=online.get(el.dataset.friendId)===true;el.textContent=on?'В СЕТИ':'НЕ В СЕТИ';el.classList.toggle('offline',!on);});
   }
-  const ready=(data.readyBattleInvites||[]).find(x=>x.mode==='ranked_duel'&&!friendMatchStarting.has(x.id));
-  if(ready&&mode!=='battle'&&!onlineSession.active)beginFriendBattle(ready.id);
+  const rooms=await socialRequest('/rooms');
+  const pending=rooms.invites||[];
+  const fresh=pending.filter(x=>!knownRoomInviteIds.has(x.id));
+  pending.forEach(x=>knownRoomInviteIds.add(x.id));
+  if(fresh.length)say2('НОВОЕ ПРИГЛАШЕНИЕ В ЛОББИ');
+  if(rooms.room?.status==='queueing')joinPartyQueue(rooms.room);
+  if(curScreen==='menu'&&!$('#modal').classList.contains('on'))renderLobby();
  }catch(e){}
 }
 function startSocialPresence(){if(socialPresenceTimer)return;heartbeatPresence();lastPresenceHeartbeat=Date.now();socialPresenceTimer=setInterval(()=>{if(document.visibilityState!=='visible')return;if(Date.now()-lastPresenceHeartbeat>=20000){lastPresenceHeartbeat=Date.now();heartbeatPresence();}refreshFriendPresence();},5000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){lastPresenceHeartbeat=Date.now();heartbeatPresence();refreshFriendPresence();}});}
+let socialTab='friends',selectedFriendId=null,selectedFriendStats=null;
+let socialSnapshot=null,clanSnapshot=null,roomSnapshot=null;
 async function renderSocial(){
  const root=$('#scr-social');
- root.innerHTML='<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Друзья, кланы и приглашения игроков</div></div><span class="tag">TELEGRAM ONLINE</span></div><div class="socialLoading card glass">ЗАГРУЖАЕМ СОЦИАЛЬНЫЕ ДАННЫЕ…</div>';
- if(!cloudToken){let raw=String(window.__igwAuthError||'Аккаунт Telegram ещё не подключён.');if(raw.toLowerCase().includes('not configured'))raw='На онлайн-сервере не настроен Telegram Bot Token. После публикации добавь в GitHub → Settings → Secrets and variables → Actions секрет TELEGRAM_BOT_TOKEN со значением токена своего бота. Сам токен в чат не отправляй.';const reason=socialEsc(raw);root.querySelector('.socialLoading').innerHTML='<b>НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ АККАУНТ</b><div class="mut" style="margin:8px 0 14px">'+reason+'</div><button class="btn primary" data-social-retry>ПОВТОРИТЬ АВТОРИЗАЦИЮ</button>';return;}
+ root.innerHTML='<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Друзья и кланы — каждый в своей вкладке</div></div><span class="tag">TELEGRAM ONLINE</span></div><div class="socialLoading card glass">ЗАГРУЖАЕМ СОЦИАЛЬНЫЕ ДАННЫЕ…</div>';
+ if(!cloudToken){let raw=String(window.__igwAuthError||'Аккаунт Telegram ещё не подключён.');const reason=socialEsc(raw);root.querySelector('.socialLoading').innerHTML='<b>НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ АККАУНТ</b><div class="mut" style="margin:8px 0 14px">'+reason+'</div><button class="btn primary" data-social-retry>ПОВТОРИТЬ АВТОРИЗАЦИЮ</button>';return;}
  try{
   const [data,clans]=await Promise.all([socialRequest('/'),socialRequest('/clans')]);
-  const friendRows=(data.friends||[]).map(u=>'<div class="socialPerson"><div class="socialAvatar">'+(u.photoUrl?'<img src="'+socialEsc(u.photoUrl)+'" alt="">':'<span>✦</span>')+'</div><div class="socialPersonInfo"><b>'+socialEsc(u.firstName||u.username||'Игрок')+'</b><small>'+(u.username?'@'+socialEsc(u.username):'ID '+socialEsc(u.id))+'</small></div><div class="socialActions"><span class="socialOnline '+(u.online?'':'offline')+'" data-friend-id="'+socialEsc(u.id)+'">'+(u.online?'В СЕТИ':'НЕ В СЕТИ')+'</span><button class="btn" data-social-action="battle-invite" data-id="'+socialEsc(u.id)+'">В БОЙ</button></div></div>').join('')||'<div class="socialEmpty">Пока нет друзей. Найди игрока по Telegram ID или username.</div>';
-  const incoming=(data.incoming||[]).map(x=>'<div class="socialPerson"><div class="socialPersonInfo"><b>'+socialEsc(x.user.firstName||x.user.username||'Игрок')+'</b><small>'+(x.user.username?'@'+socialEsc(x.user.username):'ID '+socialEsc(x.user.id))+'</small></div><div class="socialActions"><button class="btn primary" data-social-action="friend-accept" data-id="'+socialEsc(x.requestId)+'">ПРИНЯТЬ</button><button class="btn" data-social-action="friend-decline" data-id="'+socialEsc(x.requestId)+'">ОТКЛОНИТЬ</button></div></div>').join('')||'<div class="socialEmpty">Новых заявок нет.</div>';
-  const battleInvites=(data.battleInvites||[]).map(x=>'<div class="socialPerson"><div class="socialPersonInfo"><b>'+socialEsc(x.from.firstName||x.from.username||'Игрок')+'</b><small>Приглашает в рейтинговый бой · 2 минуты на ответ</small></div><div class="socialActions"><button class="btn primary" data-social-action="battle-accept" data-id="'+socialEsc(x.id)+'">ПРИНЯТЬ</button><button class="btn" data-social-action="battle-decline" data-id="'+socialEsc(x.id)+'">ОТКЛОНИТЬ</button></div></div>').join('')||'<div class="socialEmpty">Нет новых приглашений в бой.</div>';
-   const outgoingBattle=(data.outgoingBattleInvites||[]).map(x=>'<div class="socialPending">Приглашение игроку '+socialEsc(x.to.firstName||x.to.username||x.to.id)+' · ожидает ответа</div>').join('');
-   const readyBattle=(data.readyBattleInvites||[]).map(x=>'<div class="socialPending">Друг принял приглашение · подключаем приватный бой…</div>').join('');
-   const outgoing=(data.outgoing||[]).map(x=>'<div class="socialPending">Ожидает ответа: '+socialEsc(x.user.firstName||x.user.username||x.user.id)+'</div>').join('');
-  const clan=data.clan?'<div class="clanBanner"><div class="clanMark">['+socialEsc(data.clan.tag)+']</div><div class="clanInfo"><h2>'+socialEsc(data.clan.name)+'</h2><span>'+data.clan.members+' УЧАСТНИКОВ · '+(data.clan.role==='leader'?'ГЛАВА':'УЧАСТНИК')+'</span></div><button class="btn" data-social-action="clan-leave">ПОКИНУТЬ</button></div><div class="socialForm"><input id="clanInviteTarget" placeholder="@username или Telegram ID"><button class="btn primary" data-social-action="clan-invite">ПРИГЛАСИТЬ В КЛАН</button></div>':'<div class="clanCreate"><h3>СОЗДАТЬ КЛАН</h3><p class="mut">Собери команду и приглашай друзей.</p><div class="socialForm"><input id="clanName" maxlength="24" placeholder="Название клана"><input id="clanTag" maxlength="5" placeholder="ТЕГ"><button class="btn primary" data-social-action="clan-create">СОЗДАТЬ</button></div></div>';
-  const clanInv=(data.clanInvites||[]).map(x=>'<div class="socialPerson"><div class="socialPersonInfo"><b>['+socialEsc(x.tag)+'] '+socialEsc(x.clanName)+'</b><small>Приглашение от '+socialEsc(x.from)+'</small></div><div class="socialActions"><button class="btn primary" data-social-action="clan-invite-accept" data-id="'+socialEsc(x.id)+'">ВСТУПИТЬ</button><button class="btn" data-social-action="clan-invite-decline" data-id="'+socialEsc(x.id)+'">ОТКЛОНИТЬ</button></div></div>').join('')||'<div class="socialEmpty">Нет приглашений в кланы.</div>';
-  const clanRows=(clans.clans||[]).filter(c=>!data.clan||c.id!==data.clan.id).map(c=>'<div class="clanListRow"><div><b>['+socialEsc(c.tag)+'] '+socialEsc(c.name)+'</b><small>'+c.members+' / 50 участников</small></div>'+(data.clan?'':'<button class="btn" data-social-action="clan-join" data-id="'+socialEsc(c.id)+'">ВСТУПИТЬ</button>')+'</div>').join('')||'<div class="socialEmpty">Пока нет открытых кланов.</div>';
-  root.innerHTML='<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Играй вместе. Собирай команду. Создавай кланы.</div></div><span class="tag ok">АККАУНТ ПОДКЛЮЧЁН</span></div>'+
-  '<div class="socialGrid"><section class="card glass socialPanel"><div class="socialPanelHead"><div><h2>ДРУЗЬЯ</h2><p class="mut">Добавление по Telegram ID или username</p></div><span class="socialCount">'+(data.friends||[]).length+'</span></div><div class="socialForm"><input id="friendTarget" placeholder="@username или Telegram ID"><button class="btn primary" data-social-action="friend-add">ДОБАВИТЬ</button></div><div class="socialList">'+friendRows+'</div><div class="socialSubhead">ПРИГЛАШЕНИЯ В БОЙ</div><div class="socialList">'+battleInvites+'</div>'+outgoingBattle+readyBattle+'<div class="socialSubhead">ВХОДЯЩИЕ ЗАЯВКИ</div><div class="socialList">'+incoming+'</div>'+outgoing+'</section>'+
-  '<section class="card glass socialPanel"><div class="socialPanelHead"><div><h2>КЛАНЫ</h2><p class="mut">Создай свой или вступи в существующий</p></div><span class="socialCount">'+(data.clan?'1':'0')+'</span></div>'+clan+'<div class="socialSubhead">ПРИГЛАШЕНИЯ</div><div class="socialList">'+clanInv+'</div><div class="socialSubhead">ОТКРЫТЫЕ КЛАНЫ</div><div class="socialList">'+clanRows+'</div></section></div>'+
-  '<div class="socialFoot">Поиск доступен среди игроков, которые уже запускали Intergalactic Wars через Telegram. Статус присутствия обновляется автоматически примерно каждые 20 секунд.</div>';
+  const clanMembers=data.clan?await socialRequest('/clans/members'):{members:[]};
+  socialSnapshot=data;clanSnapshot=clans;
+  const tabbar='<div class="socialHubTabs"><button class="btn '+(socialTab==='friends'?'active':'')+'" data-social-tab="friends">'+IC.users+'<span>ДРУЗЬЯ<small>'+(data.friends||[]).length+' в списке</small></span></button><button class="btn '+(socialTab==='clans'?'active':'')+'" data-social-tab="clans">'+IC.users+'<span>КЛАНЫ<small>'+(data.clan?'Состою в клане':'Поиск и управление')+'</small></span></button></div>';
+  let body='';
+  if(socialTab==='friends'){
+   const friendRows=(data.friends||[]).map(u=>'<button class="socialPerson selectable '+(selectedFriendId===String(u.id)?'selected':'')+'" data-friend-select="'+socialEsc(u.id)+'"><div class="socialAvatar">'+(u.photoUrl?'<img src="'+socialEsc(u.photoUrl)+'" alt="">':'✦')+'</div><div class="socialPersonInfo"><b>'+socialEsc(u.firstName||u.username||'Игрок')+'</b><small>'+(u.username?'@'+socialEsc(u.username):'ID '+socialEsc(u.id))+'</small></div><span class="socialOnline '+(u.online?'':'offline')+'" data-friend-id="'+socialEsc(u.id)+'">'+(u.online?'В СЕТИ':'НЕ В СЕТИ')+'</span></button>').join('')||'<div class="socialEmpty">Пока нет друзей. Добавь игрока по Telegram ID или username.</div>';
+   const incoming=(data.incoming||[]).map(x=>'<div class="socialPerson"><div class="socialAvatar">✦</div><div class="socialPersonInfo"><b>'+socialEsc(x.user.firstName||x.user.username||'Игрок')+'</b><small>'+(x.user.username?'@'+socialEsc(x.user.username):'ID '+socialEsc(x.user.id))+'</small></div><div class="socialActions"><button class="btn primary" data-social-action="friend-accept" data-id="'+socialEsc(x.requestId)+'">ПРИНЯТЬ</button><button class="btn" data-social-action="friend-decline" data-id="'+socialEsc(x.requestId)+'">ОТКЛОНИТЬ</button></div></div>').join('')||'<div class="socialEmpty">Новых заявок нет.</div>';
+   let detail='';
+   const selected=(data.friends||[]).find(u=>String(u.id)===String(selectedFriendId));
+   if(selected){
+    const st=selectedFriendStats||{};
+    detail='<div class="friendDetail"><div class="socialPerson" style="padding:0;border:0;background:transparent"><div class="socialAvatar" style="width:48px;height:48px">'+(selected.photoUrl?'<img src="'+socialEsc(selected.photoUrl)+'" alt="">':'✦')+'</div><div class="socialPersonInfo"><b>'+socialEsc(selected.firstName||selected.username||'Игрок')+'</b><small>'+(selected.username?'@'+socialEsc(selected.username):'ID '+socialEsc(selected.id))+' · '+(selected.online?'В СЕТИ':'НЕ В СЕТИ')+'</small></div></div><div class="friendDetailActions"><button class="btn primary" data-social-action="room-invite" data-id="'+socialEsc(selected.id)+'">ПРИГЛАСИТЬ В ЛОББИ</button><button class="btn" data-social-action="friend-stats" data-id="'+socialEsc(selected.id)+'">СТАТИСТИКА ИГРОКА</button><button class="btn" data-social-action="message" data-id="'+socialEsc(selected.id)+'" data-username="'+socialEsc(selected.username||'')+'">НАПИСАТЬ</button><button class="btn" data-social-action="clan-invite-friend" data-id="'+socialEsc(selected.id)+'" '+(data.clan?'':'disabled')+'>ПРИГЛАСИТЬ В КЛАН</button><button class="btn" data-social-action="friend-remove" data-id="'+socialEsc(selected.id)+'">УДАЛИТЬ ИЗ ДРУЗЕЙ</button></div>'+(selectedFriendStats?'<div class="detailStats"><div class="detailStat"><span class="mut">Рейтинг</span><b>'+Number(st.rating||1000)+'</b></div><div class="detailStat"><span class="mut">Победы</span><b>'+Number(st.wins||0)+'</b></div><div class="detailStat"><span class="mut">Бои</span><b>'+Number(st.battles||0)+'</b></div><div class="detailStat"><span class="mut">Очки турнира</span><b>'+Number(st.tournamentPoints||0)+'</b></div></div>':'')+'</div>';
+   }
+   body='<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>СПИСОК ДРУЗЕЙ</h2><p class="mut">Нажми на игрока, чтобы открыть действия</p></div><span class="socialCount">'+(data.friends||[]).length+'</span></div><div class="socialForm"><input id="friendTarget" placeholder="@username или Telegram ID"><button class="btn primary" data-social-action="friend-add">ДОБАВИТЬ</button></div><div class="socialList">'+friendRows+'</div>'+detail+'<div class="socialSubhead">ВХОДЯЩИЕ ЗАЯВКИ</div><div class="socialList">'+incoming+'</div></section>';
+  }else{
+   const clan=data.clan?'<div class="clanBanner"><div class="clanMark">['+socialEsc(data.clan.tag)+']</div><div class="clanInfo"><h2>'+socialEsc(data.clan.name)+'</h2><span>'+data.clan.members+' УЧАСТНИКОВ · '+(data.clan.role==='leader'?'ГЛАВА':'УЧАСТНИК')+'</span></div><button class="btn" data-social-action="clan-leave">ПОКИНУТЬ</button></div><div class="socialForm"><input id="clanInviteTarget" placeholder="@username или Telegram ID"><button class="btn primary" data-social-action="clan-invite">ПРИГЛАСИТЬ</button></div>':'<div class="clanCreate"><h3>СОЗДАТЬ КЛАН</h3><p class="mut">Собери команду и приглашай друзей.</p><div class="socialForm"><input id="clanName" maxlength="24" placeholder="Название клана"><input id="clanTag" maxlength="5" placeholder="ТЕГ"><button class="btn primary" data-social-action="clan-create">СОЗДАТЬ</button></div></div>';
+   const memberRows=(clanMembers.members||[]).map(m=>'<div class="socialPerson"><div class="socialAvatar">'+(m.photoUrl?'<img src="'+socialEsc(m.photoUrl)+'" alt="">':'✦')+'</div><div class="socialPersonInfo"><b>'+socialEsc(m.firstName||m.username||'Игрок')+'</b><small>'+(m.username?'@'+socialEsc(m.username):'')+' · '+(m.role==='leader'?'ГЛАВА':'УЧАСТНИК')+'</small></div><span class="socialOnline '+(m.online?'':'offline')+'">'+(m.online?'В СЕТИ':'НЕ В СЕТИ')+'</span></div>').join('')||'<div class="socialEmpty">В клане пока нет участников.</div>';
+   const clanInv=(data.clanInvites||[]).map(x=>'<div class="socialPerson"><div class="socialPersonInfo"><b>['+socialEsc(x.tag)+'] '+socialEsc(x.clanName)+'</b><small>Приглашение от '+socialEsc(x.from)+'</small></div><div class="socialActions"><button class="btn primary" data-social-action="clan-invite-accept" data-id="'+socialEsc(x.id)+'">ВСТУПИТЬ</button><button class="btn" data-social-action="clan-invite-decline" data-id="'+socialEsc(x.id)+'">ОТКЛОНИТЬ</button></div></div>').join('')||'<div class="socialEmpty">Нет приглашений в кланы.</div>';
+   const clanRows=(clans.clans||[]).filter(x=>!data.clan||x.id!==data.clan.id).map(x=>'<div class="clanListRow"><div><b>['+socialEsc(x.tag)+'] '+socialEsc(x.name)+'</b><small>'+x.members+' / 50 участников</small></div>'+(data.clan?'':'<button class="btn" data-social-action="clan-join" data-id="'+socialEsc(x.id)+'">ВСТУПИТЬ</button>')+'</div>').join('')||'<div class="socialEmpty">Пока нет открытых кланов.</div>';
+   body='<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>МОЙ КЛАН</h2><p class="mut">Создай клан или вступи в существующий</p></div><span class="socialCount">'+(data.clan?'1':'0')+'</span></div>'+clan+(data.clan?'<div class="socialSubhead">УЧАСТНИКИ КЛАНА</div><div class="socialList">'+memberRows+'</div>':'')+'<div class="socialSubhead">ПРИГЛАШЕНИЯ В КЛАН</div><div class="socialList">'+clanInv+'</div><div class="socialSubhead">ОТКРЫТЫЕ КЛАНЫ</div><div class="socialList">'+clanRows+'</div></section>';
+  }
+  root.innerHTML='<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Играй вместе. Собирай команду. Создавай кланы.</div></div><span class="tag ok">АККАУНТ ПОДКЛЮЧЁН</span></div>'+tabbar+body+'<div class="socialFoot">Статус присутствия обновляется автоматически. Приглашения в лобби доступны друзьям.</div>';
  }catch(error){root.innerHTML='<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Друзья и кланы</div></div></div><div class="card glass socialError">'+socialEsc(error.message)+'<button class="btn" data-social-action="refresh">ПОВТОРИТЬ</button></div>';}
 }
+const partyQueueConnecting=new Set();
+async function joinPartyQueue(room){
+ if(!room||room.status!=='queueing'||onlineSession.active||onlineSession.ws&&onlineSession.ws.readyState===WebSocket.OPEN)return;
+ const key=String(room.id);if(partyQueueConnecting.has(key))return;partyQueueConnecting.add(key);
+ try{const issued=await socialRequest('/rooms/ticket');if(!issued.ticket)throw new Error('Сервер не выдал билет для подбора');say2('ПОДКЛЮЧАЕМ ОТРЯД К ПОДБОРУ…');connectRankedOnline({ticket:issued.ticket,party:true,arenaType:issued.arenaType||room.mode});}
+ catch(error){partyQueueConnecting.delete(key);say2(error.message||'НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ ОТРЯД');}
+}
+function lobbyMemberHtml(member,room){
+ const leader=String(member.id)===String(room.leaderId),self=String(member.id)===String(window.__igwAccount?.id||'');
+ const roster=(member.roster||[]).slice(0,3).map(id=>{const def=byId(id);return def?'<span title="'+socialEsc(def.name)+'"><img src="'+socialEsc(PORTRAIT[id]||BLANK)+'" alt=""></span>':'';}).join('');
+ return '<div class="lobbyMember"><div class="socialAvatar">'+(member.photoUrl?'<img src="'+socialEsc(member.photoUrl)+'" alt="">':'✦')+'</div><b>'+socialEsc(member.firstName||member.username||'Игрок')+'</b><small>'+(leader?'ЛИДЕР':member.ready?'ГОТОВ':'ОЖИДАЕТ')+'</small><div class="lobbySquadMini">'+(roster||'<small>ОТРЯД НЕ СОБРАН</small>')+'</div>'+(self?'<button class="btn lobbyReadyBtn '+(member.ready?'ready':'')+'" data-social-action="room-ready" data-value="'+(member.ready?'0':'1')+'">'+(member.ready?'СНЯТЬ ГОТОВНОСТЬ':'ГОТОВ')+'</button>':'')+'</div>';
+}
+async function renderLobby(){
+ const root=$('#scr-menu');if(!root)return;
+ root.innerHTML='<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Собери отряд и отправляйся в онлайн-сражение</div></div><span class="tag">PARTY SYSTEM</span></div><div class="socialLoading card glass">ЗАГРУЖАЕМ ЛОББИ…</div>';
+ if(!cloudToken){root.querySelector('.socialLoading').innerHTML='Подключи Telegram-аккаунт, чтобы создавать лобби и приглашать друзей.';return;}
+ try{
+  const [data,friends]=await Promise.all([socialRequest('/rooms'),socialRequest('/')]);roomSnapshot=data;socialSnapshot=friends;
+  const room=data.room;
+  if(!room){
+   const invites=(data.invites||[]).map(x=>'<div class="lobbyFriendRow"><div class="socialAvatar">✦</div><div><b>'+socialEsc(x.from.firstName||x.from.username||'Игрок')+'</b><small>Приглашает в '+(x.visibility==='public'?'открытое':'закрытое')+' лобби · '+x.members+'/6</small></div><button class="btn primary" data-social-action="room-accept" data-id="'+socialEsc(x.id)+'">ВСТУПИТЬ</button><button class="btn" data-social-action="room-decline" data-id="'+socialEsc(x.id)+'">ОТКЛОНИТЬ</button></div>').join('')||'<div class="socialEmpty">Нет входящих приглашений.</div>';
+   const publicRooms=(data.publicRooms||[]).map(x=>'<div class="lobbyFriendRow"><div class="socialAvatar">✦</div><div><b>Лобби '+socialEsc(x.leader)+'</b><small>'+x.members+'/6 участников · '+socialEsc(x.mode||'режим не выбран')+'</small></div><button class="btn" data-social-action="room-join" data-id="'+socialEsc(x.id)+'">ВОЙТИ</button></div>').join('')||'<div class="socialEmpty">Сейчас нет открытых лобби.</div>';
+   root.innerHTML='<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Создай комнату, пригласи друзей или присоединись к открытой.</div></div><span class="tag">PARTY SYSTEM</span></div><div class="lobbyHero"><div class="lobbyTop"><h2>ЦЕНТР ОТРЯДА</h2><span class="tag">НЕТ АКТИВНОЙ КОМНАТЫ</span></div><div class="lobbyMembers"><div class="lobbyMember empty">✦<b>ТВОЙ СЛОТ</b><small>Создай лобби</small></div><div class="lobbyMember empty">✧<b>СВОБОДНО</b><small>Ожидает игрока</small></div><div class="lobbyMember empty">✧<b>СВОБОДНО</b><small>Ожидает игрока</small></div></div><div class="lobbyActions"><button class="btn" data-social-action="room-create" data-visibility="public">ОТКРЫТОЕ</button><button class="btn" data-social-action="room-create" data-visibility="friends">ДЛЯ ДРУЗЕЙ</button><button class="btn primary" data-social-action="room-create" data-visibility="private">ПО ПРИГЛАШЕНИЮ</button></div></div><div class="lobbyBelow"><section class="lobbyInfoCard"><h3>ПРИГЛАШЕНИЯ</h3><div class="lobbyInviteList">'+invites+'</div></section><section class="lobbyInfoCard"><h3>ОТКРЫТЫЕ КОМНАТЫ</h3><div class="lobbyInviteList">'+publicRooms+'</div></section></div>';
+   return;
+  }
+  const members=(room.members||[]).map(m=>lobbyMemberHtml(m,room)).join('');
+  const slots=Array.from({length:Math.max(0,6-(room.members||[]).length)},()=>'<div class="lobbyMember empty">✧<b>СВОБОДНО</b><small>Ожидает игрока</small></div>').join('');
+  const leader=String(room.leaderId)===String(window.__igwAccount?.id||'');
+  const modeNames={ranked:'Рейтинговый бой',team:'Командный бой',survival:'Выживание',royale:'Королевская битва',raid:'Рейд на босса',tournament:'Турнир'};
+  const inviteRows=(friends.friends||[]).map(u=>'<div class="lobbyFriendRow"><div class="socialAvatar">'+(u.photoUrl?'<img src="'+socialEsc(u.photoUrl)+'" alt="">':'✦')+'</div><div><b>'+socialEsc(u.firstName||u.username||'Игрок')+'</b><small>'+(u.online?'В сети':'Не в сети')+'</small></div><button class="btn" data-social-action="room-invite" data-id="'+socialEsc(u.id)+'">+</button></div>').join('')||'<div class="socialEmpty">Сначала добавь друзей в разделе «Социум».</div>';
+  root.innerHTML='<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Отряд собран — выбери режим или пригласи друзей.</div></div><span class="tag ok">'+(leader?'ТЫ ЛИДЕР':'В ОТРЯДЕ')+'</span></div><div class="lobbyHero"><div class="lobbyTop"><div><h2>ОТРЯД '+String(room.id).slice(0,8).toUpperCase()+'</h2><div class="mut">'+({public:'ОТКРЫТОЕ ЛОББИ',friends:'ТОЛЬКО ДЛЯ ДРУЗЕЙ',private:'ПО ПРИГЛАШЕНИЮ'}[room.visibility]||'ЛОББИ')+' · '+(room.members||[]).length+'/6</div></div><div class="lobbyMemberActions">'+(leader?'<button class="btn" data-lobby-visibility>ИЗМЕНИТЬ ДОСТУП</button>':'')+'<button class="btn" data-social-action="room-leave">ПОКИНУТЬ</button></div></div><div class="lobbyMembers">'+members+slots+'</div><div class="lobbyTop"><span class="tag">'+(room.mode?modeNames[room.mode]||room.mode:'РЕЖИМ НЕ ВЫБРАН')+'</span><span class="mut">'+(room.members||[]).filter(m=>m.ready).length+'/'+(room.members||[]).length+' ГОТОВЫ</span></div><div class="lobbyActions">'+(leader?'<button class="btn" data-lobby-invite-open>ПРИГЛАСИТЬ</button><button class="btn primary" data-lobby-play>ИГРАТЬ</button>':'<button class="btn" disabled>ПРИГЛАШАЕТ ЛИДЕР</button><button class="btn primary" disabled>ОЖИДАЕМ ЛИДЕРА</button>')+'</div></div><div class="lobbyBelow"><section class="lobbyInfoCard"><h3>ПРИГЛАСИТЬ ДРУЗЕЙ</h3><div class="lobbyInviteList">'+inviteRows+'</div></section><section class="lobbyInfoCard"><h3>УПРАВЛЕНИЕ ОТРЯДОМ</h3><p class="mut">Лидер управляет доступом и запускает подбор. После выхода лидера управление автоматически передаётся следующему участнику.</p>'+(leader?'<button class="btn" style="margin-top:12px" data-lobby-visibility>'+ (room.visibility==='public'?'ЗАКРЫТЬ ЛОББИ':room.visibility==='friends'?'ОТКРЫТЬ ДЛЯ ВСЕХ':'ОТКРЫТЬ ЛОББИ')+'</button>':'')+'</section></div>';
+ if(room.status==='queueing')joinPartyQueue(room);
+  }catch(error){root.innerHTML='<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Ошибка загрузки комнаты</div></div></div><div class="card glass socialError">'+socialEsc(error.message)+'<button class="btn" data-social-action="lobby-refresh">ПОВТОРИТЬ</button></div>';}
+}
+document.addEventListener('click',async e=>{
+ const tab=e.target.closest('[data-social-tab]');if(tab){socialTab=tab.dataset.socialTab;selectedFriendStats=null;renderSocial();return;}
+ const select=e.target.closest('[data-friend-select]');if(select){selectedFriendId=select.dataset.friendSelect;selectedFriendStats=null;renderSocial();return;}
+ const play=e.target.closest('[data-lobby-play]');if(play){
+  if(!roomSnapshot?.room){say2('СОЗДАЙ ЛОББИ ИЛИ НАЧНИ ПОИСК ИЗ АРЕНЫ');return;}
+  openModal('<h2>ВЫБОР РЕЖИМА</h2><p class="mut">Выбери онлайн-режим для отряда. Подбор начнётся после подтверждения лидером.</p><div class="lobbyModeGrid">'+[['ranked','РЕЙТИНГОВЫЙ БОЙ','2 игрока · по 3 бойца'],['team','КОМАНДНЫЙ БОЙ','2 игрока · по 3 бойца'],['survival','ВЫЖИВАНИЕ','3 игрока · по 1 бойцу'],['royale','КОРОЛЕВСКАЯ БИТВА','6 игроков · по 1 бойцу'],['raid','РЕЙД НА БОССА','3 игрока · по 1 бойцу'],['tournament','ТУРНИР','2 игрока · по 3 бойца']].map((m,i)=>'<button class="lobbyModeChoice '+(i===0?'active':'')+'" data-lobby-mode="'+m[0]+'"><b>'+m[1]+'</b><small>'+m[2]+'</small></button>').join('')+'</div><button class="btn primary big" data-lobby-confirm>ПОДТВЕРДИТЬ</button><button class="btn big" data-lobby-modal-close>ОТМЕНА</button>');
+  return;
+ }
+ const modeChoice=e.target.closest('[data-lobby-mode]');if(modeChoice){document.querySelectorAll('[data-lobby-mode]').forEach(x=>x.classList.toggle('active',x===modeChoice));return;}
+ const confirm=e.target.closest('[data-lobby-confirm]');if(confirm){const modeId=document.querySelector('[data-lobby-mode].active')?.dataset.lobbyMode||'team';confirm.disabled=true;try{await socialRequest('/rooms/settings',{mode:modeId});await socialRequest('/rooms/start',{mode:modeId});$('#modal').classList.remove('on');say2('ПОДБОР ЗАПУЩЕН · ПОДКЛЮЧАЕМ УЧАСТНИКОВ');await renderLobby();}catch(err){say2(err.message||'НЕ УДАЛОСЬ ЗАПУСТИТЬ ПОДБОР');confirm.disabled=false;}return;}
+ const inviteOpen=e.target.closest('[data-lobby-invite-open]');if(inviteOpen){openModal('<h2>ПРИГЛАСИТЬ В ОТРЯД</h2><div class="lobbyInviteList">'+((socialSnapshot?.friends||[]).map(u=>'<div class="lobbyFriendRow"><div class="socialAvatar">'+(u.photoUrl?'<img src="'+socialEsc(u.photoUrl)+'" alt="">':'✦')+'</div><div><b>'+socialEsc(u.firstName||u.username||'Игрок')+'</b><small>'+(u.online?'В сети':'Не в сети')+'</small></div><button class="btn" data-social-action="room-invite" data-id="'+socialEsc(u.id)+'">+</button></div>').join('')||'<div class="socialEmpty">Список друзей пуст.</div>')+'</div><button class="btn big" data-lobby-modal-close>ЗАКРЫТЬ</button>');return;}
+ if(e.target.closest('[data-lobby-visibility]')){openModal('<h2>ТИП ЛОББИ</h2><p class="mut">Выбери, кто сможет найти и открыть твою комнату.</p><div class="lobbyModeGrid"><button class="lobbyModeChoice" data-social-action="room-visibility" data-value="public"><b>ОТКРЫТОЕ</b><small>Видно всем игрокам</small></button><button class="lobbyModeChoice" data-social-action="room-visibility" data-value="friends"><b>ДЛЯ ДРУЗЕЙ</b><small>Видно только твоим друзьям</small></button><button class="lobbyModeChoice" data-social-action="room-visibility" data-value="private"><b>ПО ПРИГЛАШЕНИЮ</b><small>Войти можно только по приглашению</small></button></div><button class="btn big" data-lobby-modal-close>ОТМЕНА</button>');return;}
+ if(e.target.closest('[data-lobby-modal-close]')){$('#modal').classList.remove('on');return;}
+});
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-social-action]');if(!b)return;
- const action=b.dataset.socialAction,id=b.dataset.id;
- const val=x=>document.getElementById(x)?.value?.trim()||'';
+ const action=b.dataset.socialAction,id=b.dataset.id,val=x=>document.getElementById(x)?.value?.trim()||'';
  b.disabled=true;
  try{
   if(action==='refresh'){await renderSocial();return;}
+  if(action==='lobby-refresh'){await renderLobby();return;}
   if(action==='friend-add'){await socialRequest('/friends/request',{target:val('friendTarget')});say2('ЗАЯВКА ОТПРАВЛЕНА');}
   else if(action==='friend-accept'||action==='friend-decline'){await socialRequest('/friends/respond',{requestId:id,accept:action==='friend-accept'});say2(action==='friend-accept'?'ДРУГ ДОБАВЛЕН':'ЗАЯВКА ОТКЛОНЕНА');}
-   else if(action==='battle-invite'){await socialRequest('/battle-invites',{target:id,mode:'ranked_duel'});say2('ПРИГЛАШЕНИЕ В БОЙ ОТПРАВЛЕНО');}
-   else if(action==='battle-accept'||action==='battle-decline'){const result=await socialRequest('/battle-invites/respond',{inviteId:id,accept:action==='battle-accept'});say2(action==='battle-accept'?'ПРИГЛАШЕНИЕ ПРИНЯТО':'ПРИГЛАШЕНИЕ ОТКЛОНЕНО');if(result.accepted){await beginFriendBattle(id);}}
+  else if(action==='friend-remove'){await socialRequest('/friends/remove',{target:id});selectedFriendId=null;selectedFriendStats=null;say2('ДРУГ УДАЛЁН');}
+  else if(action==='friend-stats'){selectedFriendId=id;selectedFriendStats=await socialRequest('/friends/profile',{target:id});}
+  else if(action==='message'){const username=b.dataset.username;if(username&&window.Telegram?.WebApp?.openTelegramLink)window.Telegram.WebApp.openTelegramLink('https://t.me/'+username);else say2('У ИГРОКА НЕТ ПУБЛИЧНОГО USERNAME');}
+  else if(action==='room-invite'){const current=await socialRequest('/rooms');if(!current.room)await socialRequest('/rooms/create',{visibility:'private'});await socialRequest('/rooms/invite',{target:id});say2('ПРИГЛАШЕНИЕ В ЛОББИ ОТПРАВЛЕНО');}
+  else if(action==='room-create'){const result=await socialRequest('/rooms/create',{visibility:b.dataset.visibility||'private'});roomSnapshot={room:result.room,invites:[],publicRooms:[]};say2('ЛОББИ СОЗДАНО');await renderLobby();return;}
+  else if(action==='room-accept'||action==='room-decline'){await socialRequest('/rooms/respond',{inviteId:id,accept:action==='room-accept'});say2(action==='room-accept'?'ТЫ ВСТУПИЛ В ЛОББИ':'ПРИГЛАШЕНИЕ ОТКЛОНЕНО');await renderLobby();return;}
+  else if(action==='room-join'){await socialRequest('/rooms/join-public',{roomId:id});say2('ТЫ ВСТУПИЛ В ЛОББИ');await renderLobby();return;}
+  else if(action==='room-leave'){await socialRequest('/rooms/leave',{});say2('ТЫ ПОКИНУЛ ЛОББИ');await renderLobby();return;}
+  else if(action==='room-visibility'){await socialRequest('/rooms/settings',{visibility:b.dataset.value});$('#modal').classList.remove('on');say2('ТИП ЛОББИ ИЗМЕНЁН');await renderLobby();return;}
+  else if(action==='room-ready'){await socialRequest('/rooms/ready',{ready:b.dataset.value==='1'});say2(b.dataset.value==='1'?'ТЫ ГОТОВ':'ГОТОВНОСТЬ СНЯТА');await renderLobby();return;}
   else if(action==='clan-create'){await socialRequest('/clans/create',{name:val('clanName'),tag:val('clanTag')});say2('КЛАН СОЗДАН');}
   else if(action==='clan-join'){await socialRequest('/clans/join',{clanId:id});say2('ТЫ ВСТУПИЛ В КЛАН');}
   else if(action==='clan-leave'){await socialRequest('/clans/leave',{});say2('ТЫ ПОКИНУЛ КЛАН');}
   else if(action==='clan-invite'){await socialRequest('/clans/invite',{target:val('clanInviteTarget')});say2('ПРИГЛАШЕНИЕ ОТПРАВЛЕНО');}
+  else if(action==='clan-invite-friend'){await socialRequest('/clans/invite',{target:id});say2('ДРУГ ПРИГЛАШЁН В КЛАН');}
   else if(action==='clan-invite-accept'||action==='clan-invite-decline'){await socialRequest('/clans/invite/respond',{inviteId:id,accept:action==='clan-invite-accept'});say2(action==='clan-invite-accept'?'ТЫ ВСТУПИЛ В КЛАН':'ПРИГЛАШЕНИЕ ОТКЛОНЕНО');}
   await renderSocial();
  }catch(error){say2(error.message||'ОШИБКА');b.disabled=false;}
@@ -3401,7 +3533,7 @@ try{show('menu');}catch(err){
  console.error('Menu transition failed:',err);
  const boot=$('#scr-boot'),menu=$('#scr-menu');
  if(boot)boot.classList.remove('on');
- if(menu){document.querySelectorAll('.screen').forEach(el=>el.classList.remove('on'));menu.classList.add('on');try{renderMenu();}catch(renderErr){console.error('Menu render failed:',renderErr);}}
+ if(menu){document.querySelectorAll('.screen').forEach(el=>el.classList.remove('on'));menu.classList.add('on');try{renderLobby();}catch(renderErr){console.error('Lobby render failed:',renderErr);}}
 }
 };
 window.pickControl=function(m){if(m!=='pc'&&m!=='touch')return;window.__igwPendingControl=m;window.__igwApplyPendingControl();};
@@ -3431,7 +3563,7 @@ function connectRankedOnline(options={}){
  const url=new URL('wss://intergalactic-wars-online.vladimirpolukeev8.workers.dev/ws');
  url.searchParams.set('playerId',playerId);url.searchParams.set('rating',String(Number(state.rating)||1000));url.searchParams.set('roster',JSON.stringify(own));
  url.searchParams.set('mode',queueMode);url.searchParams.set('arenaType',arenaType);
- if(options.ticket){url.searchParams.set('ticket',options.ticket);url.searchParams.set('arenaType','friend');}
+ if(options.ticket){url.searchParams.set('ticket',options.ticket);if(!options.party)url.searchParams.set('arenaType','friend');}
  const ws=new WebSocket(url.toString());onlineSession.ws=ws;let everMatched=false;
  ws.onmessage=(ev)=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}
   if(m.type==='waiting'){say2('ОЧЕРЕДЬ · '+(m.playersFound||1)+' / '+(m.playersNeeded||2)+' ИГРОКОВ');return;}
@@ -3474,7 +3606,7 @@ function connectRankedOnline(options={}){
   if(m.type==='opponent-disconnected'){handleOnlineOpponentExit('ИГРОК ОТКЛЮЧИЛСЯ',m.teamIndex);}
  };
  ws.onerror=()=>say2('ОШИБКА ПОДКЛЮЧЕНИЯ К СЕРВЕРУ');
- ws.onclose=()=>{if(!onlineSession.active){if(options.inviteId&&!everMatched)friendMatchStarting.delete(options.inviteId);say2('ПОИСК ПРЕРВАН · ПОДКЛЮЧЕНИЕ ЗАКРЫТО');}};
+ ws.onclose=()=>{if(options.party)partyQueueConnecting.clear();if(!onlineSession.active){if(options.inviteId&&!everMatched)friendMatchStarting.delete(options.inviteId);say2('ПОИСК ПРЕРВАН · ПОДКЛЮЧЕНИЕ ЗАКРЫТО');}};
 }
 function handleOnlineOpponentExit(message,teamIndex){
  if(!onlineSession.active)return;

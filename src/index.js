@@ -136,21 +136,32 @@ export default {
         return Response.json({ error: "WebSocket upgrade required" }, { status: 426 });
       }
       const headers = new Headers(request.headers);
-      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode"]) headers.delete(key);
+      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode", "x-party-id", "x-party-user", "x-party-size"]) headers.delete(key);
       const ticket = url.searchParams.get("ticket") || "";
       if (ticket) {
         if (!/^[A-Za-z0-9_-]{40,80}$/.test(ticket)) return Response.json({ error: "Invalid matchmaking ticket" }, { status: 401 });
         const consumed = await accountRequest(env, "/ticket/consume", "POST", { ticket });
         if (!consumed.ok) return new Response(consumed.body, { status: consumed.status, headers: JSON_HEADERS });
         const access = await consumed.json();
-        if (!access?.ok || !access.inviteId || !access.userId || !access.peerId || access.mode !== "ranked_duel") {
-          return Response.json({ error: "Invalid private match ticket" }, { status: 401, headers: JSON_HEADERS });
+        if (access?.ok && access.kind === "party") {
+          if (!/^[0-9a-f-]{36}$/i.test(access.partyId || "") || !/^[0-9]{1,24}$/.test(access.userId || "") || !Number.isInteger(access.partySize) || access.partySize < 1 || access.partySize > 6 || !QUEUE_MODES.has(access.mode) || !ARENA_QUEUE_TYPES.has(access.arenaType)) {
+            return Response.json({ error: "Invalid party matchmaking ticket" }, { status: 401, headers: JSON_HEADERS });
+          }
+          headers.set("x-party-id", access.partyId);
+          headers.set("x-party-user", access.userId);
+          headers.set("x-party-size", String(access.partySize));
+          url.searchParams.set("mode", access.mode);
+          url.searchParams.set("arenaType", access.arenaType);
+        } else {
+          if (!access?.ok || !access.inviteId || !access.userId || !access.peerId || access.mode !== "ranked_duel") {
+            return Response.json({ error: "Invalid private match ticket" }, { status: 401, headers: JSON_HEADERS });
+          }
+          headers.set("x-match-invite", access.inviteId);
+          headers.set("x-match-user", access.userId);
+          headers.set("x-match-peer", access.peerId);
+          headers.set("x-match-mode", access.mode);
+          url.searchParams.set("mode", access.mode);
         }
-        headers.set("x-match-invite", access.inviteId);
-        headers.set("x-match-user", access.userId);
-        headers.set("x-match-peer", access.peerId);
-        headers.set("x-match-mode", access.mode);
-        url.searchParams.set("mode", access.mode);
       }
       const forwarded = new Request(request, { headers });
       for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode"]) {
@@ -190,7 +201,11 @@ export class Matchmaker {
     const inviteId = request.headers.get("x-match-invite") || "";
     const userId = request.headers.get("x-match-user") || "";
     const peerUserId = request.headers.get("x-match-peer") || "";
+    const partyId = request.headers.get("x-party-id") || "";
+    const partyUserId = request.headers.get("x-party-user") || "";
+    const partySize = Number(request.headers.get("x-party-size") || 0);
     const privateMode = !!inviteId;
+    const partyMode = !!partyId;
     const teamSize = privateMode ? 2 : (mode === "boss_coop" ? 3 : mode === "battle_royale" ? 6 : 2);
     let roster = [];
 
@@ -217,7 +232,8 @@ export class Matchmaker {
       !ARENA_QUEUE_TYPES.has(arenaType) ||
       !validQueue ||
       roster.length !== expectedRosterSize ||
-      (privateMode && (mode !== "ranked_duel" || !/^[0-9]{1,24}$/.test(userId) || !/^[0-9]{1,24}$/.test(peerUserId) || userId === peerUserId || !/^[0-9a-f-]{36}$/i.test(inviteId)))
+      (privateMode && (partyMode || mode !== "ranked_duel" || !/^[0-9]{1,24}$/.test(userId) || !/^[0-9]{1,24}$/.test(peerUserId) || userId === peerUserId || !/^[0-9a-f-]{36}$/i.test(inviteId))) ||
+      (partyMode && (privateMode || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize))
     ) {
       return Response.json({ error: "Invalid playerId, rating, mode or roster" }, { status: 400 });
     }
@@ -235,8 +251,10 @@ export class Matchmaker {
       teamSize,
       status: "waiting",
       inviteId: privateMode ? inviteId : null,
-      userId: privateMode ? userId : null,
+      userId: privateMode ? userId : (partyMode ? partyUserId : null),
       peerUserId: privateMode ? peerUserId : null,
+      partyId: partyMode ? partyId : null,
+      partySize: partyMode ? partySize : 0,
       arenaType,
       teamIndex: null,
       connectedAt: Date.now(),
@@ -393,7 +411,13 @@ export class AccountStore {
       "CREATE UNIQUE INDEX IF NOT EXISTS match_ticket_user_idx ON match_tickets(invite_id,user_id);" +
       "CREATE TABLE IF NOT EXISTS clans (id TEXT PRIMARY KEY, name TEXT NOT NULL, tag TEXT NOT NULL UNIQUE, owner_id TEXT NOT NULL, created_at INTEGER NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS clan_members (clan_id TEXT NOT NULL, telegram_id TEXT NOT NULL UNIQUE, role TEXT NOT NULL DEFAULT 'member', joined_at INTEGER NOT NULL, PRIMARY KEY(clan_id,telegram_id));" +
-      "CREATE TABLE IF NOT EXISTS clan_invites (id TEXT PRIMARY KEY, clan_id TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, UNIQUE(clan_id,to_id));"
+      "CREATE TABLE IF NOT EXISTS clan_invites (id TEXT PRIMARY KEY, clan_id TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, UNIQUE(clan_id,to_id));" +
+      "CREATE TABLE IF NOT EXISTS party_rooms (id TEXT PRIMARY KEY, leader_id TEXT NOT NULL, visibility TEXT NOT NULL DEFAULT 'private', status TEXT NOT NULL DEFAULT 'open', mode TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS party_members (room_id TEXT NOT NULL, telegram_id TEXT NOT NULL UNIQUE, ready INTEGER NOT NULL DEFAULT 0, joined_at INTEGER NOT NULL, PRIMARY KEY(room_id,telegram_id));" +
+      "CREATE INDEX IF NOT EXISTS party_members_room_idx ON party_members(room_id,joined_at);" +
+      "CREATE TABLE IF NOT EXISTS party_invites (id TEXT PRIMARY KEY, room_id TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);" +
+      "CREATE INDEX IF NOT EXISTS party_invites_to_status_idx ON party_invites(to_id,status,created_at);" +
+      "CREATE TABLE IF NOT EXISTS party_match_tickets (token_hash TEXT PRIMARY KEY, ticket TEXT NOT NULL, room_id TEXT NOT NULL, user_id TEXT NOT NULL, mode TEXT NOT NULL, party_size INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER NOT NULL DEFAULT 0, UNIQUE(room_id,user_id));"
     );
     try { this.ctx.storage.sql.exec("ALTER TABLE users ADD COLUMN presence_at INTEGER NOT NULL DEFAULT 0"); } catch {}
   }
@@ -408,6 +432,15 @@ export class AccountStore {
       if(!/^[A-Za-z0-9_-]{40,80}$/.test(ticket))return Response.json({error:"Invalid ticket"},{status:401});
       const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ticket));
       const tokenHash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,"0")).join("");
+      const partyTicket=this.ctx.storage.sql.exec("SELECT t.token_hash,t.room_id,t.user_id,t.mode,t.party_size,t.expires_at,t.consumed_at,r.mode AS arena_type FROM party_match_tickets t JOIN party_rooms r ON r.id=t.room_id WHERE t.token_hash=?",tokenHash).toArray()[0];
+      if(partyTicket){
+        const now=Date.now();
+        const changed=this.ctx.storage.sql.exec("UPDATE party_match_tickets SET consumed_at=? WHERE token_hash=? AND consumed_at=0 AND expires_at>?",now,tokenHash,now);
+        if(changed.rowsWritten!==1)return Response.json({error:"Party ticket expired or already used"},{status:401});
+        const used=this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_match_tickets WHERE room_id=? AND consumed_at>0",partyTicket.room_id).toArray()[0]?.n||0;
+        if(used>=partyTicket.party_size)this.ctx.storage.sql.exec("UPDATE party_rooms SET status='open',updated_at=? WHERE id=? AND status='queueing'",now,partyTicket.room_id);
+        return Response.json({ok:true,kind:"party",partyId:partyTicket.room_id,partySize:partyTicket.party_size,userId:partyTicket.user_id,mode:partyTicket.mode,arenaType:partyTicket.arena_type});
+      }
       const now=Date.now();
       const changed=this.ctx.storage.sql.exec("UPDATE match_tickets SET consumed_at=? WHERE token_hash=? AND consumed_at=0 AND expires_at>?",now,tokenHash,now);
       if(changed.rowsWritten!==1)return Response.json({error:"Ticket expired or already used"},{status:401});
@@ -448,6 +481,177 @@ export class AccountStore {
       const me = session.telegram_id, now = Date.now(), path = url.pathname;
       const body = request.method === "GET" ? {} : await request.json().catch(() => ({}));
       const userCard = (row) => ({ id: row.telegram_id, username: row.username || "", firstName: row.first_name || "", photoUrl: row.photo_url || "", online: Number(row.presence_at || 0) > now - 45000 });
+      const roomCard = (roomId) => {
+        const room = this.ctx.storage.sql.exec("SELECT id,leader_id,visibility,status,mode,created_at FROM party_rooms WHERE id=? AND status IN ('open','queueing')", roomId).toArray()[0];
+        if (!room) return null;
+        const members = this.ctx.storage.sql.exec(
+          "SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.ready,m.joined_at,p.data_json FROM party_members m JOIN users u ON u.telegram_id=m.telegram_id LEFT JOIN profiles p ON p.telegram_id=u.telegram_id WHERE m.room_id=? ORDER BY CASE WHEN m.telegram_id=? THEN 0 ELSE 1 END,m.joined_at",
+          roomId, room.leader_id
+        ).toArray().map(r => { let profile={}; try { profile=JSON.parse(r.data_json||"{}"); } catch {} return { ...userCard(r), ready: !!r.ready, roster:Array.isArray(profile.team)?profile.team.filter(id=>typeof id==="string").slice(0,3):[] }; });
+        return { id: room.id, leaderId: room.leader_id, visibility: room.visibility, status: room.status, mode: room.mode || "", createdAt: room.created_at, members };
+      };
+      if (path === "/social/rooms" && request.method === "GET") {
+        const ownMembership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?", me).toArray()[0];
+        const room = ownMembership ? roomCard(ownMembership.room_id) : null;
+        const invites = this.ctx.storage.sql.exec(
+          "SELECT i.id,i.room_id,i.created_at,u.telegram_id,u.username,u.first_name,c.visibility,c.mode,(SELECT COUNT(*) FROM party_members pm WHERE pm.room_id=i.room_id) AS members FROM party_invites i JOIN users u ON u.telegram_id=i.from_id JOIN party_rooms c ON c.id=i.room_id WHERE i.to_id=? AND i.status='pending' AND c.status='open' AND i.created_at>? ORDER BY i.created_at DESC LIMIT 20",
+          me, now - 120000
+        ).toArray().map(r => ({ id:r.id, roomId:r.room_id, createdAt:r.created_at, from:userCard(r), visibility:r.visibility, mode:r.mode, members:r.members }));
+        const publicRooms = this.ctx.storage.sql.exec(
+          "SELECT r.id,r.leader_id,r.visibility,r.mode,r.created_at,(SELECT COUNT(*) FROM party_members m WHERE m.room_id=r.id) AS members,u.username,u.first_name FROM party_rooms r JOIN users u ON u.telegram_id=r.leader_id WHERE r.status='open' AND r.visibility IN ('public','friends') AND r.id<>? AND (r.visibility='public' OR EXISTS (SELECT 1 FROM friend_requests f WHERE f.status='accepted' AND ((f.from_id=? AND f.to_id=r.leader_id) OR (f.to_id=? AND f.from_id=r.leader_id)))) ORDER BY r.updated_at DESC LIMIT 20",
+          room?.id || "", me, me
+        ).toArray().map(r => ({ id:r.id, leaderId:r.leader_id, leader:r.username || r.first_name || "Игрок", mode:r.mode || "", members:r.members, createdAt:r.created_at }));
+        return Response.json({ room, invites, publicRooms });
+      }
+      if (path === "/social/rooms/create" && request.method === "POST") {
+        const visibility = ["public","friends","private"].includes(body.visibility) ? body.visibility : "private";
+        const current = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?", me).toArray()[0];
+        if (current) return Response.json({ error:"Сначала покинь текущее лобби" }, { status:409 });
+        const id = crypto.randomUUID();
+        this.ctx.storage.sql.exec("INSERT INTO party_rooms (id,leader_id,visibility,status,mode,created_at,updated_at) VALUES (?,?,?,'open','',?,?)", id, me, visibility, now, now);
+        this.ctx.storage.sql.exec("INSERT INTO party_members (room_id,telegram_id,ready,joined_at) VALUES (?,?,1,?)", id, me, now);
+        return Response.json({ ok:true, room:roomCard(id) });
+      }
+      if (path === "/social/rooms/invite" && request.method === "POST") {
+        const target = String(body.target || "").trim().slice(0,24);
+        const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?", me).toArray()[0];
+        if (!membership) return Response.json({ error:"Сначала создай лобби" }, { status:409 });
+        const room = this.ctx.storage.sql.exec("SELECT leader_id,status FROM party_rooms WHERE id=?", membership.room_id).toArray()[0];
+        if (!room || room.status !== "open" || room.leader_id !== me) return Response.json({ error:"Приглашать может только лидер открытого лобби" }, { status:403 });
+        const targetUser = this.ctx.storage.sql.exec("SELECT telegram_id FROM users WHERE telegram_id=?", target).toArray()[0];
+        if (!targetUser || target === me) return Response.json({ error:"Игрок не найден" }, { status:404 });
+        const friend = this.ctx.storage.sql.exec("SELECT id FROM friend_requests WHERE status='accepted' AND ((from_id=? AND to_id=?) OR (from_id=? AND to_id=?))", me,target,target,me).toArray()[0];
+        if (!friend) return Response.json({ error:"Приглашать в лобби можно только друзей" }, { status:403 });
+        const already = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?", target).toArray()[0];
+        if (already) return Response.json({ error:"Игрок уже находится в лобби" }, { status:409 });
+        const size = this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_members WHERE room_id=?", membership.room_id).toArray()[0]?.n || 0;
+        if (size >= 6) return Response.json({ error:"В лобби уже максимальное количество участников" }, { status:409 });
+        const pending = this.ctx.storage.sql.exec("SELECT id FROM party_invites WHERE room_id=? AND to_id=? AND status='pending' AND created_at>?", membership.room_id,target,now-120000).toArray()[0];
+        if (pending) return Response.json({ error:"Приглашение уже отправлено" }, { status:409 });
+        const id = crypto.randomUUID();
+        this.ctx.storage.sql.exec("INSERT INTO party_invites (id,room_id,from_id,to_id,status,created_at,updated_at) VALUES (?,?,?,?,'pending',?,?)", id,membership.room_id,me,target,now,now);
+        this.ctx.storage.sql.exec("UPDATE party_rooms SET updated_at=? WHERE id=?",now,membership.room_id);
+        return Response.json({ ok:true, inviteId:id, expiresAt:now+120000 });
+      }
+      if (path === "/social/rooms/respond" && request.method === "POST") {
+        const id = String(body.inviteId || "").slice(0,64), accept = body.accept === true;
+        const invite = this.ctx.storage.sql.exec("SELECT i.id,i.room_id,i.created_at,r.status,r.visibility FROM party_invites i JOIN party_rooms r ON r.id=i.room_id WHERE i.id=? AND i.to_id=? AND i.status='pending'",id,me).toArray()[0];
+        if (!invite) return Response.json({ error:"Приглашение уже недействительно" }, { status:404 });
+        if (invite.created_at < now-120000 || invite.status !== "open") {
+          this.ctx.storage.sql.exec("UPDATE party_invites SET status='expired',updated_at=? WHERE id=?",now,id);
+          return Response.json({ error:"Время приглашения истекло или лобби закрыто" }, { status:410 });
+        }
+        if (accept) {
+          const current = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+          if (current) return Response.json({ error:"Сначала покинь текущее лобби" }, { status:409 });
+          const size = this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_members WHERE room_id=?",invite.room_id).toArray()[0]?.n || 0;
+          if (size >= 6) return Response.json({ error:"В лобби больше нет мест" }, { status:409 });
+          this.ctx.storage.sql.exec("INSERT INTO party_members (room_id,telegram_id,ready,joined_at) VALUES (?,?,0,?)",invite.room_id,me,now);
+        }
+        this.ctx.storage.sql.exec("UPDATE party_invites SET status=?,updated_at=? WHERE id=? AND to_id=? AND status='pending'",accept?"accepted":"declined",now,id,me);
+        this.ctx.storage.sql.exec("UPDATE party_rooms SET updated_at=? WHERE id=?",now,invite.room_id);
+        return Response.json({ ok:true, accepted:accept, room:accept?roomCard(invite.room_id):null });
+      }
+      if (path === "/social/rooms/join-public" && request.method === "POST") {
+        const roomId = String(body.roomId || "").slice(0,64);
+        const room = this.ctx.storage.sql.exec("SELECT id,leader_id,visibility FROM party_rooms WHERE id=? AND status='open' AND visibility IN ('public','friends')",roomId).toArray()[0];
+        if (!room) return Response.json({ error:"Открытое лобби не найдено" }, { status:404 });
+        if (room.visibility === "friends") { const friend = this.ctx.storage.sql.exec("SELECT id FROM friend_requests WHERE status='accepted' AND ((from_id=? AND to_id=?) OR (from_id=? AND to_id=?))",me,room.leader_id,room.leader_id,me).toArray()[0]; if (!friend) return Response.json({ error:"Это лобби доступно только друзьям лидера" }, { status:403 }); }
+        const current = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        if (current) return Response.json({ error:"Сначала покинь текущее лобби" }, { status:409 });
+        const size = this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_members WHERE room_id=?",roomId).toArray()[0]?.n || 0;
+        if (size >= 6) return Response.json({ error:"В лобби больше нет мест" }, { status:409 });
+        this.ctx.storage.sql.exec("INSERT INTO party_members (room_id,telegram_id,ready,joined_at) VALUES (?,?,0,?)",roomId,me,now);
+        this.ctx.storage.sql.exec("UPDATE party_rooms SET updated_at=? WHERE id=?",now,roomId);
+        return Response.json({ ok:true, room:roomCard(roomId) });
+      }
+      if (path === "/social/rooms/leave" && request.method === "POST") {
+        const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        if (!membership) return Response.json({ error:"Ты не состоишь в лобби" }, { status:404 });
+        const room = this.ctx.storage.sql.exec("SELECT leader_id FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        this.ctx.storage.sql.exec("DELETE FROM party_members WHERE room_id=? AND telegram_id=?",membership.room_id,me);
+        const remaining = this.ctx.storage.sql.exec("SELECT telegram_id FROM party_members WHERE room_id=? ORDER BY joined_at LIMIT 1",membership.room_id).toArray()[0];
+        if (!remaining) this.ctx.storage.sql.exec("DELETE FROM party_rooms WHERE id=?",membership.room_id);
+        else if (room?.leader_id === me) this.ctx.storage.sql.exec("UPDATE party_rooms SET leader_id=?,updated_at=? WHERE id=?",remaining.telegram_id,now,membership.room_id);
+        else this.ctx.storage.sql.exec("UPDATE party_rooms SET updated_at=? WHERE id=?",now,membership.room_id);
+        return Response.json({ ok:true, leaderTransferred:!!remaining && room?.leader_id===me });
+      }
+      if (path === "/social/rooms/kick" && request.method === "POST") {
+        const target = String(body.target || "").slice(0,24);
+        const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        const room = membership && this.ctx.storage.sql.exec("SELECT leader_id FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        if (!room || room.leader_id !== me) return Response.json({ error:"Только лидер может исключать участников" }, { status:403 });
+        if (target === me) return Response.json({ error:"Лидер не может исключить себя" }, { status:400 });
+        const removed = this.ctx.storage.sql.exec("DELETE FROM party_members WHERE room_id=? AND telegram_id=?",membership.room_id,target);
+        if (removed.rowsWritten !== 1) return Response.json({ error:"Участник не найден" }, { status:404 });
+        this.ctx.storage.sql.exec("UPDATE party_rooms SET updated_at=? WHERE id=?",now,membership.room_id);
+        return Response.json({ ok:true, room:roomCard(membership.room_id) });
+      }
+      if (path === "/social/rooms/settings" && request.method === "POST") {
+        const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        const room = membership && this.ctx.storage.sql.exec("SELECT leader_id FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        if (!room || room.leader_id !== me) return Response.json({ error:"Настройки меняет только лидер" }, { status:403 });
+        const visibility = ["public","friends","private"].includes(body.visibility) ? body.visibility : null;
+        const modeValue = typeof body.mode === "string" && ["ranked","team","survival","royale","raid","tournament"].includes(body.mode) ? body.mode : null;
+        if (visibility && modeValue) this.ctx.storage.sql.exec("UPDATE party_rooms SET visibility=?,mode=?,updated_at=? WHERE id=?",visibility,modeValue,now,membership.room_id);
+        else if (visibility) this.ctx.storage.sql.exec("UPDATE party_rooms SET visibility=?,updated_at=? WHERE id=?",visibility,now,membership.room_id);
+        else if (modeValue) this.ctx.storage.sql.exec("UPDATE party_rooms SET mode=?,updated_at=? WHERE id=?",modeValue,now,membership.room_id);
+        else return Response.json({ error:"Нет настроек для изменения" }, { status:400 });
+        return Response.json({ ok:true, room:roomCard(membership.room_id) });
+      }
+      if (path === "/social/rooms/start" && request.method === "POST") {
+        const membership=this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        const room=membership&&this.ctx.storage.sql.exec("SELECT leader_id,status FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        if(!room||room.leader_id!==me)return Response.json({error:"Запустить подбор может только лидер лобби"},{status:403});
+        if(room.status!=="open")return Response.json({error:"Подбор для этого лобби уже запущен"},{status:409});
+        const modeValue=String(body.mode||"");
+        const limits={ranked:2,team:2,tournament:2,survival:3,raid:3,royale:6};
+        const target=limits[modeValue];
+        if(!target)return Response.json({error:"Неизвестный онлайн-режим"},{status:400});
+        const members=this.ctx.storage.sql.exec("SELECT telegram_id,ready FROM party_members WHERE room_id=? ORDER BY joined_at",membership.room_id).toArray();
+        if(members.length>target)return Response.json({error:"Для выбранного режима слишком много участников. Убери лишних игроков из отряда."},{status:409});
+        if(members.some(m=>!m.ready))return Response.json({error:"Не все участники готовы"},{status:409});
+        this.ctx.storage.sql.exec("UPDATE party_rooms SET status='queueing',mode=?,updated_at=? WHERE id=?",modeValue,now,membership.room_id);
+        this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=?",membership.room_id);
+        return Response.json({ok:true,room:roomCard(membership.room_id),partySize:members.length,playersNeeded:target});
+      }
+      if (path === "/social/rooms/ticket" && request.method === "POST") {
+        const membership=this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        if(!membership)return Response.json({error:"Ты не состоишь в лобби"},{status:404});
+        const room=this.ctx.storage.sql.exec("SELECT mode,status FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        if(!room||room.status!=="queueing")return Response.json({error:"Лидер ещё не запустил подбор"},{status:409});
+        const count=this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_members WHERE room_id=?",membership.room_id).toArray()[0]?.n||0;
+        const queueMode=({ranked:"ranked_duel",team:"ranked_duel",tournament:"ranked_duel",survival:"boss_coop",raid:"boss_coop",royale:"battle_royale"})[room.mode];
+        if(!queueMode)return Response.json({error:"Неизвестный режим лобби"},{status:400});
+        const existing=this.ctx.storage.sql.exec("SELECT ticket,expires_at,consumed_at FROM party_match_tickets WHERE room_id=? AND user_id=?",membership.room_id,me).toArray()[0];
+        if(existing){
+          if(existing.consumed_at)return Response.json({error:"Подключение к подбору уже выполняется"},{status:409});
+          if(existing.expires_at>now)return Response.json({ok:true,ticket:existing.ticket,mode:queueMode,arenaType:room.mode,partyId:membership.room_id,partySize:count,expiresAt:existing.expires_at});
+          this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=? AND user_id=?",membership.room_id,me);
+        }
+        const raw=new Uint8Array(32);crypto.getRandomValues(raw);
+        const ticket=btoa(String.fromCharCode(...raw)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+        const hashBytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ticket)));
+        const hash=[...hashBytes].map(v=>v.toString(16).padStart(2,"0")).join("");
+        this.ctx.storage.sql.exec("INSERT INTO party_match_tickets (token_hash,ticket,room_id,user_id,mode,party_size,expires_at,consumed_at) VALUES (?,?,?,?,?,?,?,0)",hash,ticket,membership.room_id,me,queueMode,count,now+90000);
+        return Response.json({ok:true,ticket,mode:queueMode,arenaType:room.mode,partyId:membership.room_id,partySize:count,expiresAt:now+90000});
+      }
+      if (path === "/social/rooms/cancel" && request.method === "POST") {
+        const membership=this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        const room=membership&&this.ctx.storage.sql.exec("SELECT leader_id,status FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        if(!room||room.leader_id!==me)return Response.json({error:"Отменить подбор может только лидер"},{status:403});
+        this.ctx.storage.sql.exec("UPDATE party_rooms SET status='open',updated_at=? WHERE id=?",now,membership.room_id);
+        this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=?",membership.room_id);
+        return Response.json({ok:true});
+      }
+      if (path === "/social/rooms/ready" && request.method === "POST") {
+        const ready = body.ready === true;
+        const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        if (!membership) return Response.json({ error:"Ты не состоишь в лобби" }, { status:404 });
+        this.ctx.storage.sql.exec("UPDATE party_members SET ready=? WHERE room_id=? AND telegram_id=?",ready?1:0,membership.room_id,me);
+        this.ctx.storage.sql.exec("UPDATE party_rooms SET updated_at=? WHERE id=?",now,membership.room_id);
+        return Response.json({ ok:true, room:roomCard(membership.room_id) });
+      }
       if (path === "/social/presence" && request.method === "POST") {
         this.ctx.storage.sql.exec("UPDATE users SET presence_at=? WHERE telegram_id=?", now, me);
         return Response.json({ ok: true, onlineUntil: now + 45000 });
@@ -466,6 +670,23 @@ export class AccountStore {
         const outgoingBattleInvites=this.ctx.storage.sql.exec("SELECT i.id,i.mode,i.status,i.created_at,u.telegram_id,u.username,u.first_name FROM battle_invites i JOIN users u ON u.telegram_id=i.to_id WHERE i.from_id=? AND i.status='pending' AND i.created_at>? ORDER BY i.created_at DESC LIMIT 20",me,now-120000).toArray().map(r=>({id:r.id,mode:r.mode,createdAt:r.created_at,to:userCard(r)}));
         const readyBattleInvites=this.ctx.storage.sql.exec("SELECT i.id,i.mode,i.from_id,i.to_id,i.created_at,u.telegram_id,u.username,u.first_name FROM battle_invites i JOIN users u ON u.telegram_id=CASE WHEN i.from_id=? THEN i.to_id ELSE i.from_id END WHERE (i.from_id=? OR i.to_id=?) AND i.status='accepted' AND i.created_at>? ORDER BY i.updated_at DESC LIMIT 10",me,me,me,now-300000).toArray().map(r=>({id:r.id,mode:r.mode,createdAt:r.created_at,peer:userCard(r)}));
         return Response.json({friends,incoming,outgoing,clan,clanInvites,battleInvites,outgoingBattleInvites,readyBattleInvites});
+      }
+      if (path === "/social/friends/remove" && request.method === "POST") {
+        const target = String(body.target || "").trim().slice(0,24);
+        if (!/^[0-9]{1,24}$/.test(target) || target === me) return Response.json({ error:"Некорректный игрок" }, { status:400 });
+        const result = this.ctx.storage.sql.exec("DELETE FROM friend_requests WHERE status='accepted' AND ((from_id=? AND to_id=?) OR (from_id=? AND to_id=?))",me,target,target,me);
+        if (result.rowsWritten !== 1) return Response.json({ error:"Игрок не найден в друзьях" }, { status:404 });
+        return Response.json({ ok:true });
+      }
+      if (path === "/social/friends/profile" && request.method === "POST") {
+        const target = String(body.target || "").trim().slice(0,24);
+        const friend = this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,p.data_json FROM users u JOIN friend_requests f ON ((f.from_id=? AND f.to_id=u.telegram_id) OR (f.to_id=? AND f.from_id=u.telegram_id)) LEFT JOIN profiles p ON p.telegram_id=u.telegram_id WHERE u.telegram_id=? AND f.status='accepted' LIMIT 1",me,me,target).toArray()[0];
+        if (!friend) return Response.json({ error:"Друг не найден" }, { status:404 });
+        let profile = {};
+        try { profile = JSON.parse(friend.data_json || "{}"); } catch {}
+        const modeWins = profile.modeWins && typeof profile.modeWins === "object" ? profile.modeWins : {};
+        const modeStats = profile.modeStats && typeof profile.modeStats === "object" ? profile.modeStats : {};
+        return Response.json({ player:userCard(friend), rating:Number(profile.rating)||1000, wins:Object.values(modeWins).reduce((a,v)=>a+(Number(v)||0),0), battles:Object.values(modeStats).reduce((a,v)=>a+(Number(v)||0),0), tournamentPoints:Number(profile.tournamentPoints)||0 });
       }
       if (path === "/social/friends/request" && request.method === "POST") {
         const target = String(body.target || "").trim().replace(/^@/,"").slice(0,64);
@@ -521,6 +742,12 @@ export class AccountStore {
         const q=String(url.searchParams.get("q")||"").trim().slice(0,40);
         const rows=this.ctx.storage.sql.exec("SELECT c.id,c.name,c.tag,c.owner_id,COUNT(m.telegram_id) AS members FROM clans c LEFT JOIN clan_members m ON m.clan_id=c.id WHERE (?='' OR lower(c.name) LIKE lower(?) OR lower(c.tag) LIKE lower(?)) GROUP BY c.id ORDER BY members DESC,c.created_at DESC LIMIT 30",q,q+"%",q+"%").toArray();
         return Response.json({clans:rows.map(r=>({id:r.id,name:r.name,tag:r.tag,members:r.members,ownerId:r.owner_id}))});
+      }
+      if (path === "/social/clans/members" && request.method === "GET") {
+        const membership=this.ctx.storage.sql.exec("SELECT clan_id FROM clan_members WHERE telegram_id=?",me).toArray()[0];
+        if(!membership)return Response.json({error:"Ты не состоишь в клане"},{status:404});
+        const members=this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.role,m.joined_at FROM clan_members m JOIN users u ON u.telegram_id=m.telegram_id WHERE m.clan_id=? ORDER BY CASE WHEN m.role='leader' THEN 0 ELSE 1 END,m.joined_at",membership.clan_id).toArray().map(r=>({...userCard(r),role:r.role,joinedAt:r.joined_at}));
+        return Response.json({members});
       }
       if (path === "/social/clans/create" && request.method === "POST") {
         const name=String(body.name||"").trim().slice(0,24),tag=String(body.tag||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,5);
