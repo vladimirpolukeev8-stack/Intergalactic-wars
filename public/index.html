@@ -3770,7 +3770,9 @@ battleUnits.forEach(u=>{battleSpread=Math.max(battleSpread,u.mesh.position.dista
 const battleVHalf=THREE.MathUtils.degToRad(camera.fov*.5);
 const battleHHalf=Math.atan(Math.tan(battleVHalf)*Math.max(.1,camera.aspect));
 const battleHalf=Math.max(.08,Math.min(battleVHalf,battleHHalf));
-const battleDistance=THREE.MathUtils.clamp(Math.max(14,(Math.min(18.5,battleSpread)+2)/Math.sin(Math.max(.22,battleHalf*.94))),14,48);
+// Campaign camera safety limit: prevent formation fitting from pulling the view too far away.
+const campaignCameraMax=battleCfg&&battleCfg.type==='stage'?28:48;
+const battleDistance=THREE.MathUtils.clamp(Math.max(14,(Math.min(18.5,battleSpread)+2)/Math.sin(Math.max(.22,battleHalf*.94))),14,campaignCameraMax);
 const battleCp=Math.cos(camPitch);
 camera.position.set(
  battleFocus.x+battleDistance*battleCp*Math.sin(camYaw),
@@ -4943,12 +4945,17 @@ if(act.alive){marker.position.set(act.mesh.position.x,.06,act.mesh.position.z);m
 shake=Math.max(0,shake-dt);
 const sh=shake*.35;
 if(state.camMode==='third'){
+// Automatically track the nearest living opponent in third-person mode.
 if(lockOn&&!(lockTgt&&lockTgt.alive))lockTgt=closestEnemy(act,99);
-if(lockOn&&lockTgt){const a=act.mesh.position,t=lockTgt.mesh.position;camYaw=lerpYaw(camYaw,Math.atan2(-(t.x-a.x),-(t.z-a.z)),.12);}
+const focusEnemy=(lockOn&&lockTgt&&lockTgt.alive)?lockTgt:closestEnemy(act,99);
+if(focusEnemy){const a=act.mesh.position,t=focusEnemy.mesh.position;camYaw=lerpYaw(camYaw,Math.atan2(-(t.x-a.x),-(t.z-a.z)),.10);}
 camPitch=Math.max(.05,Math.min(1.1,camPitch));
 const cp3=Math.cos(camPitch),R=camRight(),T=act.mesh.position;
-const tp=new THREE.Vector3(T.x+R.x*.9,T.y+1.5,T.z+R.z*.9);
-const wp=new THREE.Vector3(tp.x+5.2*cp3*Math.sin(camYaw),T.y+1.5+5.2*Math.sin(camPitch)+1.0,tp.z+5.2*cp3*Math.cos(camYaw));
+const E=focusEnemy&&focusEnemy.mesh.position;
+const tp=new THREE.Vector3(T.x+R.x*.9+(E?(E.x-T.x)*.28:0),T.y+1.5+(E?Math.min(.35,(E.y-T.y)*.15):0),T.z+R.z*.9+(E?(E.z-T.z)*.28:0));
+// Slightly wider framing, with a fixed and bounded third-person camera arm.
+const thirdDistance=6.6;
+const wp=new THREE.Vector3(tp.x+thirdDistance*cp3*Math.sin(camYaw),T.y+1.5+thirdDistance*Math.sin(camPitch)+1.0,tp.z+thirdDistance*cp3*Math.cos(camYaw));
 const rr=Math.hypot(wp.x,wp.z);if(rr>21){wp.x*=21/rr;wp.z*=21/rr;}
 wp.y=Math.max(.6,wp.y);
 camera.position.lerp(wp,.18);
@@ -4971,7 +4978,8 @@ const limitingHalfFov=Math.max(.08,Math.min(verticalHalfFov,horizontalHalfFov));
 // Keep the camera centered on the combat formation, not on the arena bounds.
 const groupRadius=Math.min(18.5,spread)+2.0;
 const fitDistance=groupRadius/Math.sin(Math.max(.22,limitingHalfFov*.94));
-const cd=THREE.MathUtils.clamp(Math.max(12.5,fitDistance),12.5,48);
+const cameraMaxDistance=battleCfg&&battleCfg.type==='stage'?28:48;
+const cd=THREE.MathUtils.clamp(Math.max(12.5,fitDistance),12.5,cameraMaxDistance);
 const tgtP=new THREE.Vector3(focus.x,1.0,focus.z);
 const camP=new THREE.Vector3(
 tgtP.x+cd*cp*Math.sin(camYaw),
