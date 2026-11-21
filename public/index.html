@@ -3533,7 +3533,7 @@ try{show('menu');}catch(err){
  console.error('Menu transition failed:',err);
  const boot=$('#scr-boot'),menu=$('#scr-menu');
  if(boot)boot.classList.remove('on');
- if(menu){document.querySelectorAll('.screen').forEach(el=>el.classList.remove('on'));menu.classList.add('on');try{renderMenu();}catch(renderErr){console.error('Menu render failed:',renderErr);}}
+ if(menu){document.querySelectorAll('.screen').forEach(el=>el.classList.remove('on'));menu.classList.add('on');try{renderLobby();}catch(renderErr){console.error('Lobby render failed:',renderErr);}}
 }
 };
 window.pickControl=function(m){if(m!=='pc'&&m!=='touch')return;window.__igwPendingControl=m;window.__igwApplyPendingControl();};
