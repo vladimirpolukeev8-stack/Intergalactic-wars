@@ -136,7 +136,7 @@ export default {
         return Response.json({ error: "WebSocket upgrade required" }, { status: 426 });
       }
       const headers = new Headers(request.headers);
-      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode"]) headers.delete(key);
+      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode", "x-party-id", "x-party-user", "x-party-size"]) headers.delete(key);
       const ticket = url.searchParams.get("ticket") || "";
       if (ticket) {
         if (!/^[A-Za-z0-9_-]{40,80}$/.test(ticket)) return Response.json({ error: "Invalid matchmaking ticket" }, { status: 401 });
