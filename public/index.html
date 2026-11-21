@@ -3025,6 +3025,7 @@ async function refreshFriendPresence(){
   const fresh=pending.filter(x=>!knownRoomInviteIds.has(x.id));
   pending.forEach(x=>knownRoomInviteIds.add(x.id));
   if(fresh.length)say2('НОВОЕ ПРИГЛАШЕНИЕ В ЛОББИ');
+  if(rooms.room?.status==='queueing')joinPartyQueue(rooms.room);
   if(curScreen==='menu'&&!$('#modal').classList.contains('on'))renderLobby();
  }catch(e){}
 }
