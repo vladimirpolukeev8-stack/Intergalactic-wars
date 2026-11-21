@@ -592,7 +592,7 @@ export class AccountStore {
         const room = membership && this.ctx.storage.sql.exec("SELECT leader_id FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
         if (!room || room.leader_id !== me) return Response.json({ error:"Настройки меняет только лидер" }, { status:403 });
         const visibility = ["public","friends","private"].includes(body.visibility) ? body.visibility : null;
-        const modeValue = typeof body.mode === "string" && ["team","survival","royale","raid","tournament"].includes(body.mode) ? body.mode : null;
+        const modeValue = typeof body.mode === "string" && ["ranked","team","survival","royale","raid","tournament"].includes(body.mode) ? body.mode : null;
         if (visibility && modeValue) this.ctx.storage.sql.exec("UPDATE party_rooms SET visibility=?,mode=?,updated_at=? WHERE id=?",visibility,modeValue,now,membership.room_id);
         else if (visibility) this.ctx.storage.sql.exec("UPDATE party_rooms SET visibility=?,updated_at=? WHERE id=?",visibility,now,membership.room_id);
         else if (modeValue) this.ctx.storage.sql.exec("UPDATE party_rooms SET mode=?,updated_at=? WHERE id=?",modeValue,now,membership.room_id);
@@ -605,7 +605,7 @@ export class AccountStore {
         if(!room||room.leader_id!==me)return Response.json({error:"Запустить подбор может только лидер лобби"},{status:403});
         if(room.status!=="open")return Response.json({error:"Подбор для этого лобби уже запущен"},{status:409});
         const modeValue=String(body.mode||"");
-        const limits={team:2,tournament:2,survival:3,raid:3,royale:6};
+        const limits={ranked:2,team:2,tournament:2,survival:3,raid:3,royale:6};
         const target=limits[modeValue];
         if(!target)return Response.json({error:"Неизвестный онлайн-режим"},{status:400});
         const members=this.ctx.storage.sql.exec("SELECT telegram_id,ready FROM party_members WHERE room_id=? ORDER BY joined_at",membership.room_id).toArray();
@@ -621,7 +621,7 @@ export class AccountStore {
         const room=this.ctx.storage.sql.exec("SELECT mode,status FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
         if(!room||room.status!=="queueing")return Response.json({error:"Лидер ещё не запустил подбор"},{status:409});
         const count=this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_members WHERE room_id=?",membership.room_id).toArray()[0]?.n||0;
-        const queueMode=({team:"ranked_duel",tournament:"ranked_duel",survival:"boss_coop",raid:"boss_coop",royale:"battle_royale"})[room.mode];
+        const queueMode=({ranked:"ranked_duel",team:"ranked_duel",tournament:"ranked_duel",survival:"boss_coop",raid:"boss_coop",royale:"battle_royale"})[room.mode];
         if(!queueMode)return Response.json({error:"Неизвестный режим лобби"},{status:400});
         const existing=this.ctx.storage.sql.exec("SELECT ticket,expires_at,consumed_at FROM party_match_tickets WHERE room_id=? AND user_id=?",membership.room_id,me).toArray()[0];
         if(existing){
