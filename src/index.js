@@ -398,7 +398,8 @@ export class AccountStore {
       "CREATE TABLE IF NOT EXISTS party_members (room_id TEXT NOT NULL, telegram_id TEXT NOT NULL UNIQUE, ready INTEGER NOT NULL DEFAULT 0, joined_at INTEGER NOT NULL, PRIMARY KEY(room_id,telegram_id));" +
       "CREATE INDEX IF NOT EXISTS party_members_room_idx ON party_members(room_id,joined_at);" +
       "CREATE TABLE IF NOT EXISTS party_invites (id TEXT PRIMARY KEY, room_id TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);" +
-      "CREATE INDEX IF NOT EXISTS party_invites_to_status_idx ON party_invites(to_id,status,created_at);"
+      "CREATE INDEX IF NOT EXISTS party_invites_to_status_idx ON party_invites(to_id,status,created_at);" +
+      "CREATE TABLE IF NOT EXISTS party_match_tickets (token_hash TEXT PRIMARY KEY, ticket TEXT NOT NULL, room_id TEXT NOT NULL, user_id TEXT NOT NULL, mode TEXT NOT NULL, party_size INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER NOT NULL DEFAULT 0, UNIQUE(room_id,user_id));"
     );
     try { this.ctx.storage.sql.exec("ALTER TABLE users ADD COLUMN presence_at INTEGER NOT NULL DEFAULT 0"); } catch {}
   }
@@ -413,6 +414,15 @@ export class AccountStore {
       if(!/^[A-Za-z0-9_-]{40,80}$/.test(ticket))return Response.json({error:"Invalid ticket"},{status:401});
       const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ticket));
       const tokenHash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,"0")).join("");
+      const partyTicket=this.ctx.storage.sql.exec("SELECT token_hash,room_id,user_id,mode,party_size,expires_at,consumed_at FROM party_match_tickets WHERE token_hash=?",tokenHash).toArray()[0];
+      if(partyTicket){
+        const now=Date.now();
+        const changed=this.ctx.storage.sql.exec("UPDATE party_match_tickets SET consumed_at=? WHERE token_hash=? AND consumed_at=0 AND expires_at>?",now,tokenHash,now);
+        if(changed.rowsWritten!==1)return Response.json({error:"Party ticket expired or already used"},{status:401});
+        const used=this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_match_tickets WHERE room_id=? AND consumed_at>0",partyTicket.room_id).toArray()[0]?.n||0;
+        if(used>=partyTicket.party_size)this.ctx.storage.sql.exec("UPDATE party_rooms SET status='open',updated_at=? WHERE id=? AND status='queueing'",now,partyTicket.room_id);
+        return Response.json({ok:true,kind:"party",partyId:partyTicket.room_id,partySize:partyTicket.party_size,userId:partyTicket.user_id,mode:partyTicket.mode});
+      }
       const now=Date.now();
       const changed=this.ctx.storage.sql.exec("UPDATE match_tickets SET consumed_at=? WHERE token_hash=? AND consumed_at=0 AND expires_at>?",now,tokenHash,now);
       if(changed.rowsWritten!==1)return Response.json({error:"Ticket expired or already used"},{status:401});
@@ -454,7 +464,7 @@ export class AccountStore {
       const body = request.method === "GET" ? {} : await request.json().catch(() => ({}));
       const userCard = (row) => ({ id: row.telegram_id, username: row.username || "", firstName: row.first_name || "", photoUrl: row.photo_url || "", online: Number(row.presence_at || 0) > now - 45000 });
       const roomCard = (roomId) => {
-        const room = this.ctx.storage.sql.exec("SELECT id,leader_id,visibility,status,mode,created_at FROM party_rooms WHERE id=? AND status='open'", roomId).toArray()[0];
+        const room = this.ctx.storage.sql.exec("SELECT id,leader_id,visibility,status,mode,created_at FROM party_rooms WHERE id=? AND status IN ('open','queueing')", roomId).toArray()[0];
         if (!room) return null;
         const members = this.ctx.storage.sql.exec(
           "SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.ready,m.joined_at FROM party_members m JOIN users u ON u.telegram_id=m.telegram_id WHERE m.room_id=? ORDER BY CASE WHEN m.telegram_id=? THEN 0 ELSE 1 END,m.joined_at",
