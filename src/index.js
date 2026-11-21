@@ -143,14 +143,25 @@ export default {
         const consumed = await accountRequest(env, "/ticket/consume", "POST", { ticket });
         if (!consumed.ok) return new Response(consumed.body, { status: consumed.status, headers: JSON_HEADERS });
         const access = await consumed.json();
-        if (!access?.ok || !access.inviteId || !access.userId || !access.peerId || access.mode !== "ranked_duel") {
-          return Response.json({ error: "Invalid private match ticket" }, { status: 401, headers: JSON_HEADERS });
+        if (access?.ok && access.kind === "party") {
+          if (!/^[0-9a-f-]{36}$/i.test(access.partyId || "") || !/^[0-9]{1,24}$/.test(access.userId || "") || !Number.isInteger(access.partySize) || access.partySize < 1 || access.partySize > 6 || !QUEUE_MODES.has(access.mode) || !ARENA_QUEUE_TYPES.has(access.arenaType)) {
+            return Response.json({ error: "Invalid party matchmaking ticket" }, { status: 401, headers: JSON_HEADERS });
+          }
+          headers.set("x-party-id", access.partyId);
+          headers.set("x-party-user", access.userId);
+          headers.set("x-party-size", String(access.partySize));
+          url.searchParams.set("mode", access.mode);
+          url.searchParams.set("arenaType", access.arenaType);
+        } else {
+          if (!access?.ok || !access.inviteId || !access.userId || !access.peerId || access.mode !== "ranked_duel") {
+            return Response.json({ error: "Invalid private match ticket" }, { status: 401, headers: JSON_HEADERS });
+          }
+          headers.set("x-match-invite", access.inviteId);
+          headers.set("x-match-user", access.userId);
+          headers.set("x-match-peer", access.peerId);
+          headers.set("x-match-mode", access.mode);
+          url.searchParams.set("mode", access.mode);
         }
-        headers.set("x-match-invite", access.inviteId);
-        headers.set("x-match-user", access.userId);
-        headers.set("x-match-peer", access.peerId);
-        headers.set("x-match-mode", access.mode);
-        url.searchParams.set("mode", access.mode);
       }
       const forwarded = new Request(request, { headers });
       for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode"]) {
@@ -190,7 +201,11 @@ export class Matchmaker {
     const inviteId = request.headers.get("x-match-invite") || "";
     const userId = request.headers.get("x-match-user") || "";
     const peerUserId = request.headers.get("x-match-peer") || "";
+    const partyId = request.headers.get("x-party-id") || "";
+    const partyUserId = request.headers.get("x-party-user") || "";
+    const partySize = Number(request.headers.get("x-party-size") || 0);
     const privateMode = !!inviteId;
+    const partyMode = !!partyId;
     const teamSize = privateMode ? 2 : (mode === "boss_coop" ? 3 : mode === "battle_royale" ? 6 : 2);
     let roster = [];
 
@@ -217,7 +232,8 @@ export class Matchmaker {
       !ARENA_QUEUE_TYPES.has(arenaType) ||
       !validQueue ||
       roster.length !== expectedRosterSize ||
-      (privateMode && (mode !== "ranked_duel" || !/^[0-9]{1,24}$/.test(userId) || !/^[0-9]{1,24}$/.test(peerUserId) || userId === peerUserId || !/^[0-9a-f-]{36}$/i.test(inviteId)))
+      (privateMode && (partyMode || mode !== "ranked_duel" || !/^[0-9]{1,24}$/.test(userId) || !/^[0-9]{1,24}$/.test(peerUserId) || userId === peerUserId || !/^[0-9a-f-]{36}$/i.test(inviteId))) ||
+      (partyMode && (privateMode || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize || (["team","tournament"].includes(arenaType) && partySize !== 1)))
     ) {
       return Response.json({ error: "Invalid playerId, rating, mode or roster" }, { status: 400 });
     }
@@ -235,8 +251,10 @@ export class Matchmaker {
       teamSize,
       status: "waiting",
       inviteId: privateMode ? inviteId : null,
-      userId: privateMode ? userId : null,
+      userId: privateMode ? userId : (partyMode ? partyUserId : null),
       peerUserId: privateMode ? peerUserId : null,
+      partyId: partyMode ? partyId : null,
+      partySize: partyMode ? partySize : 0,
       arenaType,
       teamIndex: null,
       connectedAt: Date.now(),
@@ -414,14 +432,14 @@ export class AccountStore {
       if(!/^[A-Za-z0-9_-]{40,80}$/.test(ticket))return Response.json({error:"Invalid ticket"},{status:401});
       const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ticket));
       const tokenHash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,"0")).join("");
-      const partyTicket=this.ctx.storage.sql.exec("SELECT token_hash,room_id,user_id,mode,party_size,expires_at,consumed_at FROM party_match_tickets WHERE token_hash=?",tokenHash).toArray()[0];
+      const partyTicket=this.ctx.storage.sql.exec("SELECT t.token_hash,t.room_id,t.user_id,t.mode,t.party_size,t.expires_at,t.consumed_at,r.mode AS arena_type FROM party_match_tickets t JOIN party_rooms r ON r.id=t.room_id WHERE t.token_hash=?",tokenHash).toArray()[0];
       if(partyTicket){
         const now=Date.now();
         const changed=this.ctx.storage.sql.exec("UPDATE party_match_tickets SET consumed_at=? WHERE token_hash=? AND consumed_at=0 AND expires_at>?",now,tokenHash,now);
         if(changed.rowsWritten!==1)return Response.json({error:"Party ticket expired or already used"},{status:401});
         const used=this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_match_tickets WHERE room_id=? AND consumed_at>0",partyTicket.room_id).toArray()[0]?.n||0;
         if(used>=partyTicket.party_size)this.ctx.storage.sql.exec("UPDATE party_rooms SET status='open',updated_at=? WHERE id=? AND status='queueing'",now,partyTicket.room_id);
-        return Response.json({ok:true,kind:"party",partyId:partyTicket.room_id,partySize:partyTicket.party_size,userId:partyTicket.user_id,mode:partyTicket.mode});
+        return Response.json({ok:true,kind:"party",partyId:partyTicket.room_id,partySize:partyTicket.party_size,userId:partyTicket.user_id,mode:partyTicket.mode,arenaType:partyTicket.arena_type});
       }
       const now=Date.now();
       const changed=this.ctx.storage.sql.exec("UPDATE match_tickets SET consumed_at=? WHERE token_hash=? AND consumed_at=0 AND expires_at>?",now,tokenHash,now);
