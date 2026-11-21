@@ -34,8 +34,8 @@ jobs:
           import re
           from pathlib import Path
           html = Path("public/index.html").read_text(encoding="utf-8")
-          blocks = re.findall(r'<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>', html, re.I)
-          inline = [body for attrs, body in blocks if not re.search(r'\\bsrc\\s*=', attrs, re.I) and body.strip()]
+          blocks = re.findall(r'<script\b([^>]*)>([\s\S]*?)</script\s*>', html, re.I)
+          inline = [body for attrs, body in blocks if not re.search(r'\bsrc\s*=', attrs, re.I) and body.strip()]
           if not inline:
               raise SystemExit("No inline game scripts found")
           for index, body in enumerate(inline):
