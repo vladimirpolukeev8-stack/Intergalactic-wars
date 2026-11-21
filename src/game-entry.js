@@ -6,10 +6,22 @@ export default {
       return Response.json({
         ok: true,
         service: "intergalactic-wars-game",
-        build: "telegram-miniapp-v2",
+        build: "telegram-miniapp-v3-no-html-cache",
       });
     }
 
-    return env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
+    if (request.method === "GET" && (url.pathname === "/" || url.pathname.endsWith(".html"))) {
+      const headers = new Headers(response.headers);
+      headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+      headers.set("Pragma", "no-cache");
+      headers.set("Expires", "0");
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      });
+    }
+    return response;
   },
 };
