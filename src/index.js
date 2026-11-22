@@ -468,6 +468,7 @@ export class AccountStore {
       "CREATE TABLE IF NOT EXISTS ranked_ratings (user_id TEXT PRIMARY KEY, rating INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, matches INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS ranked_history (match_id TEXT NOT NULL, user_id TEXT NOT NULL, opponent_id TEXT NOT NULL, result TEXT NOT NULL, delta INTEGER NOT NULL, rating_after INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(match_id,user_id));" +
       "CREATE TABLE IF NOT EXISTS season_ratings (season_id TEXT NOT NULL, user_id TEXT NOT NULL, rating INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, matches INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY(season_id,user_id));" +
+      "CREATE TABLE IF NOT EXISTS season_rewards (season_id TEXT NOT NULL, user_id TEXT NOT NULL, place INTEGER NOT NULL, coins INTEGER NOT NULL, crystals INTEGER NOT NULL, granted_at INTEGER NOT NULL, PRIMARY KEY(season_id,user_id));" +
       "CREATE INDEX IF NOT EXISTS ranked_ticket_expiry_idx ON ranked_match_tickets(expires_at);" +
       "CREATE TABLE IF NOT EXISTS friend_requests (id TEXT PRIMARY KEY, from_id TEXT NOT NULL, to_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(from_id,to_id));" +
       "CREATE INDEX IF NOT EXISTS friend_to_status_idx ON friend_requests(to_id,status);" +
@@ -489,6 +490,27 @@ export class AccountStore {
     this.ctx.storage.sql.exec("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?,?)", "existing_player_gift_cutoff", String(Date.now()));
     try { this.ctx.storage.sql.exec("ALTER TABLE users ADD COLUMN presence_at INTEGER NOT NULL DEFAULT 0"); } catch {}
     for (const sql of ["ALTER TABLE clans ADD COLUMN description TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN visibility TEXT NOT NULL DEFAULT 'open'","ALTER TABLE clans ADD COLUMN rating INTEGER NOT NULL DEFAULT 0"]) { try { this.ctx.storage.sql.exec(sql); } catch {} }
+  }
+  grantSeasonReward(userId, now) {
+    const date=new Date(now);date.setUTCDate(1);date.setUTCMonth(date.getUTCMonth()-1);
+    const seasonId=date.toISOString().slice(0,7);
+    const top=this.ctx.storage.sql.exec("SELECT user_id,rating,wins,matches FROM season_ratings WHERE season_id=? ORDER BY rating DESC,wins DESC,matches ASC,user_id ASC LIMIT 3",seasonId).toArray();
+    const index=top.findIndex(x=>String(x.user_id)===String(userId));
+    if(index<0)return null;
+    const existing=this.ctx.storage.sql.exec("SELECT place,coins,crystals FROM season_rewards WHERE season_id=? AND user_id=?",seasonId,userId).toArray()[0];
+    if(existing)return null;
+    const rewards=[{coins:10000,crystals:1000},{coins:7000,crystals:700},{coins:5000,crystals:500}];
+    const reward=rewards[index];
+    const row=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",userId).toArray()[0];
+    let profile={};try{profile=JSON.parse(row?.data_json||"{}");}catch{}
+    profile.coins=Math.max(0,Number(profile.coins)||0)+reward.coins;
+    profile.crystals=Math.max(0,Number(profile.crystals)||0)+reward.crystals;
+    profile.seasonRewards=Array.isArray(profile.seasonRewards)?profile.seasonRewards:[];
+    profile.seasonRewards.unshift({seasonId,place:index+1,coins:reward.coins,crystals:reward.crystals,grantedAt:now});
+    profile.seasonRewards=profile.seasonRewards.slice(0,12);
+    this.ctx.storage.sql.exec("INSERT INTO season_rewards (season_id,user_id,place,coins,crystals,granted_at) VALUES (?,?,?,?,?,?)",seasonId,userId,index+1,reward.coins,reward.crystals,now);
+    this.ctx.storage.sql.exec("INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at",userId,JSON.stringify(profile),now);
+    return {seasonId,place:index+1,...reward};
   }
   async fetch(request) {
     const url = new URL(request.url);
@@ -631,6 +653,7 @@ export class AccountStore {
       const session = this.ctx.storage.sql.exec("SELECT telegram_id FROM sessions WHERE token_hash = ? AND expires_at > ?", tokenHash, Date.now()).toArray()[0];
       if (!session) return Response.json({ error: "Session expired" }, { status: 401 });
       const me = session.telegram_id, now = Date.now(), path = url.pathname;
+      this.grantSeasonReward(me,now);
       const body = request.method === "GET" ? {} : await request.json().catch(() => ({}));
       const userCard = (row) => ({ id: row.telegram_id, username: row.username || "", firstName: row.first_name || "", photoUrl: row.photo_url || "", online: Number(row.presence_at || 0) > now - 45000 });
       const roomCard = (roomId) => {
@@ -1095,6 +1118,7 @@ export class AccountStore {
     const tokenHash = [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2, "0")).join("");
     const session = this.ctx.storage.sql.exec("SELECT telegram_id FROM sessions WHERE token_hash = ? AND expires_at > ?", tokenHash, Date.now()).toArray()[0];
     if (!session) return Response.json({ error: "Session expired" }, { status: 401 });
+    this.grantSeasonReward(session.telegram_id,Date.now());
     if (url.pathname === "/me" && request.method === "GET") {
       const user = this.ctx.storage.sql.exec("SELECT telegram_id, username, first_name, last_name, photo_url, created_at, updated_at FROM users WHERE telegram_id = ?", session.telegram_id).toArray()[0];
       return Response.json({ user: user ? { id: user.telegram_id, username: user.username, firstName: user.first_name, lastName: user.last_name, photoUrl: user.photo_url, createdAt: user.created_at, updatedAt: user.updated_at } : null });
