@@ -1778,79 +1778,75 @@ return g;
 }
 function ch_patrick(){
  const g=new THREE.Group();
- const skin=M(0xf39bb5,.76,.01),skinLight=M(0xffb4c8,.78,.01),
-       skinShade=M(0xd9829e,.82,.01),shorts=M(0x4c9d43,.82,.01),
-       shortsDark=M(0x327638,.88,.01),flower=M(0xf4df49,.72,.01),
-       ink=MB(0x29212a),white=MB(0xfffaf3),iris=MB(0x33252c);
+ const skin=M(0xf39a82,.72,.015),skinLight=M(0xffb09a,.72,.015),
+       skinShade=M(0xd97b6c,.78,.01),shorts=M(0x9bcf36,.76,.01),
+       shortsShade=M(0x668e28,.82,.01),purple=M(0x9865c9,.72,.01),
+       ink=MB(0x30201d),white=MB(0xfffbf3),pupil=MB(0x171319);
  const ell=(parent,mat,x,y,z,sx,sy,sz)=>{
-  const o=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),mat);
+  const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);
   o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
  };
  const tube=(parent,pts,r,mat)=>{
   const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
-  const o=new THREE.Mesh(new THREE.TubeGeometry(c,28,r,8,false),mat);parent.add(o);return o;
+  const o=new THREE.Mesh(new THREE.TubeGeometry(c,32,r,8,false),mat);
+  o.castShadow=true;parent.add(o);return o;
  };
- // Main body: a soft, pear-shaped cartoon torso, not a flat/extruded star.
- const torsoPivot=new THREE.Group();torsoPivot.position.set(0,1.15,0);g.add(torsoPivot);
- const torso=ell(torsoPivot,skin,0,.02,0,.51,.78,.37);
- ell(torsoPivot,skinLight,0,-.04,.275,.34,.48,.115);
- // Broad upper chest blends into a distinct, rounded head.
- ell(torsoPivot,skin,0,.52,0,.445,.43,.355);
- const headPivot=new THREE.Group();headPivot.position.set(0,.77,0);torsoPivot.add(headPivot);
- ell(headPivot,skin,0,.19,0,.405,.43,.35);
- ell(headPivot,skinLight,0,.13,.245,.27,.20,.115);
- // Face: large close-set eyes, dark pupils, tiny highlights and a curved smile.
- for(const x of [-.105,.105]){
-  ell(headPivot,skinShade,x,.29,.293,.09,.205,.055);
-  ell(headPivot,white,x,.30,.333,.071,.165,.045);
-  ell(headPivot,iris,x+.008,.275,.373,.029,.09,.018);
-  ell(headPivot,MB(0xffffff),x-.008,.34,.389,.012,.032,.009);
+ // One continuous, tapered body: narrow rounded crown, broad belly and softly tapered hips.
+ const bodyPivot=new THREE.Group();bodyPivot.position.y=1.08;g.add(bodyPivot);
+ const profile=[
+  new THREE.Vector2(.015,-.73),new THREE.Vector2(.22,-.69),new THREE.Vector2(.43,-.52),
+  new THREE.Vector2(.59,-.25),new THREE.Vector2(.66,.08),new THREE.Vector2(.63,.36),
+  new THREE.Vector2(.51,.62),new THREE.Vector2(.39,.91),new THREE.Vector2(.31,1.22),
+  new THREE.Vector2(.275,1.48),new THREE.Vector2(.22,1.56),new THREE.Vector2(.08,1.59),
+  new THREE.Vector2(.012,1.57)
+ ];
+ const body=new THREE.Mesh(new THREE.LatheGeometry(profile,48),skin);
+ body.position.y=0;body.castShadow=true;body.receiveShadow=true;bodyPivot.add(body);
+ // Soft belly highlight follows the same single-body silhouette.
+ ell(bodyPivot,skinLight,-.12,-.02,.565,.20,.39,.075);
+ // Face sits directly on the upper body; there is no separate ball-shaped head or neck.
+ for(const x of [-.125,.125]){
+  ell(bodyPivot,ink,x,.94,.315,.105,.225,.045);
+  ell(bodyPivot,white,x,.96,.35,.092,.205,.045);
+  ell(bodyPivot,pupil,x+.012,.935,.392,.043,.095,.025);
+  ell(bodyPivot,MB(0xffffff),x-.012,1.005,.414,.016,.04,.012);
  }
- tube(headPivot,[[-.17,.045,.328],[-.09,-.005,.365],[0,-.018,.372],[.09,-.005,.365],[.17,.045,.328]],.013,ink);
- for(const x of [-.245,.245])ell(headPivot,skinShade,x,.105,.265,.032,.024,.014);
- // Arms are independent shoulder pivots with upper arms, forearms and hands.
+ // Thick, angled eyebrows and a friendly cartoon smile with one buck tooth.
+ const browL=ell(bodyPivot,ink,-.14,1.285,.31,.105,.035,.035);browL.rotation.z=-.24;
+ const browR=ell(bodyPivot,ink,.14,1.285,.31,.105,.035,.035);browR.rotation.z=.24;
+ tube(bodyPivot,[[-.19,.69,.37],[-.11,.635,.405],[0,.62,.414],[.11,.635,.405],[.19,.69,.37]],.018,ink);
+ const tooth=ell(bodyPivot,white,.015,.585,.414,.055,.075,.025);
+ // Small freckles and a characteristic cheek.
+ for(const p of [[-.36,.48,.46],[.34,.28,.49],[-.28,-.18,.54],[.25,-.36,.50],[.06,1.42,.24],[-.18,1.12,.31]])
+  ell(bodyPivot,skinShade,p[0],p[1],p[2],.018,.021,.012);
+ ell(bodyPivot,skinLight,-.245,.70,.39,.09,.075,.045);
+ // Long, gently tapered arms attach at the sides and swing independently from the shoulders.
  const arms=[];
  for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.43,.48,0);torsoPivot.add(pivot);
-  const upper=ell(pivot,skin,side*.12,-.22,0,.155,.31,.16);
-  upper.rotation.z=-side*.18;
-  const elbow=ell(pivot,skinShade,side*.20,-.43,.012,.125,.13,.13);
-  const fore=ell(pivot,skin,side*.25,-.59,.018,.12,.25,.125);fore.rotation.z=-side*.12;
-  const hand=ell(pivot,skin,side*.28,-.80,.04,.16,.14,.14);
-  for(let k=0;k<3;k++)ell(pivot,skin,side*(.18+k*.095),-.88-(k===1?.015:0),.045,.052,.105,.055);
-  ell(pivot,skinLight,side*.24,-.78,.15,.075,.045,.025);
+  const pivot=new THREE.Group();pivot.position.set(side*.53,-.03,.015);bodyPivot.add(pivot);
+  const arm=ell(pivot,skin,side*.095,-.285,.015,.145,.39,.145);arm.rotation.z=-side*.19;
+  ell(pivot,skinLight,side*.14,-.55,.055,.105,.13,.12);
   arms.push({pivot,side});
  }
- // Green swim shorts sit around the hips, with two separate rounded leg openings.
- const shortsPivot=new THREE.Group();shortsPivot.position.set(0,-.37,.015);torsoPivot.add(shortsPivot);
- const waist=ell(shortsPivot,shorts,0,.02,0,.49,.34,.375);
- const band=ell(shortsPivot,shortsDark,0,.245,.005,.485,.075,.37);
- for(const side of [-1,1]){
-  const legOpening=ell(shortsPivot,shorts,side*.235,-.19,.005,.245,.24,.355);
-  ell(shortsPivot,shortsDark,side*.235,-.30,.015,.19,.045,.30);
+ // Lime swim trunks with a dark double waistband and large purple flower-like patches.
+ const shortsPivot=new THREE.Group();shortsPivot.position.set(0,-.47,.015);bodyPivot.add(shortsPivot);
+ ell(shortsPivot,shorts,0,.015,.015,.565,.34,.405);
+ ell(shortsPivot,shortsShade,0,.275,.012,.565,.055,.405);
+ ell(shortsPivot,shorts,0,.235,.025,.558,.035,.407);
+ function patch(x,y,s){
+  ell(shortsPivot,purple,x,y,.392,s*.48,s*.40,.025);
+  for(const a of [-1,0,1])ell(shortsPivot,purple,x+a*s*.30,y-s*.22,.407,s*.22,s*.27,.024);
  }
- function flowerMark(x,y,z,size){
-  for(let k=0;k<5;k++){const a=k*Math.PI*2/5;ell(shortsPivot,flower,x+Math.cos(a)*size*.52,y+Math.sin(a)*size*.52,z,size*.31,size*.31,.018);}
-  ell(shortsPivot,shortsDark,x,y,z+.014,size*.16,size*.16,.012);
- }
- flowerMark(-.22,.04,.365,.09);flowerMark(.21,.04,.365,.09);flowerMark(0,-.17,.355,.075);
- // Two independently animated legs with rounded bare feet.
+ patch(-.32,-.10,.30);patch(.16,.17,.34);
+ // Separate short legs and rounded feet, each on its own animation pivot.
  const legs=[];
  for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.22,-.98,.015);torsoPivot.add(pivot);
-  ell(pivot,skin,0,-.20,0,.145,.29,.15);
-  ell(pivot,skinShade,0,-.43,.015,.12,.12,.13);
-  const foot=ell(pivot,skin,0,-.55,.13,.19,.13,.29);
-  foot.rotation.x=-.08;
-  for(let k=0;k<3;k++)ell(pivot,skin,side*(k-1)*.075,-.60,.32,.055,.075,.09);
+  const pivot=new THREE.Group();pivot.position.set(side*.205,-.80,.02);bodyPivot.add(pivot);
+  ell(pivot,skin,0,-.17,.005,.135,.27,.14);
+  ell(pivot,skinLight,0,-.37,.11,.15,.105,.22);
   legs.push({pivot,side});
  }
- // Subtle freckles and soft highlights on the shoulders and belly.
- for(const p of [[-.28,.22,.29],[.29,.18,.29],[-.22,-.24,.31],[.24,-.29,.31]])
-  ell(torsoPivot,skinShade,p[0],p[1],p[2],.014,.014,.009);
- ell(torsoPivot,skinLight,-.12,-.22,.34,.075,.12,.025);
- const wg=wgAt(g,.66,.72,.02);
- g.userData.motionRig={legs,arms,heads:[{pivot:headPivot,side:1}],torsos:[{pivot:torsoPivot,side:1}],time:0};
+ g.userData.motionRig={legs,arms,heads:[],torsos:[{pivot:bodyPivot,side:1}],time:0};
  g.userData.manualMotionRig=true;
  return g;
 }
