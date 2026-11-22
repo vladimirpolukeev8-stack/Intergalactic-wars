@@ -1184,7 +1184,7 @@ function updateTaskProgress(kind){
  save();
 }
 function accountLevelData(){let xp=Math.max(0,Number(state.accountXp)||0),level=1,need=250;while(level<100&&xp>=need){xp-=need;level++;need=250+level*75;}return {level,xp,next:need,max:level>=100};}
-function grantAccountXP(amount){if(!Number.isFinite(amount)||amount<=0)return 0;const before=accountLevelData().level;state.accountXp=Math.max(0,Number(state.accountXp)||0)+Math.floor(amount);const gained=accountLevelData().level-before;if(gained>0)say2('НОВЫЙ УРОВЕНЬ АККАУНТА: '+accountLevelData().level);return gained;}
+function grantAccountXP(amount){if(!Number.isFinite(amount)||amount<=0)return 0;const before=accountLevelData().level;state.accountXp=Math.max(0,Number(state.accountXp)||0)+Math.floor(amount);const gained=accountLevelData().level-before;if(gained>0)say2('НОВЫЙ УРОВЕНЬ АККАУНТА: '+accountLevelData().level);const levelEl=document.getElementById('accountLevelValue');if(levelEl)levelEl.textContent=accountLevelData().level;return gained;}
 function heroProgressData(id){
  const p=state.heroProgress[id]||{xp:0};let xp=Math.max(0,Number(p.xp)||0),level=1,need=100;
  while(level<30&&xp>=need){xp-=need;level++;need=100+level*45;}
@@ -4969,7 +4969,7 @@ const victoryUnit=win?units.find(u=>u.team==='player'&&u.alive):null,victorySkin
 const victoryFx=win&&victorySkin?'<div class="skinVictory rarity'+victorySkin.rar+'"><div class="skinVictoryOrb">✦</div><b>'+victorySkin.name+'</b><span>'+skinRarityName(victorySkin.rar)+' · ПОБЕДНЫЙ ОБЛИК</span></div>':'';
 save();
 mode='menu';
-pendingRankedResult=type==='ranked'?{rating:ratingBefore,previousRating:ratingBefore,delta:0,result:win?'win':'loss',opponent:onlineSession.opponent||{},kills:Math.max(0,(Number(state.kills)||0)-(Number(onlineSession.killsAtStart)||0)),wins:state.onlineWins||0,losses:state.onlineLosses||0,coins:win?coins:0,crystals:win?cry:0,xp:xpAward,teamDamage:Object.entries(onlineSession.damageByCharacter||{}).map(([id,damage])=>({id,name:byId(id)?.name||id,damage:Math.round(Number(damage)||0)})).sort((a,b)=>b.damage-a.damage)}:null;
+pendingRankedResult=type==='ranked'?{rating:ratingBefore,previousRating:ratingBefore,delta:0,result:win?'win':'loss',opponent:onlineSession.opponent||{},kills:Math.max(0,(Number(state.kills)||0)-(Number(onlineSession.killsAtStart)||0)),wins:state.onlineWins||0,losses:state.onlineLosses||0,coins:win?coins:0,crystals:win?cry:0,xp:xpAward,teamDamage:Array.from(new Set(units.filter(u=>u.team==='player'&&!u.netRemote).map(u=>u.def.id))).map(id=>({id,name:byId(id)?.name||id,damage:Math.round(Number(onlineSession.damageByCharacter?.[id])||0)})).sort((a,b)=>b.damage-a.damage)}:null;
 openModal('<h2>'+(win?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</h2><div class="mut">'+(modeNames[type]||modeNames.stage)+'</div>'+victoryFx+'<div id="rankedResultContent">'+(type==='ranked'?'<div class="card glass" style="margin-top:14px;line-height:1.9;font-size:14px"><div id="rankedServerStatus" class="mut">ОЖИДАЕМ ПОДТВЕРЖДЕНИЯ СОПЕРНИКА · MMR ПОКА НЕ ИЗМЕНЁН</div></div>':'<div class="card glass" style="margin-top:14px;line-height:1.9;font-size:14px">'+lines+'</div>')+'</div>'+ 
 '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;margin-top:16px"><button class="btn" id="mMenu">В МЕНЮ</button>'+ 
 (type==='ranked'?'':'<button class="btn primary" id="mAgain">ЕЩЁ РАЗ</button>')+(win&&type==='stage'&&n<MAX_STAGE?'<button class="btn primary" id="mNext">ДАЛЕЕ</button>':'')+'</div>');
