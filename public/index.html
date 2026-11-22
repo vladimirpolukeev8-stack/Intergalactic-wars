@@ -3337,7 +3337,7 @@ function gClose(){SND.stopBuild();gClear();gSess++;$('#modal').classList.remove(
 function gReduced(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
 function gStageHtml(col){
  let b='';for(let k=0;k<8;k++)b+='<i style="--r:'+k*45+'deg"></i>';
- return '<div class="gStage" id="gStage" style="--gc:'+col+'"><div class="gGlow"></div><div class="gBeams">'+b+'</div><div class="gCrate"></div><div class="gFlash"></div></div>';
+ return '<div class="gStage cosmic" id="gStage" style="--gc:'+col+'"><div class="gStars"></div><div class="gPlanet one"></div><div class="gPlanet two"></div><div class="gGlow"></div><div class="gBeams">'+b+'</div><div class="gCrate"></div><div class="gFlash"></div></div>';
 }
 function gOpen(sess){
  const st=$('#gStage');if(!st)return;st.classList.add('open');SND.sfx('gOpen');
@@ -3359,12 +3359,12 @@ function openSkinCrate(){
  const col=RC[[0,2,3,4][sk.rar]],sess=++gSess,box=$('#modalBox');gClear();
  const show=()=>{
   gClear();SND.stopBuild();SND.sfx('gCard',sk.rar+1);
-  box.innerHTML='<h2>'+(isNew?'НОВЫЙ СКИН':'ДУБЛИКАТ СКИНА')+'</h2><div class="card glass gSkinIn" style="margin:14px 0;padding:20px;text-align:center;border-color:'+sk.primary+'88;box-shadow:0 0 34px '+col+'66"><div style="font-size:12px;letter-spacing:2px;color:'+sk.primary+';font-weight:800">'+['','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕНДАРНЫЙ'][sk.rar]+'</div><h3 style="margin:10px 0">'+sk.name+'</h3><div class="mut">Персонаж: '+ch.name+'</div><div class="skinRevealPreview" id="skinRevealPreview"><span class="mut">ЗАГРУЗКА 3D-МОДЕЛИ…</span></div></div>'+(isNew?'<button class="btn" id="skinEquipNow">ЭКИПИРОВАТЬ</button>':'<div class="mut">Дубликат обменян на монеты.</div>')+'<button class="btn primary big" id="mClose">ЗАБРАТЬ</button>';
+  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>'+(isNew?'НОВЫЙ СКИН':'ДУБЛИКАТ СКИНА')+'</h2><div class="card glass gSkinIn" style="margin:14px 0;padding:20px;text-align:center;border-color:'+sk.primary+'88;box-shadow:0 0 34px '+col+'66"><div style="font-size:12px;letter-spacing:2px;color:'+sk.primary+';font-weight:800">'+['','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕНДАРНЫЙ'][sk.rar]+'</div><h3 style="margin:10px 0">'+sk.name+'</h3><div class="mut">Персонаж: '+ch.name+'</div><div class="skinRevealPreview" id="skinRevealPreview"><span class="mut">ЗАГРУЗКА 3D-МОДЕЛИ…</span></div></div>'+(isNew?'<button class="btn" id="skinEquipNow">ЭКИПИРОВАТЬ</button>':'<div class="mut">Дубликат обменян на монеты.</div>')+'<button class="btn primary big" id="mClose">'+(isNew?'ЗАБРАТЬ И ЭКИПИРОВАТЬ':'ЗАБРАТЬ')+'</button></div>';
   try{const shot=renderModelPreviewImage(ch,sk,360,360);const pv=$('#skinRevealPreview');if(pv)pv.innerHTML='<img alt="'+sk.name+'" src="'+shot+'" style="width:100%;height:100%;object-fit:contain;display:block">';}catch(e){const pv=$('#skinRevealPreview');if(pv)pv.textContent='3D-предпросмотр недоступен';}
   const eq=$('#skinEquipNow');if(eq)eq.onclick=()=>{gClose();state.skinEquipped[sk.charId]=sk.id;refreshPortrait(sk.charId);save();renderSummon();say2('СКИН ЭКИПИРОВАН');};
-  $('#mClose').onclick=gClose;
+  $('#mClose').onclick=()=>{if(isNew){state.skinEquipped[sk.charId]=sk.id;refreshPortrait(sk.charId);save();renderSummon();}gClose();};
  };
- box.innerHTML='<div id="gRoot"><h2>ОТКРЫВАЕМ ЯЩИК…</h2>'+gStageHtml(col)+'<div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button><button class="btn primary big" id="mClose">ЗАБРАТЬ</button></div></div>';
+ box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>ДВЕ ПЛАНЕТЫ СБЛИЖАЮТСЯ…</h2>'+gStageHtml(col)+'<div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button><button class="btn primary big" id="mClose" style="display:none">ЗАБРАТЬ И ЭКИПИРОВАТЬ</button></div></div>';
  $('#modal').classList.add('on');
  $('#mClose').onclick=gClose;$('#gSkip').onclick=show;
  if(gReduced()){show();return;}
@@ -3395,10 +3395,10 @@ function summon(n){
  const box=$('#modalBox'),col=RC[Math.max.apply(null,res.map(r=>r.def.rar))],sess=++gSess;gClear();
  const showAll=()=>{
   gClear();SND.stopBuild();SND.sfx('gCard',Math.max.apply(null,res.map(r=>r.def.rar)));
-  box.innerHTML='<div id="gRoot"><h2>ЯЩИК ОТКРЫТ</h2><div class="mut">Получено бойцов: '+n+'</div><div class="sumRes">'+res.map((r,i)=>gCardHtml(r,i,false)).join('')+'</div><button class="btn primary big" id="mClose">ЗАБРАТЬ</button></div>';
-  $('#mClose').onclick=gClose;
+  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>ЯЩИК ОТКРЫТ</h2><div class="mut">Получено бойцов: '+n+'</div><div class="sumRes">'+res.map((r,i)=>gCardHtml(r,i,false)).join('')+'</div><button class="btn primary big" id="mClose">ЗАБРАТЬ И ЭКИПИРОВАТЬ</button></div>';
+  $('#mClose').onclick=()=>{const fresh=res.filter(r=>r.isNew).map(r=>r.def.id).filter(id=>!state.team.includes(id));for(const id of fresh){const empty=state.team.indexOf(null);if(empty>=0)state.team[empty]=id;}save();buildFeatured();renderTeam();gClose();say2(fresh.length?'НОВЫЕ БОЙЦЫ ДОБАВЛЕНЫ В ОТРЯД':'НАГРАДЫ ДОБАВЛЕНЫ В КОЛЛЕКЦИЮ');};
  };
- box.innerHTML='<div id="gRoot"><h2 id="gTitle">ЯЩИК ОТКРЫВАЕТСЯ…</h2>'+gStageHtml(col)+'<div class="sumRes" id="gRes"></div><div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button><button class="btn primary big" id="mClose">ЗАБРАТЬ</button></div></div>';
+ box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2 id="gTitle">ДВЕ ПЛАНЕТЫ СБЛИЖАЮТСЯ…</h2>'+gStageHtml(col)+'<div class="sumRes" id="gRes"></div><div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button><button class="btn primary big" id="mClose" style="display:none">ЗАБРАТЬ И ЭКИПИРОВАТЬ</button></div></div>';
  $('#modal').classList.add('on');
  $('#mClose').onclick=gClose;$('#gSkip').onclick=showAll;
  if(gReduced()){showAll();return;}
@@ -3409,7 +3409,7 @@ function summon(n){
   const el=w.firstChild,host=$('#gRes');host.appendChild(el);SND.sfx('gCard',r.def.rar);
   if(el.scrollIntoView)el.scrollIntoView({block:'nearest',behavior:'smooth'});
  },t0+i*step,sess));
- gT(()=>{const t=$('#gTitle'),k=$('#gSkip');if(t)t.textContent='ЯЩИК ОТКРЫТ';if(k)k.style.display='none';},t0+(n-1)*step+700,sess);
+ gT(()=>{const t=$('#gTitle'),k=$('#gSkip'),claim=$('#mClose');if(t)t.textContent='НАГРАДА ПОЛУЧЕНА';if(k)k.style.display='none';if(claim)claim.style.display='flex';},t0+(n-1)*step+700,sess);
 }
 /* ---------- team ---------- */
 let teamFilter=0,teamRole='',teamQ='';
