@@ -257,6 +257,7 @@ export class Matchmaker {
       roster.length !== expectedRosterSize ||
       (privateMode && (partyMode || rankedMode || mode !== "ranked_duel" || !/^[0-9]{1,24}$/.test(userId) || !/^[0-9]{1,24}$/.test(peerUserId) || userId === peerUserId || !/^[0-9a-f-]{36}$/i.test(inviteId))) ||
       (rankedMode && (privateMode || partyMode || mode !== "ranked_duel" || arenaType !== "ranked" || !/^[0-9]{1,24}$/.test(rankedUserId))) ||
+      (!rankedMode && arenaType === "ranked") ||
       (partyMode && (privateMode || rankedMode || (arenaType==="ranked" && partySize>1) || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize))
     ) {
       return Response.json({ error: "Invalid playerId, rating, mode or roster" }, { status: 400 });
@@ -297,7 +298,7 @@ export class Matchmaker {
           socket.readyState === WebSocket.READY_STATE_OPEN &&
           (privateMode
             ? data.inviteId === inviteId && data.userId === peerUserId && data.peerUserId === userId
-            : !data.inviteId && (!rankedMode || (data.rankedUserId && data.rankedUserId !== rankedUserId)) && Math.abs(data.rating - Math.round(rating)) <=
+            : !data.inviteId && (rankedMode ? (data.rankedUserId && data.rankedUserId !== rankedUserId) : !data.rankedUserId) && Math.abs(data.rating - Math.round(rating)) <=
               Math.max(ratingWindow(data.rating), ratingWindow(rating)));
       })
       .sort((a, b) => {
