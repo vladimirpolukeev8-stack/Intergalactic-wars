@@ -718,7 +718,12 @@ export class AccountStore {
       const me = session.telegram_id, now = Date.now(), path = url.pathname;
       this.grantSeasonReward(me,now);
       const body = request.method === "GET" ? {} : await request.json().catch(() => ({}));
-      const userCard = (row) => ({ id: row.telegram_id, username: row.username || "", firstName: row.first_name || "", photoUrl: row.photo_url || "", online: Number(row.presence_at || 0) > now - 45000 });
+      const userCard = (row) => {
+        let profile={};try{profile=JSON.parse(row.data_json||"{}");}catch{}
+        if(!row.data_json){const saved=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",row.telegram_id).toArray()[0];try{profile=JSON.parse(saved?.data_json||"{}");}catch{}}
+        let xp=Math.max(0,Number(profile.accountXp)||0),level=1,need=250;while(level<100&&xp>=need){xp-=need;level++;need=250+level*75;}
+        return { id: row.telegram_id, username: row.username || "", firstName: row.first_name || "", photoUrl: row.photo_url || "", online: Number(row.presence_at || 0) > now - 45000, frameId:String(profile.profileFrameId||""), level };
+      };
       const roomCard = (roomId) => {
         const room = this.ctx.storage.sql.exec("SELECT id,leader_id,visibility,status,mode,created_at FROM party_rooms WHERE id=? AND status IN ('open','queueing','connecting')", roomId).toArray()[0];
         if (!room) return null;
