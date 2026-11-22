@@ -1777,33 +1777,67 @@ g.position.y=.09;
 return g;
 }
 function ch_patrick(){
-const g=new THREE.Group();
-const pink=M(0xf09ab0,.62,.02),shorts=M(0x4aa83a,.7,.02),flower=M(0xf0e040,.5,.02),ink=MB(0x20151a),white=MB(0xffffff);
-const star=new THREE.Shape();
-for(let i=0;i<10;i++){
- const a=Math.PI/2+i*Math.PI/5,r=i%2===0?.78:.34;
- const x=Math.cos(a)*r,y=Math.sin(a)*r*.92;
- if(i===0)star.moveTo(x,y);else star.lineTo(x,y);
-}
-star.closePath();
-const geo=new THREE.ExtrudeGeometry(star,{depth:.28,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.035,bevelThickness:.035});
-geo.translate(0,.74,-.16);
-const body=new THREE.Mesh(geo,pink);g.add(body);
-// Green floral swim trunks sit across the lower centre of the star.
-const trunk=new THREE.Mesh(new THREE.ShapeGeometry((()=>{const q=new THREE.Shape();q.moveTo(-.32,.78);q.lineTo(.32,.78);q.lineTo(.27,.48);q.lineTo(-.27,.48);q.closePath();return q;})()),shorts);
-trunk.position.z=.175;g.add(trunk);
-for(const [x,y] of [[-.16,.67],[.14,.65],[0,.56]]){
- const f=add(g,SP(.035,flower),x,y,.18);f.scale.set(1,1,.18);
-}
-// Patrick's simple wide-set eyes and goofy-but-gentle smile.
-for(const x of [-.105,.105]){
- const eye=add(g,SP(.055,white),x,1.25,.19);eye.scale.set(.72,1.35,.3);
- add(g,SP(.024,ink),x,1.245,.211);
-}
-const mouth=new THREE.Mesh(new THREE.TorusGeometry(.075,.012,6,18,Math.PI),ink);
-mouth.position.set(0,1.08,.205);mouth.rotation.z=Math.PI;g.add(mouth);
-g.userData.wg=wgAt(g,.5,.85,.02);
-return g;
+ const g=new THREE.Group();
+ const skin=M(0xf39bb5,.78,.015),skinHi=M(0xffb4c7,.82,.01),skinShade=M(0xd87998,.8,.01),
+       shorts=M(0x4d9f45,.86,.015),shortsDark=M(0x347d38,.9,.01),
+       flower=M(0xf6e34b,.72,.01),ink=MB(0x29202a),white=MB(0xfffaf2);
+ // A soft, rounded five-lobed starfish silhouette. The spline removes the
+ // sharp polygon corners of the old extruded-star placeholder.
+ const outline=[
+  [0,2.12],[.29,1.76],[.77,1.62],[.48,1.28],[.43,.91],
+  [.29,.18],[0,.57],[-.29,.18],[-.43,.91],[-.48,1.28],
+  [-.77,1.62],[-.29,1.76]
+ ];
+ const curve=new THREE.SplineCurve(outline.map(p=>new THREE.Vector2(p[0],p[1])));
+ const shape=new THREE.Shape(curve.getPoints(100));
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:.38,bevelEnabled:true,bevelSegments:8,steps:2,bevelSize:.105,bevelThickness:.11,curveSegments:12});
+ geo.translate(0,0,-.19);
+ const body=new THREE.Mesh(geo,skin);body.castShadow=true;body.receiveShadow=true;g.add(body);
+ // Softly shaded belly and limb highlights give the body a fleshy cartoon look.
+ const ell=(mat,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o;};
+ ell(skinHi,0,1.22,.205,.43,.39,.045);
+ for(const side of [-1,1]){
+  ell(skinHi,side*.43,1.48,.105,.19,.16,.075);
+  ell(skinShade,side*.22,.52,.12,.11,.22,.055);
+ }
+ // Green swim trunks: curved waistband and two softly rounded leg openings.
+ const trunks=new THREE.Shape();
+ trunks.moveTo(-.43,.91);trunks.quadraticCurveTo(0,.98,.43,.91);
+ trunks.lineTo(.37,.48);trunks.quadraticCurveTo(.34,.39,.23,.39);
+ trunks.lineTo(.08,.42);trunks.quadraticCurveTo(0,.44,-.08,.42);
+ trunks.lineTo(-.23,.39);trunks.quadraticCurveTo(-.34,.39,-.37,.48);trunks.closePath();
+ const tg=new THREE.ExtrudeGeometry(trunks,{depth:.035,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.025,bevelThickness:.025});
+ const tm=new THREE.Mesh(tg,shorts);tm.position.z=.265;g.add(tm);
+ const waist=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-.42,.91,.30),new THREE.Vector3(-.22,.94,.315),
+  new THREE.Vector3(0,.95,.32),new THREE.Vector3(.22,.94,.315),new THREE.Vector3(.42,.91,.30)
+ ]),24,.018,8,false),shortsDark);g.add(waist);
+ // Three recognizable pale-yellow flower motifs on the shorts.
+ function flowerMark(x,y,s){
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ell(flower,x+Math.cos(a)*s*.52,y+Math.sin(a)*s*.52,.319,s*.32,s*.32,.012);}
+  ell(shortsDark,x,y,.326,s*.18,s*.18,.012);
+ }
+ flowerMark(-.19,.72,.085);flowerMark(.17,.72,.085);flowerMark(0,.54,.07);
+ // Two close-set oval eyes, dark pupils and raised pink eyelids.
+ for(const x of [-.075,.075]){
+  ell(skinShade,x,1.64,.255,.073,.19,.045);
+  ell(white,x,1.65,.292,.057,.155,.035);
+  ell(ink,x+.009,1.625,.325,.024,.075,.018);
+  ell(MB(0xffffff),x-.002,1.68,.341,.009,.025,.008);
+ }
+ // A simple friendly curved smile with subtle cheek dimples.
+ const smileCurve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-.16,1.31,.294),new THREE.Vector3(-.08,1.245,.322),
+  new THREE.Vector3(0,1.23,.33),new THREE.Vector3(.08,1.245,.322),
+  new THREE.Vector3(.16,1.31,.294)
+ ]);
+ g.add(new THREE.Mesh(new THREE.TubeGeometry(smileCurve,24,.012,8,false),ink));
+ for(const x of [-.22,.22])ell(skinShade,x,1.39,.255,.025,.018,.012);
+ // Small belly-button detail and soft surface speckles.
+ ell(skinShade,0,1.03,.258,.018,.025,.012);
+ for(const p of [[-.32,1.12],[.31,1.17],[-.38,1.38],[.37,1.34]])ell(skinShade,p[0],p[1],.22,.012,.012,.008);
+ const wg=wgAt(g,.48,.86,.02);g.userData.wg=wg;
+ return g;
 }
 function ch_generic(){
 const g=new THREE.Group();
