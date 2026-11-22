@@ -235,6 +235,30 @@ input[type=range]{width:44%;accent-color:var(--acc)}
 .heroProgress{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}
 .heroProgressTop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px}.heroProgressTop b{color:var(--acc2);letter-spacing:1px}
 @media(max-width:520px){.modeGrid{grid-template-columns:1fr}.modeCard{min-height:205px}}
+/* ---------- запуск фонового видео и одноразовой заставки ---------- */
+(()=>{
+ const ambient=document.getElementById('igwAmbientVideo');
+ if(ambient){const p=ambient.play();if(p&&p.catch)p.catch(()=>{});}
+ const intro=document.getElementById('igwIntro');
+ const introVideo=document.getElementById('igwIntroVideo');
+ if(!intro||!introVideo)return;
+ let alreadyShown=false;
+ try{alreadyShown=sessionStorage.getItem('igwIntroShown')==='1';}catch(e){}
+ const closeIntro=()=>{
+  if(!intro||intro.classList.contains('igwIntroHidden'))return;
+  intro.classList.add('igwIntroHidden');
+  introVideo.pause();
+  introVideo.removeAttribute('src');
+  introVideo.load();
+  try{sessionStorage.setItem('igwIntroShown','1');}catch(e){}
+ };
+ if(alreadyShown){closeIntro();return;}
+ introVideo.onended=closeIntro;
+ introVideo.onerror=closeIntro;
+ const introPlay=introVideo.play();
+ if(introPlay&&introPlay.catch)introPlay.catch(()=>{});
+ setTimeout(closeIntro,16000);
+})();
 /* ---------- boot ---------- */
 #scr-boot{position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(6,6,7,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #scr-boot.on{display:flex}
@@ -318,6 +342,12 @@ body.pc #hints{display:block}
 #scr-battle .edge{position:fixed;width:0;height:0;border:9px solid transparent;border-bottom:18px solid #ff4a3a;border-top:0;margin:-9px 0 0 -9px;filter:drop-shadow(0 0 4px rgba(255,60,40,.9));pointer-events:none;z-index:50;display:none}
 #fxFlash{position:fixed;inset:0;z-index:55;pointer-events:none;opacity:0;transition:opacity .18s ease-out}
 @keyframes rise{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-64px)}}
+/* ---------- видеофон и вступительная заставка ---------- */
+#igwAmbientVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;pointer-events:none;opacity:.48;background:#08050d}
+#sidebar,#main{isolation:isolate}
+#igwIntro{position:fixed;inset:0;z-index:200000;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#igwIntro video{width:100%;height:100%;object-fit:cover}
+#igwIntro.igwIntroHidden{display:none}
 /* ---------- полноэкранный призыв персонажа ---------- */
 #modal.gachaVideoModal{z-index:99999;padding:0;background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
 #modal.gachaVideoModal .box.gachaVideoBox{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;max-width:none;overflow:visible;padding:0;margin:0;border:0;border-radius:0;background:#000;box-shadow:none}
@@ -645,6 +675,8 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 </style>
 </head>
 <body class="pc">
+<video id="igwAmbientVideo" autoplay muted loop playsinline preload="auto" aria-hidden="true" src="/_ken0psia__2026-11-23-02-48-49_1795384129973.mp4"></video>
+<div id="igwIntro" aria-label="Заставка Intergalactic Wars"><video id="igwIntroVideo" autoplay muted playsinline preload="auto" src="/dark_majestic_castles_2026-11-23-02-49-47_1795384187200.mp4"></video></div>
 
 <aside id="sidebar">
 <div class="brand">
@@ -3690,8 +3722,8 @@ function openSkinCrate(){
  // Редкий и эпический облики открываются под белого ангела,
  // легендарные — под тёмного ангела. Используем те же ролики, что и в ящиках персонажей.
  const revealVideo=sk.rar>=3
-  ?'/wanderingpixels_2026-11-23-00-36-31_1795376191162.mp4'
-  :'/cryptidclips7_2026-11-23-00-37-21_1795376241801.mp4';
+  ?'/livewallpaper396_2026-11-23-02-50-22_1795384222587.mp4'
+  :'/chouu4445_2026-11-23-02-51-31_1795384291870.mp4';
  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
  $('#modal').classList.add('on','gachaVideoModal');
  $('#modalBox').classList.add('gachaVideoBox');
@@ -3750,8 +3782,8 @@ function summon(n){
  const rareDrop=res.some(r=>r.def.rar>=4);
  // Белый ангел — обычный дроп (1–3★), тёмный персонаж — редкий (4–5★).
  const revealVideo=rareDrop
-  ?'/wanderingpixels_2026-11-23-00-36-31_1795376191162.mp4'
-  :'/cryptidclips7_2026-11-23-00-37-21_1795376241801.mp4';
+  ?'/livewallpaper396_2026-11-23-02-50-22_1795384222587.mp4'
+  :'/chouu4445_2026-11-23-02-51-31_1795384291870.mp4';
  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
  $('#modal').classList.add('on','gachaVideoModal');
  $('#modalBox').classList.add('gachaVideoBox');
