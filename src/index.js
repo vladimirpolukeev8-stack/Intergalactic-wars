@@ -287,7 +287,7 @@ export class Matchmaker {
       connectedAt: Date.now(),
     });
 
-    const waiting = this.ctx.getWebSockets()
+    const eligibleWaiting = this.ctx.getWebSockets()
       .filter((socket) => {
         const data = socket.deserializeAttachment() || {};
         return socket !== server &&
@@ -299,14 +299,31 @@ export class Matchmaker {
           socket.readyState === WebSocket.READY_STATE_OPEN &&
           (privateMode
             ? data.inviteId === inviteId && data.userId === peerUserId && data.peerUserId === userId
-            : !data.inviteId && (rankedMode ? (data.rankedUserId && data.rankedUserId !== rankedUserId) : !data.rankedUserId) && Math.abs(data.rating - Math.round(rating)) <=
-              Math.max(ratingWindow(data.rating), ratingWindow(rating)));
-      })
-      .sort((a, b) => {
-        const aa = a.deserializeAttachment() || {};
-        const bb = b.deserializeAttachment() || {};
-        return (aa.connectedAt || 0) - (bb.connectedAt || 0);
+            : !data.inviteId && (rankedMode ? (data.rankedUserId && data.rankedUserId !== rankedUserId) : !data.rankedUserId));
       });
+
+    // Ranked matchmaking prefers a close MMR opponent, but never leaves a player
+    // waiting solely because the queue currently has no one inside the rating window.
+    const waiting = rankedMode
+      ? (() => {
+          const closeMatches = eligibleWaiting.filter((socket) => {
+            const data = socket.deserializeAttachment() || {};
+            return Math.abs(data.rating - Math.round(rating)) <=
+              Math.max(ratingWindow(data.rating), ratingWindow(rating));
+          });
+          const pool = closeMatches.length ? closeMatches : eligibleWaiting;
+          return pool.sort((a, b) => {
+            const aa = a.deserializeAttachment() || {};
+            const bb = b.deserializeAttachment() || {};
+            const ratingDifference = Math.abs(aa.rating - Math.round(rating)) - Math.abs(bb.rating - Math.round(rating));
+            return ratingDifference || (aa.connectedAt || 0) - (bb.connectedAt || 0);
+          });
+        })()
+      : eligibleWaiting.sort((a, b) => {
+          const aa = a.deserializeAttachment() || {};
+          const bb = b.deserializeAttachment() || {};
+          return (aa.connectedAt || 0) - (bb.connectedAt || 0);
+        });
 
     const participants = [server, ...waiting.slice(0, teamSize - 1)];
     if (participants.length === teamSize) {
