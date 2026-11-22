@@ -1235,6 +1235,15 @@ async function initializeTelegramAccount(){
     if(sessionStorage.getItem(marker)!==String(cloudTime)){sessionStorage.setItem(marker,String(cloudTime));location.reload();return;}
    }else{await putCloudProfile();}
   }else{await putCloudProfile();}
+  const promoResponse=await fetch(CLOUD_API+'/api/profile/promotion',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+cloudToken},body:JSON.stringify({state,skinIds:SKINS.map(x=>x.id),titleIds:TITLE_DEFS.map(x=>x.id)})});
+  if(promoResponse.ok){
+   const promo=await promoResponse.json();
+   if(promo.profile&&typeof promo.profile==='object'){
+    state=Object.assign({},DEF,promo.profile);state._cloudUpdatedAt=Number(promo.updatedAt)||Date.now();
+    localStorage.setItem('igw4',JSON.stringify(state));renderCur();
+    if(curScreen==='menu')renderLobby();else if(curScreen==='summon')renderSummon();else if(curScreen==='team')renderTeam();else if(curScreen==='profile')renderProfile();
+   }
+  }else{console.warn('Existing-player promotion check failed:',promoResponse.status);}
   cloudSyncReady=true;startSocialPresence();
   window.__igwAccount=authData.user;window.__igwAccountStatus='connected';window.__igwAuthError='';
   if(curScreen==='social')renderSocial();else if(curScreen==='menu')renderLobby();
