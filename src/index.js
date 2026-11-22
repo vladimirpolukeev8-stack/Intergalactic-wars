@@ -369,6 +369,7 @@ export class Matchmaker {
         }
       }
 
+      const startAt = Date.now() + 10000;
       participants.forEach((socket, index) => {
         const data = socket.deserializeAttachment() || {};
         socket.serializeAttachment({
@@ -385,6 +386,7 @@ export class Matchmaker {
             type: "matched",
             mode,
             roomId,
+            startAt,
             self: { playerId: data.playerId, rating: data.rating, accountId: data.rankedUserId || null },
             teamIndex: index,
             opponent,
@@ -394,6 +396,7 @@ export class Matchmaker {
             type: "matched",
             mode,
             roomId,
+            startAt,
             selfPlayerId: data.playerId,
             teamIndex: index,
             team: players,
