@@ -916,7 +916,7 @@ export class AccountStore {
       const user = this.ctx.storage.sql.exec("SELECT created_at FROM users WHERE telegram_id=?", session.telegram_id).toArray()[0];
       const cutoffRow = this.ctx.storage.sql.exec("SELECT value FROM app_meta WHERE key='existing_player_gift_cutoff'").toArray()[0];
       const cutoff = Number(cutoffRow?.value) || 0;
-      if (!user || Number(user.created_at) > cutoff) return Response.json({ ok:true, eligible:false });
+      if (!user || Number(user.created_at) >= cutoff) return Response.json({ ok:true, eligible:false });
       const prior = this.ctx.storage.sql.exec("SELECT granted_at FROM account_promotions WHERE telegram_id=?", session.telegram_id).toArray()[0];
       const existing = this.ctx.storage.sql.exec("SELECT data_json,updated_at FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
       const body = await request.json().catch(()=>({}));
