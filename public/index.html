@@ -1270,52 +1270,15 @@ async function initializeTelegramAccount(){
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function hseed(n,k){return Math.imul(n,2654435761)^Math.imul(k||1,40503);}
 const SND=(()=>{
-let ctx=null,master,musB,musF,sfxB,noiseBuf,want=null,track=null,holdUntil=0,nextT=0,step=0,danger=0,build=null,fileTracks=null,fileActive=null,filePending=null,fileRequest=0;
+let ctx=null,master,musB,musF,sfxB,noiseBuf,want=null,track=null,holdUntil=0,nextT=0,step=0,danger=0,build=null,fileTracks=null,fileActive=null,filePending=null,fileSeq=0;
 const SCALES={minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],phryg:[0,1,3,5,7,8,10],harm:[0,2,3,5,7,8,11],major:[0,2,4,5,7,9,11],lyd:[0,2,4,6,7,9,11],penta:[0,3,5,7,10]};
 const PROGS=[[0,5,3,4],[0,3,4,0],[0,6,5,4],[0,2,5,4],[0,4,5,3],[0,5,6,4]];
 const mtof=m=>440*2**((m-69)/12);
 const nt=(T,d)=>{const L=T.sc.length;return T.root+T.sc[((d%L)+L)%L]+12*Math.floor(d/L);};
 function vols(){if(!ctx)return;const t=ctx.currentTime;master.gain.setTargetAtTime(state.muted?0:1,t,.05);musB.gain.setTargetAtTime(state.musicVol*.5,t,.05);if(fileActive)fileActive.gain.gain.setTargetAtTime(state.muted?0:state.musicVol*.5,t,.05);sfxB.gain.setTargetAtTime(state.sfxVol,t,.05);}
-function initFileMusic(){
- if(fileTracks||!ctx||!musF)return;
- const make=(url)=>{
-  const audio=new Audio(url);audio.loop=true;audio.preload='auto';audio.crossOrigin='anonymous';
-  const source=ctx.createMediaElementSource(audio),gain=ctx.createGain();gain.gain.value=0;source.connect(gain);gain.connect(musF);
-  const item={audio,gain,failed:false,fallback:null};
-  audio.addEventListener('error',()=>{item.failed=true;if(fileActive===item){fadeFileMusic(.12);want=item.fallback;}});
-  return item;
- };
- fileTracks={lobby:make('/music/SpaceX%20-%20Sadness-1.mp3'),battle:make('/music/Cursed%20Void,%20bs1de%20music%20-%20Ascent.mp3')};
-}
-function fadeFileMusic(seconds){
- if(!ctx||!fileTracks)return;
- fileRequest++;
- const now=ctx.currentTime,duration=Math.max(.08,seconds||.25);
- Object.values(fileTracks).forEach(item=>{
-  item.gain.gain.cancelScheduledValues(now);item.gain.gain.setTargetAtTime(0,now,duration/3);
-  if(!item.audio.paused)setTimeout(()=>{item.audio.pause();},duration*1000+180);
- });
- fileActive=null;
-}
-function playFileMusic(kind,fallback){
- filePending={kind,fallback};
- if(!ctx||!musF)return;
- initFileMusic();
- const item=fileTracks&&fileTracks[kind];
- if(!item||item.failed){filePending=null;want=fallback;return;}
- if(fileActive===item&&!item.audio.paused){filePending=null;want=null;return;}
- const previous=fileActive,request=++fileRequest;item.fallback=fallback;
- const begin=()=>{
-  if(request!==fileRequest)return;
-  const now=ctx.currentTime;
-  if(previous&&previous!==item){previous.gain.gain.cancelScheduledValues(now);previous.gain.gain.setTargetAtTime(0,now,.12);setTimeout(()=>{if(fileActive!==previous)previous.audio.pause();},650);}
-  item.gain.gain.cancelScheduledValues(now);item.gain.gain.setValueAtTime(0,now);item.gain.gain.setTargetAtTime(state.muted?0:state.musicVol*.5,now,.16);
-  fileActive=item;filePending=null;want=null;track=null;
- };
- const started=item.audio.play();
- if(started&&typeof started.then==='function')started.then(begin).catch(()=>{if(request===fileRequest){filePending=null;item.audio.pause();want=fallback;}});
- else begin();
-}
+function initFileTracks(){if(fileTracks||!ctx)return;const make=url=>{const audio=new Audio(url);audio.loop=true;audio.preload='auto';const source=ctx.createMediaElementSource(audio),gain=ctx.createGain();gain.gain.value=0;source.connect(gain);gain.connect(musF);const item={audio,gain,failed:false,fallback:null};audio.addEventListener('error',()=>{item.failed=true;if(fileActive===item){fileActive=null;want=item.fallback;}});return item;};fileTracks={lobby:make('/music/SpaceX%20-%20Sadness-1.mp3'),battle:make('/music/Cursed%20Void,%20bs1de%20music%20-%20Ascent.mp3')};}
+function stopFileTracks(){if(!ctx||!fileTracks)return;const now=ctx.currentTime;++fileSeq;Object.values(fileTracks).forEach(x=>{x.gain.gain.cancelScheduledValues(now);x.gain.gain.setTargetAtTime(0,now,.08);setTimeout(()=>x.audio.pause(),450);});fileActive=null;}
+function playFileTrack(kind,fallback){filePending={kind,fallback};if(!ctx)return;initFileTracks();const item=fileTracks[kind];if(!item||item.failed){filePending=null;want=fallback;return;}const seq=++fileSeq,old=fileActive;const start=()=>{if(seq!==fileSeq)return;const now=ctx.currentTime;if(old&&old!==item){old.gain.gain.cancelScheduledValues(now);old.gain.gain.setTargetAtTime(0,now,.12);setTimeout(()=>{if(fileActive!==old)old.audio.pause();},700);}item.gain.gain.cancelScheduledValues(now);item.gain.gain.setValueAtTime(0,now);item.gain.gain.setTargetAtTime(state.muted?0:state.musicVol*.5,now,.16);fileActive=item;filePending=null;want=null;track=null;};const p=item.audio.play();if(p&&p.then)p.then(start).catch(()=>{if(seq===fileSeq){filePending=null;item.audio.pause();want=fallback;}});else start();}
 function unlock(){
  if(!ctx){
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -1326,7 +1289,7 @@ function unlock(){
   noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   vols();setInterval(tick,40);
  }
- if(ctx.state==='suspended')ctx.resume();if(filePending)playFileMusic(filePending.kind,filePending.fallback);
+ if(ctx.state==='suspended')ctx.resume();if(filePending)playFileTrack(filePending.kind,filePending.fallback);
 }
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,unlock,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else ctx.resume().then(()=>{nextT=Math.max(nextT,ctx.currentTime+.05);});});
@@ -1377,7 +1340,7 @@ function tick(){
 }
 function stinger(win){
  if(!ctx)return;
- fadeFileMusic(.18);
+ stopFileTracks();
  const t=ctx.currentTime+.05;track=want=null;holdUntil=t+(win?2.6:3.8);musF.frequency.setTargetAtTime(12000,t,.05);
  if(win){
   [60,64,67,72].forEach((m,i)=>tone(mtof(m),t+i*.12,.25,'square',.08,musB));
@@ -1437,7 +1400,7 @@ function sfx(name,arg){
  }
 }
 function stopBuild(){if(!ctx||!build)return;const t=ctx.currentTime;build.forEach(g=>{g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(.0001,t,.03);});build=null;}
-return {menu(){danger=0;playFileMusic('lobby',MENU_T);},battle(lv){playFileMusic('battle',battleTrack(lv));},stinger,sfx,stopBuild,danger(x){danger=x;},vols};
+return {menu(){danger=0;playFileTrack('lobby',MENU_T);},battle(lv){playFileTrack('battle',battleTrack(lv));},stinger,sfx,stopBuild,danger(x){danger=x;},vols};
 })();
 /* ---------- three base (alpha: меню прозрачное, стекло блюрит 3D и свечения корпуса) ---------- */
 const scene=new THREE.Scene();
@@ -3977,6 +3940,9 @@ let battleId=0;
 const bt=(fn,ms)=>{const b=battleId;return setTimeout(()=>{if(b===battleId)fn();},ms);};
 let mode='menu',units=[],projectiles=[],effects=[],summons=[],activeIdx=0,battleCfg=null,battleOver=false,shake=0;
 let onlineSession={active:false,ws:null,playerId:null,roomId:null,remoteUnits:[],lastSend:0,peerId:null};
+let pendingRankedResult=null;
+function rankedResultMarkup(d){const rating=Math.max(0,Number(d.rating)||0),rank=rankForRating(rating),ri=RANK_LADDER.indexOf(rank),next=RANK_LADDER[Math.min(ri+1,RANK_LADDER.length-1)],span=Math.max(1,(rank.max===Infinity?rank.min+100:rank.max+1)-rank.min),pct=Math.max(0,Math.min(100,(rating-rank.min)/span*100)),op=d.opponent||{},name=op.username?'@'+op.username:(op.firstName||op.first_name||op.name||'Соперник');return '<div style="text-align:center;margin:8px 0 14px"><div class="mut">РЕЙТИНГОВЫЙ МАТЧ · '+socialEsc(name)+' · '+socialEsc(rankForRating(Number(op.rating)||0).name)+'</div><h2 style="color:'+(d.result==='win'?'#78e0a2':'#ff8585')+'">'+(d.result==='win'?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</h2></div><div class="card glass" style="padding:14px"><div style="display:flex;justify-content:space-between;gap:8px;text-align:center"><div style="flex:1"><div class="mut">ТЕКУЩИЙ РАНГ</div><b style="color:'+rank.color+'">'+socialEsc(rank.name)+'</b></div><div>➜</div><div style="flex:1"><div class="mut">СЛЕДУЮЩИЙ РАНГ</div><b style="color:'+next.color+'">'+(ri===RANK_LADDER.length-1?'МАКСИМУМ':socialEsc(next.name))+'</b></div></div><div style="height:12px;background:rgba(130,150,180,.2);border-radius:20px;overflow:hidden;margin:16px 0 8px"><div id="rankedProgressFill" style="height:100%;width:0;background:linear-gradient(90deg,#4ca7ff,#8de0ff);transition:width 1.1s"></div></div><div style="text-align:center;font-size:18px;font-weight:800">'+rating+' / '+(rank.max===Infinity?'MAX':rank.max+1)+' MMR</div><div style="text-align:center;color:'+(d.delta>=0?'#78e0a2':'#ff8585')+';font-weight:800">'+(d.delta>0?'+':'')+d.delta+' MMR</div></div><div class="card glass" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:10px;padding:12px"><div><b>'+d.wins+'</b><div class="mut">ПОБЕДЫ</div></div><div><b>'+d.losses+'</b><div class="mut">ПОРАЖЕНИЯ</div></div><div><b>'+d.kills+'</b><div class="mut">УБИЙСТВА</div></div></div><div class="card glass" style="margin-top:10px;padding:12px;line-height:1.8">'+(d.result==='win'?'Монеты: +'+d.coins+'<br>Кристаллы: +'+d.crystals:'Награды за победу не получены')+'<br>Опыт бойцам: +'+d.xp+' XP</div>';}
+function updateRankedResultView(){const box=$('#rankedResultContent');if(!box||!pendingRankedResult)return;box.innerHTML=rankedResultMarkup(pendingRankedResult);const fill=$('#rankedProgressFill');if(fill)requestAnimationFrame(()=>{const r=rankForRating(pendingRankedResult.rating),sp=Math.max(1,(r.max===Infinity?r.min+100:r.max+1)-r.min);fill.style.width=Math.max(0,Math.min(100,(pendingRankedResult.rating-r.min)/sp*100))+'%';});}
 function netSend(packet){try{if(onlineSession.ws&&onlineSession.ws.readyState===WebSocket.OPEN)onlineSession.ws.send(JSON.stringify(packet));}catch(e){}}
 function onlineRoster(){return Array.from(new Set((state.team||[]).filter(id=>id&&byId(id)))).slice(0,3);}
 async function connectRankedOnline(options={}){
@@ -4014,7 +3980,7 @@ async function connectRankedOnline(options={}){
    if(m.result==='win')state.wins=(Number(state.wins)||0)+1;else state.losses=(Number(state.losses)||0)+1;
    const entry=(state.matchHistory||[]).find(x=>x.matchId===m.matchId)||state.matchHistory?.[0];
    if(entry){entry.matchId=m.matchId;entry.result=m.result;entry.ratingDelta=delta;entry.ratingAfter=after;entry.serverConfirmed=true;}
-   save();const el=$('#rankedServerStatus');if(el)el.textContent='MMR ПОДТВЕРЖДЁН СЕРВЕРОМ: '+(delta>0?'+':'')+delta+' · ИТОГО '+after;
+   save();if(pendingRankedResult){pendingRankedResult.rating=after;pendingRankedResult.delta=delta;pendingRankedResult.result=m.result;pendingRankedResult.wins=state.onlineWins;pendingRankedResult.losses=state.onlineLosses;updateRankedResultView();}const el=$('#rankedServerStatus');if(el)el.textContent='MMR ПОДТВЕРЖДЁН СЕРВЕРОМ: '+(delta>0?'+':'')+delta+' · ИТОГО '+after;
    say2('РЕЙТИНГ ПОДТВЕРЖДЁН · '+(delta>0?'+':'')+delta+' MMR');
    if(onlineSession.ws===ws)setTimeout(()=>{try{ws.close(1000,'Ranked result settled');}catch{}},1200);
    if(curScreen==='profile')renderProfile();return;
@@ -4025,7 +3991,7 @@ async function connectRankedOnline(options={}){
    if(m.mode==='ranked_duel'){
     const opp=Array.isArray(m.opponent&&m.opponent.roster)?m.opponent.roster.filter(id=>byId(id)).slice(0,3):[];
     if(!opp.length){say2('ОШИБКА СОСТАВА СОПЕРНИКА');ws.close();return;}
-    onlineSession.peerId=m.opponent.playerId;onlineSession.remoteUnits=[];
+    onlineSession.peerId=m.opponent.playerId;onlineSession.opponent={username:m.opponent.username||'',firstName:m.opponent.firstName||m.opponent.first_name||m.opponent.name||'',rating:Number(m.opponent.rating)||0};onlineSession.killsAtStart=Number(state.kills)||0;onlineSession.remoteUnits=[];
     say2('ИГРОК НАЙДЕН · НАЧИНАЕМ БОЙ');
     const type=arenaType==='friend'?'ranked':arenaType;
     startBattle({type,idx:state.stage,wave:1,online:true,onlineOpponentIds:opp,rankedOpponentIds:opp,rankedOpponentRating:m.opponent.rating,onlineArenaType:arenaType});
@@ -4888,7 +4854,8 @@ const victoryUnit=win?units.find(u=>u.team==='player'&&u.alive):null,victorySkin
 const victoryFx=win&&victorySkin?'<div class="skinVictory rarity'+victorySkin.rar+'"><div class="skinVictoryOrb">✦</div><b>'+victorySkin.name+'</b><span>'+skinRarityName(victorySkin.rar)+' · ПОБЕДНЫЙ ОБЛИК</span></div>':'';
 save();
 mode='menu';
-openModal('<h2>'+(win?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</h2><div class="mut">'+(modeNames[type]||modeNames.stage)+'</div>'+victoryFx+'<div class="card glass" style="margin-top:14px;line-height:1.9;font-size:14px">'+(type==='ranked'?'Изменение рейтинга: <b style="color:#9bd7ff">ожидает подтверждения</b><br>Текущий рейтинг: '+state.rating+'<br><div id="rankedServerStatus" class="mut">ОЖИДАЕМ ПОДТВЕРЖДЕНИЯ СОПЕРНИКА</div>':'')+lines+'</div>'+ 
+pendingRankedResult=type==='ranked'?{rating:ratingBefore,delta:0,result:win?'win':'loss',opponent:onlineSession.opponent||{},kills:Math.max(0,(Number(state.kills)||0)-(Number(onlineSession.killsAtStart)||0)),wins:state.onlineWins||0,losses:state.onlineLosses||0,coins:win?coins:0,crystals:win?cry:0,xp:xpAward}:null;
+openModal('<h2>'+(win?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</h2><div class="mut">'+(modeNames[type]||modeNames.stage)+'</div>'+victoryFx+'<div id="rankedResultContent">'+(type==='ranked'?'<div class="card glass" style="margin-top:14px;line-height:1.9;font-size:14px"><div id="rankedServerStatus" class="mut">ОЖИДАЕМ ПОДТВЕРЖДЕНИЯ СОПЕРНИКА · MMR ПОКА НЕ ИЗМЕНЁН</div></div>':'<div class="card glass" style="margin-top:14px;line-height:1.9;font-size:14px">'+lines+'</div>')+'</div>'+ 
 '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;margin-top:16px"><button class="btn" id="mMenu">В МЕНЮ</button>'+ 
 '<button class="btn primary" id="mAgain">ЕЩЁ РАЗ</button>'+(win&&type==='stage'&&n<MAX_STAGE?'<button class="btn primary" id="mNext">ДАЛЕЕ</button>':'')+'</div>');
 SND.stinger(win);
