@@ -358,6 +358,15 @@ body.pc #hints{display:block}
 .taskSection{margin:24px 0 12px;font:800 13px 'Unbounded';letter-spacing:1px}
 @media (max-width:900px){.taskGrid{grid-template-columns:1fr 1fr}}
 @media (max-width:420px){.taskGrid{grid-template-columns:1fr}}
+/* Progress/profile/clan/reward extensions */
+.taskTabs,.clanTabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.taskTabs button,.clanTabs button{flex:1;min-width:110px}.taskTabs button.active,.clanTabs button.active{border-color:rgba(255,122,26,.65);background:var(--accSoft);color:var(--acc2)}
+.achievementGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.achievementTile{min-height:150px;padding:14px;border:1px solid var(--line);border-radius:17px;background:var(--glassBg);display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;cursor:pointer}.achievementTile .achIcon{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:27px;background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.2),rgba(255,122,26,.12));border:1px solid rgba(255,180,100,.35);box-shadow:0 8px 24px -12px rgba(255,122,26,.65)}.achievementTile.locked{filter:saturate(.45);opacity:.68}.achievementTile b{font:800 10px 'Unbounded';line-height:1.45}.achievementTile small{font-size:9px;color:var(--muted);letter-spacing:1px}
+.titleList{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.titleItem{padding:15px;border:1px solid var(--line);border-radius:15px;background:var(--glassBg);display:flex;align-items:center;gap:12px}.titleItem.locked{opacity:.48;filter:grayscale(.7)}
+.profileHero{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;align-items:center;padding:22px;margin-bottom:16px}.profileHeroAvatar{width:112px;height:112px;border-radius:24px;overflow:hidden;border:1px solid rgba(255,160,80,.45);background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:34px}.profileHeroAvatar img{width:100%;height:100%;object-fit:cover}.profileHero h2{font-size:clamp(18px,2.5vw,27px);overflow-wrap:anywhere}.profileHero .profileRank{color:var(--acc2);font-size:11px;font-weight:800;letter-spacing:1.5px;margin-top:7px}.favoriteHero{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:15px;margin-top:14px}.favoriteHero img{width:72px;height:86px;object-fit:contain;background:rgba(255,255,255,.035);border-radius:11px}
+.clanIdentity{display:flex;align-items:center;gap:15px;padding:18px;border:1px solid var(--line);border-radius:17px;background:var(--glassBg);margin-bottom:14px}.clanCrest{width:68px;height:68px;border-radius:17px;overflow:hidden;background:linear-gradient(135deg,#39200f,#171014);display:grid;place-items:center;font:800 14px 'Unbounded';color:var(--acc2);flex:none}.clanCrest img{width:100%;height:100%;object-fit:cover}.clanListRow{display:flex;align-items:center;gap:12px;padding:13px;border-bottom:1px solid var(--line)}.clanListRow>div:nth-child(2){flex:1;min-width:0}.clanListRow small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.clanSettingsGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.clanSettingsGrid input,.clanSettingsGrid select,.clanSettingsGrid textarea{width:100%;min-width:0;padding:11px;border-radius:10px;border:1px solid var(--line);background:#121216;color:var(--text);font:inherit}.clanSettingsGrid textarea{grid-column:1/-1;min-height:72px;resize:vertical}
+.gRoot.gFullscreen{position:fixed;inset:0;width:100vw;height:100dvh;max-height:100dvh;z-index:120;background:radial-gradient(ellipse at 50% 45%,#202b52 0%,#090d20 46%,#020308 100%);border:0;border-radius:0;padding:clamp(18px,4vw,48px);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}.gRoot.gFullscreen h2{font-size:clamp(18px,4vw,30px);letter-spacing:2px;position:relative;z-index:5}.gRoot.gFullscreen .gStage{height:min(48vh,440px);width:min(100%,780px);flex:none}.gStars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 20%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 35% 65%,#d9e7ff 50%,transparent 70%),radial-gradient(2px 2px at 76% 28%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 88% 72%,#d9e7ff 50%,transparent 70%);background-size:240px 210px;animation:starDrift 12s linear infinite}@keyframes starDrift{to{background-position:240px 210px}}.gPlanet{position:absolute;top:50%;width:clamp(90px,19vw,190px);aspect-ratio:1;border-radius:50%;z-index:2;box-shadow:inset -22px -18px 38px rgba(0,0,0,.7),0 0 55px var(--pc);background:radial-gradient(circle at 32% 28%,#fff,var(--pc) 28%,#17213e 76%)}.gPlanet.one{left:8%;--pc:#5bc7ff;animation:planetHitA 2.1s cubic-bezier(.3,.6,.4,1) forwards}.gPlanet.two{right:8%;--pc:#ff8b4a;animation:planetHitB 2.1s cubic-bezier(.3,.6,.4,1) forwards}@keyframes planetHitA{0%{transform:translateX(-130%) rotate(-40deg)}65%{transform:translateX(95%) rotate(160deg)}100%{transform:translateX(105%) scale(.7);opacity:0}}@keyframes planetHitB{0%{transform:translateX(130%) rotate(40deg)}65%{transform:translateX(-95%) rotate(-160deg)}100%{transform:translateX(-105%) scale(.7);opacity:0}}.gStage.cosmic .gCrate{display:none}.gRoot.gFullscreen .sumRes{max-height:34vh;overflow:auto;position:relative;z-index:4}.gRoot.gFullscreen .gBtns{position:relative;z-index:5;width:min(420px,100%);margin-top:14px}
+@media(max-width:600px){.profileHero{grid-template-columns:78px 1fr;padding:15px}.profileHeroAvatar{width:78px;height:78px;border-radius:18px}.clanSettingsGrid{grid-template-columns:1fr}.achievementGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.gRoot.gFullscreen{padding:16px}.gRoot.gFullscreen .gStage{height:42vh}}
+
 /* ---------- мобильная версия ---------- */
 @media (max-width:900px){
 #sidebar{display:none}
@@ -546,6 +555,7 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 <div class="chip gem"><svg viewBox="0 0 24 24"><path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12"/></svg><span id="cCry">0</span></div>
 <div class="chip rate"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-4 8-7 9-3-1-7-4-7-9V6z"/></svg><span id="cRate">1000</span></div>
 </div>
+<button class="iconBtn" style="margin-right:auto" data-go="profile" title="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c2-4 6-5 8-5s6 1 8 5"/></svg></button>
 <div class="tbRight">
 <button class="iconBtn" data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c2-4 6-5 8-5s6 1 8 5"/></svg></button>
 </div>
@@ -989,7 +999,7 @@ const RARN=['','ОБЫЧНЫЙ','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕН�
 const ROLE_RU={tank:'ТАНК',fighter:'БОЕЦ',mage:'СТРЕЛОК',support:'ПОДДЕРЖКА'},roleKey=d=>d.role||(d.type==='ranged'?'mage':d.hp>=450?'tank':'fighter');
 const STAGES=['Пепельный рубеж','Сад камней','Врата ветра','Кузня молотов','Тихая гавань','Мост исполинов','Терраса зари','Лабиринт теней','Обсидиановый круг','Башня дозора','Полынное поле','Трон наместника','Солёные равнины','Ржавый порт','Эхо-каньон','Ледяной чертог','Пыльный караван','Чёрные топи','Зеркальный грот','Кузница бури','Перевал волков','Город песков','Тени маяка','Кровавый прилив','Небесная пристань','Логово виверн','Мёртвый сад','Костяной тракт','Янтарный рубеж','Штормовой вал','Полуночный рынок','Забытый храм','Стеклянная пустыня','Воронья роща','Пепельные врата','Лунная тропа','Железный форт','Туманный причал','Огненные террасы','Цитадель теней','Хрустальный разлом','Грозовой хребет','Мглистые поля','Багровый каньон','Звёздный колодец','Обитель бурь','Чёрная корона','Рассветный бастион','Предел героев','Трон завоевателя'];
 /* ---------- state ---------- */
-const DEF={coins:200,crystals:1200,rating:1000,matchHistory:[],bestWinStreak:0,currentWinStreak:0,fastestWinSeconds:0,owned:['kael','vega','dorn'],team:['kael','vega','dorn'],stage:1,cleared:{},pity:0,summons:0,wins:0,losses:0,kills:0,attacks:0,matches:0,skinOwned:[],skinEquipped:{},control:null,sensM:1,sensT:1,invertY:false,camMode:'tactical',sinceEpic:0,sinceLeg:0,dailyDate:'',dailyKills:0,dailyProgress:{kills:0,attacks:0,matches:0},dailyClaimed:{},achievementClaimed:{},heroProgress:{},heroUpgrades:{},tournamentPoints:0,tournamentWins:0,tournamentLosses:0,modeStats:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},modeWins:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},weeklyDate:'',weeklyProgress:{kills:0,attacks:0,matches:0,wins:0},weeklyClaimed:{},comboBest:0,playSeconds:0,musicVol:.6,sfxVol:.8,muted:false};
+const DEF={coins:200,crystals:1200,rating:1000,heroStats:{},unlockedTitles:[],activeTitle:'',matchHistory:[],bestWinStreak:0,currentWinStreak:0,fastestWinSeconds:0,owned:['kael','vega','dorn'],team:['kael','vega','dorn'],stage:1,cleared:{},pity:0,summons:0,wins:0,losses:0,kills:0,attacks:0,matches:0,skinOwned:[],skinEquipped:{},control:null,sensM:1,sensT:1,invertY:false,camMode:'tactical',sinceEpic:0,sinceLeg:0,dailyDate:'',dailyKills:0,dailyProgress:{kills:0,attacks:0,matches:0},dailyClaimed:{},achievementClaimed:{},heroProgress:{},heroUpgrades:{},tournamentPoints:0,tournamentWins:0,tournamentLosses:0,modeStats:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},modeWins:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},weeklyDate:'',weeklyProgress:{kills:0,attacks:0,matches:0,wins:0},weeklyClaimed:{},comboBest:0,playSeconds:0,musicVol:.6,sfxVol:.8,muted:false};
 let state=Object.assign({},DEF);
 try{const s=localStorage.getItem('igw4');if(s){state=Object.assign({},DEF,JSON.parse(s));}}catch(e){}
 if(state.camMode!=='third')state.camMode='tactical';
@@ -1001,7 +1011,7 @@ if(!Array.isArray(state.skinOwned))state.skinOwned=[];if(!state.skinEquipped||ty
 if(!state.dailyProgress||typeof state.dailyProgress!=='object')state.dailyProgress={kills:state.dailyKills||0,attacks:0,matches:0};
 if(!state.dailyClaimed||typeof state.dailyClaimed!=='object')state.dailyClaimed={};
 if(!state.achievementClaimed||typeof state.achievementClaimed!=='object')state.achievementClaimed={};
-if(!state.heroProgress||typeof state.heroProgress!=='object')state.heroProgress={};
+if(!state.heroProgress||typeof state.heroProgress!=='object')state.heroProgress={};if(!state.heroStats||typeof state.heroStats!=='object')state.heroStats={};if(!Array.isArray(state.unlockedTitles))state.unlockedTitles=[];
 if(!state.heroUpgrades||typeof state.heroUpgrades!=='object')state.heroUpgrades={};
 if(!Number.isFinite(state.tournamentPoints))state.tournamentPoints=0;
 if(!Number.isFinite(state.tournamentWins))state.tournamentWins=0;
@@ -1033,21 +1043,36 @@ const WEEKLY_TASKS=[
  {id:'weekly_wins',title:'Неделя чемпионов',desc:'Одержите 5 побед',type:'wins',goal:5,coins:800,crystals:75,scope:'weekly'}
 ];
 const ACHIEVEMENTS=[
- {id:'ak5',title:'Первое устранение',desc:'Победите 5 соперников',type:'kills',goal:5,coins:80,crystals:10},
- {id:'ak25',title:'Тактик',desc:'Победите 25 соперников',type:'kills',goal:25,coins:220,crystals:25},
- {id:'ak50',title:'Ветеран',desc:'Победите 50 соперников',type:'kills',goal:50,coins:350,crystals:40},
- {id:'ak100',title:'Сотня устранений',desc:'Победите 100 соперников',type:'kills',goal:100,coins:600,crystals:70},
- {id:'ak300',title:'Абсолютный чемпион',desc:'Победите 300 соперников',type:'kills',goal:300,coins:1500,crystals:180},
- {id:'aa50',title:'Поток атак',desc:'Нанесите 50 успешных базовых попаданий',type:'attacks',goal:50,coins:150,crystals:20},
- {id:'aa250',title:'Мастер комбо',desc:'Нанесите 250 успешных базовых попаданий',type:'attacks',goal:250,coins:450,crystals:55},
- {id:'aa1000',title:'Нескончаемый натиск',desc:'Нанесите 1000 успешных базовых попаданий',type:'attacks',goal:1000,coins:1200,crystals:140},
- {id:'am10',title:'Боец арены',desc:'Сыграйте 10 матчей',type:'matches',goal:10,coins:250,crystals:30},
- {id:'am50',title:'Закалённый воин',desc:'Сыграйте 50 матчей',type:'matches',goal:50,coins:700,crystals:80},
- {id:'aw1',title:'Первая победа',desc:'Выиграйте 1 бой',type:'wins',goal:1,coins:100,crystals:15},
- {id:'aw5',title:'Проверенный чемпион',desc:'Выиграйте 5 боёв',type:'wins',goal:5,coins:250,crystals:30},
- {id:'aw10',title:'Командир',desc:'Выиграйте 10 боёв',type:'wins',goal:10,coins:400,crystals:50},
- {id:'aw25',title:'Покоритель',desc:'Выиграйте 25 боёв',type:'wins',goal:25,coins:800,crystals:100},
- {id:'aw50',title:'Властелин войны',desc:'Выиграйте 50 боёв',type:'wins',goal:50,coins:1500,crystals:200}
+{id:'a01',title:'Несокрушимый',desc:'Выиграйте 100 рейтинговых матчей',type:'rankedWins',goal:100,coins:1200,crystals:120,icon:'🛡️'},
+{id:'a02',title:'Легенда арены',desc:'Достигните 250 побед в рейтинговом режиме',type:'rankedWins',goal:250,coins:1800,crystals:180,icon:'👑'},
+{id:'a03',title:'Без права на ошибку',desc:'Одержите 10 побед подряд',type:'streak',goal:10,coins:900,crystals:90,icon:'⚔️'},
+{id:'a04',title:'Последний выживший',desc:'Победите в 50 матчах королевской битвы',type:'royaleWins',goal:50,coins:900,crystals:90,icon:'🏹'},
+{id:'a05',title:'Командный дух',desc:'Выиграйте 100 командных матчей',type:'teamWins',goal:100,coins:850,crystals:85,icon:'🤝'},
+{id:'a06',title:'Покоритель рейдов',desc:'Завершите 50 рейдов победой',type:'raidWins',goal:50,coins:1000,crystals:110,icon:'🐉'},
+{id:'a07',title:'Охотник на боссов',desc:'Одержите 100 побед в рейдах',type:'raidWins',goal:100,coins:1300,crystals:130,icon:'☠️'},
+{id:'a08',title:'Универсальный боец',desc:'Выиграйте 50 матчей',type:'wins',goal:50,coins:800,crystals:80,icon:'✦'},
+{id:'a09',title:'Мастер одного',desc:'Сыграйте 200 матчей',type:'matches',goal:200,coins:800,crystals:80,icon:'🎯'},
+{id:'a10',title:'Коллекционер',desc:'Соберите 100 персонажей',type:'owned',goal:100,coins:1000,crystals:100,icon:'📚'},
+{id:'a11',title:'Истинный коллекционер',desc:'Соберите всех доступных персонажей',type:'owned',goal:CHARS.length,coins:2000,crystals:250,icon:'💎'},
+{id:'a12',title:'Идеальная коллекция',desc:'Получите 100 обликов',type:'skins',goal:100,coins:1100,crystals:120,icon:'🎭'},
+{id:'a13',title:'Безупречный',desc:'Одержите 25 побед',type:'wins',goal:25,coins:650,crystals:65,icon:'✨'},
+{id:'a14',title:'Против всех',desc:'Победите в 25 матчах королевской битвы',type:'royaleWins',goal:25,coins:700,crystals:70,icon:'🔥'},
+{id:'a15',title:'Несгибаемая воля',desc:'Выиграйте 100 матчей',type:'wins',goal:100,coins:1200,crystals:120,icon:'🧱'},
+{id:'a16',title:'Мастер комбинаций',desc:'Достигните лучшего комбо в 100 попаданий',type:'combo',goal:100,coins:900,crystals:90,icon:'⚡'},
+{id:'a17',title:'Гроза арены',desc:'Одержите 1000 побед',type:'wins',goal:1000,coins:3000,crystals:300,icon:'🌋'},
+{id:'a18',title:'Верный товарищ',desc:'Выиграйте 100 командных матчей',type:'teamWins',goal:100,coins:1000,crystals:100,icon:'🫱🏻‍🫲🏼'},
+{id:'a19',title:'Клановая гордость',desc:'Выиграйте 100 командных матчей',type:'teamWins',goal:100,coins:1000,crystals:100,icon:'🏰'},
+{id:'a20',title:'Основатель',desc:'Сыграйте первый онлайн-матч',type:'matches',goal:1,coins:150,crystals:15,icon:'🏗️'},
+{id:'a21',title:'Клановая легенда',desc:'Одержите 500 побед',type:'wins',goal:500,coins:2000,crystals:200,icon:'🏵️'},
+{id:'a22',title:'Турнирный боец',desc:'Выиграйте 20 турниров',type:'tournamentWins',goal:20,coins:1000,crystals:100,icon:'🏆'},
+{id:'a23',title:'Непобедимый дуэлянт',desc:'Выиграйте 50 рейтинговых матчей',type:'rankedWins',goal:50,coins:1000,crystals:100,icon:'⚔️'},
+{id:'a24',title:'Охотник за редкостями',desc:'Откройте 50 ящиков',type:'summons',goal:50,coins:800,crystals:80,icon:'🌠'},
+{id:'a25',title:'Мастер тактики',desc:'Выиграйте 50 онлайн-матчей',type:'wins',goal:50,coins:900,crystals:90,icon:'♟️'},
+{id:'a26',title:'Ветеран',desc:'Проведите 1000 матчей',type:'matches',goal:1000,coins:2500,crystals:250,icon:'🎖️'},
+{id:'a27',title:'Скорость и точность',desc:'Выиграйте 100 матчей',type:'wins',goal:100,coins:1200,crystals:120,icon:'💫'},
+{id:'a28',title:'Испытание пройдено',desc:'Сыграйте 500 матчей',type:'matches',goal:500,coins:1800,crystals:180,icon:'🧩'},
+{id:'a29',title:'За гранью возможного',desc:'Получите 20 других достижений',type:'allAchievements',goal:20,coins:1600,crystals:160,icon:'🌌'},
+{id:'a30',title:'Абсолютная легенда',desc:'Получите все 29 остальных достижений',type:'allAchievements',goal:29,coins:5000,crystals:500,icon:'💠'}
 ];
 function localDayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function localWeekKey(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+4-(d.getDay()||7));const y=d.getFullYear(),start=new Date(y,0,1);return y+'-W'+String(Math.ceil((((d-start)/86400000)+1)/7)).padStart(2,'0');}
@@ -1063,7 +1088,7 @@ function awardTaskRewards(task){
  claims[task.id]=1;state.coins+=task.coins;state.crystals+=task.crystals;
  say2('ЗАДАНИЕ ВЫПОЛНЕНО: '+task.title);SND.sfx('reward');
 }
-function taskValue(type){return type==='wins'?state.wins:(type==='kills'?state.kills:(type==='attacks'?state.attacks:(type==='matches'?state.matches:0)));}
+function taskValue(type){return ({wins:state.wins,kills:state.kills,attacks:state.attacks,matches:state.matches,rankedWins:state.modeWins.ranked||0,teamWins:state.modeWins.team||0,royaleWins:state.modeWins.royale||0,raidWins:state.modeWins.raid||0,tournamentWins:state.modeWins.tournament||0,owned:state.owned.length,summons:state.summons,streak:state.bestWinStreak,combo:state.comboBest,skins:state.skinOwned.length,allAchievements:Object.keys(state.achievementClaimed||{}).length})[type]||0;}
 function updateTaskProgress(kind){
  ensureDailyReset();ensureWeeklyReset();
  if(kind==='kill'){state.dailyProgress.kills=(state.dailyProgress.kills||0)+1;state.dailyKills=state.dailyProgress.kills;state.weeklyProgress.kills=(state.weeklyProgress.kills||0)+1;}
@@ -3172,22 +3197,35 @@ document.addEventListener('click',async e=>{
  }catch(error){say2(error.message||'ОШИБКА');b.disabled=false;}
 });
 /* ---------- menu ---------- */
+let taskTab='tasks';
+const TITLE_DEFS=[
+{id:'beta',name:'Бета-тестер',icon:'🧪',test:()=>{const d=Number(window.__igwAccount?.createdAt)||0;return d>0&&d<1795350000000;}},
+{id:'pioneer',name:'Первопроходец',icon:'🧭',test:()=>state.matches>=1},{id:'legend',name:'Легенда',icon:'👑',test:()=>state.rating>=2000},{id:'champion',name:'Чемпион',icon:'🏆',test:()=>state.wins>=100},{id:'conqueror',name:'Завоеватель',icon:'⚔️',test:()=>state.kills>=1000},{id:'arena',name:'Мастер арены',icon:'🔥',test:()=>state.matches>=500},{id:'boss',name:'Гроза боссов',icon:'🐉',test:()=>(state.modeWins.raid||0)+(state.modeWins.survival||0)>=100},{id:'veteran',name:'Ветеран',icon:'🛡️',test:()=>state.playSeconds>=36000},{id:'chosen',name:'Избранный',icon:'🌟',test:()=>state.owned.length>=CHARS.length},{id:'absolute',name:'Абсолют',icon:'💠',test:()=>ACHIEVEMENTS.every(a=>state.achievementClaimed[a.id])}];
+function refreshTitles(){if(!Array.isArray(state.unlockedTitles))state.unlockedTitles=[];TITLE_DEFS.forEach(t=>{if(t.test()&&!state.unlockedTitles.includes(t.id))state.unlockedTitles.push(t.id);});if(state.activeTitle&&!state.unlockedTitles.includes(state.activeTitle))state.activeTitle='';}
 function renderTasks(){
- ensureDailyReset();ensureWeeklyReset();
- const daily=DAILY_TASKS.map(t=>{
-  const value=state.dailyProgress[t.type]||0,done=value>=t.goal,claimed=!!state.dailyClaimed[t.id],pct=Math.min(100,value/t.goal*100);
-  return '<div class="taskCard"><h3>'+t.title+'</h3><div class="mut">'+t.desc+'</div><div class="taskBar"><i style="width:'+pct+'%"></i></div><div class="taskMeta"><span>'+Math.min(value,t.goal)+' / '+t.goal+'</span><span class="taskReward">+'+t.coins+' монет · +'+t.crystals+' кр.</span></div><div class="taskMeta">'+(claimed?'<span class="taskDone">НАГРАДА ПОЛУЧЕНА</span>':done?'<span class="taskDone">ВЫПОЛНЕНО</span>':'<span>Ежедневное задание</span>')+'</div></div>';
- }).join('');
- const weekly=WEEKLY_TASKS.map(t=>{
-  const value=state.weeklyProgress[t.type]||0,done=value>=t.goal,claimed=!!state.weeklyClaimed[t.id],pct=Math.min(100,value/t.goal*100);
-  return '<div class="taskCard"><h3>'+t.title+'</h3><div class="mut">'+t.desc+'</div><div class="taskBar"><i style="width:'+pct+'%"></i></div><div class="taskMeta"><span>'+Math.min(value,t.goal)+' / '+t.goal+'</span><span class="taskReward">+'+t.coins+' монет · +'+t.crystals+' кр.</span></div><div class="taskMeta">'+(claimed?'<span class="taskDone">НАГРАДА ПОЛУЧЕНА</span>':done?'<span class="taskDone">ВЫПОЛНЕНО</span>':'<span>Еженедельное задание</span>')+'</div></div>';
- }).join('');
- const achievements=ACHIEVEMENTS.map(a=>{
-  const value=taskValue(a.type),pct=Math.min(100,value/a.goal*100),claimed=!!state.achievementClaimed[a.id];
-  return '<div class="taskCard"><h3>'+a.title+'</h3><div class="mut">'+a.desc+'</div><div class="taskBar"><i style="width:'+pct+'%"></i></div><div class="taskMeta"><span>'+Math.min(value,a.goal)+' / '+a.goal+'</span><span class="taskReward">+'+a.coins+' монет · +'+a.crystals+' кр.</span></div><div class="taskMeta">'+(claimed?'<span class="taskDone">НАГРАДА ПОЛУЧЕНА</span>':'<span>За всё время</span>')+'</div></div>';
- }).join('');
- $('#scr-tasks').innerHTML='<div class="hRow"><div><h1>ЗАДА<em>НИЯ</em></h1><div class="sub">Убийства, базовые атаки, матчи и победы</div></div><span class="tag">3 ЕЖЕДНЕВНЫХ · 3 ЕЖЕНЕДЕЛЬНЫХ · 15 ДОСТИЖЕНИЙ</span></div><div class="taskSection">ЕЖЕДНЕВНЫЕ ЗАДАНИЯ</div><div class="taskGrid">'+daily+'</div><div class="taskSection">ЕЖЕНЕДЕЛЬНЫЕ СОБЫТИЯ</div><div class="taskGrid">'+weekly+'</div><div class="taskSection">ДОСТИЖЕНИЯ ЗА ВСЁ ВРЕМЯ</div><div class="taskGrid">'+achievements+'</div>';
+ ensureDailyReset();ensureWeeklyReset();refreshTitles();
+ const tabs=[['tasks','ЗАДАНИЯ'],['achievements','ДОСТИЖЕНИЯ'],['titles','ТИТУЛЫ'],['mastery','МАСТЕРСТВО']];
+ const nav='<div class="taskTabs">'+tabs.map(t=>'<button class="btn '+(taskTab===t[0]?'active':'')+'" data-task-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
+ let body='';
+ if(taskTab==='tasks'){
+  const card=t=>{const p=t.scope==='weekly'?state.weeklyProgress:state.dailyProgress,v=p[t.type]||0,done=v>=t.goal,claimed=!!(t.scope==='weekly'?state.weeklyClaimed[t.id]:state.dailyClaimed[t.id]);return '<div class="taskCard"><h3>'+t.title+'</h3><div class="mut">'+t.desc+'</div><div class="taskBar"><i style="width:'+Math.min(100,v/t.goal*100)+'%"></i></div><div class="taskMeta"><span>'+Math.min(v,t.goal)+' / '+t.goal+'</span><span class="taskReward">+'+t.coins+' монет · +'+t.crystals+' кр.</span></div><div class="taskMeta">'+(claimed?'<span class="taskDone">НАГРАДА ПОЛУЧЕНА</span>':done?'<span class="taskDone">ВЫПОЛНЕНО</span>':'<span>'+(t.scope==='weekly'?'Еженедельное задание':'Ежедневное задание')+'</span>')+'</div></div>';};
+  body='<div class="taskSection">ЕЖЕДНЕВНЫЕ · ОБНОВЛЕНИЕ КАЖДЫЕ 24 ЧАСА</div><div class="taskGrid">'+DAILY_TASKS.map(card).join('')+'</div><div class="taskSection">ЕЖЕНЕДЕЛЬНЫЕ · ОБНОВЛЕНИЕ РАЗ В НЕДЕЛЮ</div><div class="taskGrid">'+WEEKLY_TASKS.map(card).join('')+'</div>';
+ }else if(taskTab==='achievements'){
+  body='<div class="mut" style="margin-bottom:14px">30 испытаний. Нажми на эмблему, чтобы прочитать условие получения.</div><div class="achievementGrid">'+ACHIEVEMENTS.map(a=>{const done=taskValue(a.type)>=a.goal;return '<button class="achievementTile '+(done?'':'locked')+'" data-achievement="'+a.id+'"><span class="achIcon">'+a.icon+'</span><b>'+a.title+'</b><small>'+(done?'ПОЛУЧЕНО':'ЗАКРЫТО')+'</small></button>';}).join('')+'</div>';
+ }else if(taskTab==='titles'){
+  body='<div class="mut" style="margin-bottom:14px">Редкие звания. Условия открытия намеренно не раскрываются.</div><div class="titleList">'+TITLE_DEFS.map(t=>{const unlocked=state.unlockedTitles.includes(t.id),active=state.activeTitle===t.id;return '<div class="titleItem '+(unlocked?'':'locked')+'"><span style="font-size:25px">'+(unlocked?t.icon:'🔒')+'</span><div style="flex:1;min-width:0"><b>'+t.name+'</b><div class="mut">'+(active?'ЭКИПИРОВАН':unlocked?'ОТКРЫТ':'НЕ ОТКРЫТ')+'</div></div>'+(unlocked?'<button class="btn '+(active?'':'primary')+'" data-title-equip="'+t.id+'">'+(active?'ВЫБРАН':'ВЫБРАТЬ')+'</button>':'')+'</div>';}).join('')+'</div>';
+ }else{
+  const rows=CHARS.map(ch=>{const p=heroProgressData(ch.id),st=state.heroStats?.[ch.id]||{matches:0,wins:0};return {ch,p,st};}).filter(x=>x.st.matches||state.owned.includes(x.ch.id)).sort((a,b)=>b.p.level-a.p.level||b.st.matches-a.st.matches);
+  body='<div class="mut" style="margin-bottom:14px">Мастерство развивается отдельно для каждого бойца. Опыт начисляется за завершённые матчи.</div><div class="taskGrid">'+rows.map(x=>'<div class="taskCard" style="display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center"><img src="'+(PORTRAIT[x.ch.id]||BLANK)+'" style="width:58px;height:68px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.04)"><div><h3>'+x.ch.name+'</h3><div class="taskMeta"><span>МАСТЕРСТВО '+x.p.level+'/30</span><b>'+x.st.matches+' боёв</b></div><div class="taskBar"><i style="width:'+(x.p.max?100:x.p.xp/x.p.next*100)+'%"></i></div><div class="mut">'+x.st.wins+' побед · '+(x.st.matches?Math.round(x.st.wins/x.st.matches*100):0)+'% побед</div></div></div>').join('')+'</div>';
+ }
+ $('#scr-tasks').innerHTML='<div class="hRow"><div><h1>ПРОГ<em>РЕСС</em></h1><div class="sub">Задания, достижения, титулы и мастерство</div></div><span class="tag">30 ДОСТИЖЕНИЙ · 10 ТИТУЛОВ</span></div>'+nav+body;
 }
+document.addEventListener('click',e=>{
+ const tab=e.target.closest('[data-task-tab]');if(tab){taskTab=tab.dataset.taskTab;renderTasks();return;}
+ const ach=e.target.closest('[data-achievement]');if(ach){const a=ACHIEVEMENTS.find(x=>x.id===ach.dataset.achievement);if(a){openModal('<h2>'+a.icon+' '+socialEsc(a.title)+'</h2><p class="mut">'+socialEsc(a.desc)+'</p><div class="taskMeta"><span>Прогресс</span><b>'+Math.min(taskValue(a.type),a.goal)+' / '+a.goal+'</b></div><div class="taskBar"><i style="width:'+Math.min(100,taskValue(a.type)/a.goal*100)+'%"></i></div><button class="btn primary big" id="achClose">ЗАКРЫТЬ</button>');const b=document.getElementById('achClose');if(b)b.onclick=()=>$('#modal').classList.remove('on');}return;}
+ const title=e.target.closest('[data-title-equip]');if(title&&state.unlockedTitles?.includes(title.dataset.titleEquip)){state.activeTitle=title.dataset.titleEquip;save();renderTasks();say2('ТИТУЛ ЭКИПИРОВАН');}
+});
+
 function renderMenu(){
 const firstValidTeam=state.team.find(id=>byId(id));
 const firstValidOwned=state.owned.find(id=>byId(id));
@@ -4451,7 +4489,7 @@ if(type==='stage'){if(win&&!state.cleared[n])state.cleared[n]=1;if(win&&n===stat
 else{state.modeStats[type]=(state.modeStats[type]||0)+1;if(win)state.modeWins[type]=(state.modeWins[type]||0)+1;}
 if(type==='tournament'){if(win){state.tournamentPoints=Math.max(0,state.tournamentPoints+100);state.tournamentWins=(state.tournamentWins||0)+1;}else{state.tournamentPoints=Math.max(0,state.tournamentPoints-35);state.tournamentLosses=(state.tournamentLosses||0)+1;}}
 const xpBase={stage:90,team:100,survival:145,royale:120,raid:190,tournament:165,ranked:135}[type]||80,xpAward=win?xpBase:Math.round(xpBase*.35);
-const levels=[];units.filter(u=>u.team==='player'&&!u.netRemote).forEach(u=>{const gained=grantHeroXP(u.def.id,xpAward);if(gained)levels.push(u.def.name+' +'+gained+' ур.');});
+const levels=[];units.filter(u=>u.team==='player'&&!u.netRemote).forEach(u=>{const hs=state.heroStats[u.def.id]||(state.heroStats[u.def.id]={matches:0,wins:0});hs.matches=(hs.matches||0)+1;if(win)hs.wins=(hs.wins||0)+1;const gained=grantHeroXP(u.def.id,xpAward);if(gained)levels.push(u.def.name+' +'+gained+' ур.');});
 state.playSeconds=(state.playSeconds||0)+Math.max(0,QA.simT||0);
 const lines=win?('Монеты: +'+coins+'<br>Кристаллы: +'+cry+'<br>Опыт каждому бойцу: +'+xpAward+' XP'+(levels.length?'<br>Повышение уровня: '+levels.join(', '):'')):'Награды за победу не получены<br>Опыт каждому бойцу: +'+xpAward+' XP'+(levels.length?'<br>Повышение уровня: '+levels.join(', '):'');
 if(win){state.coins+=coins;state.crystals+=cry;}
