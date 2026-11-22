@@ -3197,6 +3197,7 @@ async function refreshFriendPresence(){
   if(fresh.length)say2('НОВОЕ ПРИГЛАШЕНИЕ В ЛОББИ');
   if(rooms.room?.status==='queueing')joinPartyQueue(rooms.room);
   // Rebuild the lobby only when room membership/state actually changes, never on every presence poll.
+  syncPartyQueueState(rooms.room);
   if(lobbyChanged&&curScreen==='menu'&&!$('#modal').classList.contains('on'))renderLobby();
  }catch(e){}
 }
@@ -3257,10 +3258,20 @@ async function openPlayerProfile(target){
   openModal('<div class="clanDetailModal playerProfileModal"><div class="playerProfileHead"><div class="socialAvatar">'+(d.player.photoUrl?'<img src="'+socialEsc(d.player.photoUrl)+'" alt="">':'✦')+'</div><div><h2>'+socialEsc(d.player.firstName||d.player.username||'Игрок')+'</h2><div class="mut">'+(d.player.username?'@'+socialEsc(d.player.username):'ИГРОК INTERGALACTIC WARS')+'</div><div class="mut">КЛАН: '+clan+'</div></div><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><div class="playerProfileBody"><div class="playerProfileRank">'+rankEmblem(r)+'<div><b style="color:'+r.color+';font:800 16px Unbounded">'+socialEsc(r.name)+'</b><div class="mut">'+Number(d.rating||0)+' MMR</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Победы</span><b>'+Number(d.wins||0)+'</b></div><div class="detailStat"><span class="mut">Поражения</span><b>'+Number(d.losses||0)+'</b></div><div class="detailStat"><span class="mut">Матчи</span><b>'+Number(d.battles||0)+'</b></div><div class="detailStat"><span class="mut">Победы</span><b>'+(d.battles?Math.round(d.wins/d.battles*100):0)+'%</b></div></div>'+(favDef?'<div class="favoriteHero card glass"><img src="'+socialEsc(PORTRAIT[favDef.id]||BLANK)+'" alt=""><div><div class="mut">ЛЮБИМЫЙ БОЕЦ</div><b>'+socialEsc(favDef.name)+'</b><div class="mut">'+Number(favStats.matches||0)+' матчей · '+(favStats.matches?Math.round(favStats.wins/favStats.matches*100):0)+'% побед</div></div></div>':'<div class="card glass mut">Любимый боец ещё не определён.</div>')+'<div class="card glass" style="margin-top:12px"><div class="taskSection" style="margin-top:0">СТАТИСТИКА ПО РЕЖИМАМ</div>'+rows+'</div><div class="card glass" style="margin-top:12px"><div class="taskSection" style="margin-top:0">ПРОГРЕСС</div><div class="kv"><span class="mut">Достижения</span><b>'+Object.keys(p.achievementClaimed||{}).filter(k=>/^a\d+$/.test(k)).length+'/30</b></div><div class="kv"><span class="mut">Титул</span><b>'+socialEsc(active?.name||'Не выбран')+'</b></div><div class="kv"><span class="mut">Время в игре</span><b>'+Math.floor((Number(p.playSeconds)||0)/3600)+' ч</b></div><div class="kv"><span class="mut">Лучшая серия</span><b>'+Number(p.bestWinStreak||0)+'</b></div></div>'+'<div class="card glass" style="margin-top:12px"><div class="taskSection" style="margin-top:0">ПОСЛЕДНИЕ МАТЧИ</div>'+((p.matchHistory||[]).slice(0,8).map(m=>'<div class="historyRow"><div><b>'+socialEsc(m.modeName||'Матч')+'</b><div class="mut">'+(m.ts?new Date(m.ts).toLocaleDateString('ru-RU'):'')+'</div></div><span class="'+(m.result==='win'?'historyWin':'historyLoss')+'">'+(m.result==='win'?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span><b class="historyRating">'+(m.ratingDelta>0?'+'+m.ratingDelta:m.ratingDelta<0?m.ratingDelta:'—')+'</b></div>').join('')||'<div class="mut">История матчей пока пуста.</div>')+'</div>'+'<div class="playerProfileActions">'+actions+'</div></div></div>');
  }catch(err){say2(err.message||'НЕ УДАЛОСЬ ОТКРЫТЬ ПРОФИЛЬ');}
 }
-const partyQueueConnecting=new Set();
+const partyQueueConnecting=new Set(),cancelledPartyQueues=new Set();
+function syncPartyQueueState(room){
+ if(!room||room.status==='queueing'||onlineSession.active)return;
+ const key=String(room.id||'');if(!key)return;
+ if(String(onlineSession.partyId||'')===key||partyQueueConnecting.has(key)){
+  cancelledPartyQueues.add(key);partyQueueConnecting.delete(key);
+  const ws=onlineSession.ws;
+  if(ws&&String(onlineSession.partyId||'')===key){onlineSession.ws=null;onlineSession.partyId=null;onlineSession.active=false;try{ws.close(4002,'Party matchmaking cancelled');}catch(e){}}
+ }
+}
 async function joinPartyQueue(room){
  if(!room||room.status!=='queueing'||onlineSession.active)return;
  const key=String(room.id);
+ if(cancelledPartyQueues.has(key))return;
  if(onlineSession.ws&&onlineSession.ws.readyState===WebSocket.OPEN){
   if(String(onlineSession.partyId||'')===key)return;
   // A stale socket from another queue must not block this room's ticket.
@@ -3271,12 +3282,13 @@ async function joinPartyQueue(room){
  partyQueueConnecting.add(key);
  try{
   const issued=await socialRequest('/rooms/ticket',{});
+  if(cancelledPartyQueues.has(key))return;
   if(!issued.ticket)throw new Error('Сервер не выдал билет для подбора');
-  say2('ПОДКЛЮЧАЕМ ОТРЯД К ПОДБОРУ…');
+  say2('ПОИСК…');
   connectRankedOnline({ticket:issued.ticket,party:true,partyId:key,arenaType:issued.arenaType||room.mode});
  }catch(error){
   partyQueueConnecting.delete(key);
-  say2(error.message||'НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ ОТРЯД');
+  if(!cancelledPartyQueues.has(key))say2(error.message||'НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ ОТРЯД');
  }
 }
 function lobbyMemberHtml(member,room){
@@ -3302,7 +3314,7 @@ async function renderLobby(){
   const leader=String(room.leaderId)===String(window.__igwAccount?.id||'');
   const modeNames={ranked:'Рейтинговый бой',team:'Командный бой',survival:'Выживание',royale:'Королевская битва',raid:'Рейд на босса',tournament:'Турнир'};
   const inviteRows=(friends.friends||[]).map(u=>'<div class="lobbyFriendRow"><div class="socialAvatar">'+(u.photoUrl?'<img src="'+socialEsc(u.photoUrl)+'" alt="">':'✦')+'</div><div><b>'+socialEsc(u.firstName||u.username||'Игрок')+'</b><small>'+(u.online?'В сети':'Не в сети')+'</small></div><button class="btn" data-social-action="room-invite" data-id="'+socialEsc(u.id)+'">+</button></div>').join('')||'<div class="socialEmpty">Сначала добавь друзей в разделе «Социум».</div>';
-  root.innerHTML='<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Отряд собран — выбери режим или пригласи друзей.</div></div><span class="tag ok">'+(leader?'ТЫ ЛИДЕР':'В ОТРЯДЕ')+'</span></div><div class="lobbyHero"><div class="lobbyTop"><div><h2>ОТРЯД '+String(room.id).slice(0,8).toUpperCase()+'</h2><div class="mut">'+({public:'ОТКРЫТОЕ ЛОББИ',friends:'ТОЛЬКО ДЛЯ ДРУЗЕЙ',private:'ПО ПРИГЛАШЕНИЮ'}[room.visibility]||'ЛОББИ')+' · '+(room.members||[]).length+'/'+roomCap+'</div></div><div class="lobbyMemberActions">'+(leader?'<button class="btn" data-lobby-visibility>ИЗМЕНИТЬ ДОСТУП</button>':'')+'<button class="btn" data-social-action="room-leave">ПОКИНУТЬ</button></div></div><div class="lobbyMembers">'+members+slots+'</div><div class="lobbyTop"><span class="tag">'+(room.mode?modeNames[room.mode]||room.mode:'РЕЖИМ НЕ ВЫБРАН')+'</span><span class="mut">'+(room.members||[]).filter(m=>m.ready).length+'/'+(room.members||[]).length+' ГОТОВЫ</span></div><div class="lobbyActions">'+(leader?'<button class="btn" data-lobby-invite-open>ПРИГЛАСИТЬ</button><button class="btn" data-lobby-mode-open>РЕЖИМ</button><button class="btn primary" data-lobby-play '+((room.members||[]).some(m=>!m.ready)?'disabled':'')+'>ИГРАТЬ</button>':'<button class="btn" disabled>ПРИГЛАШАЕТ ЛИДЕР</button><button class="btn primary" disabled>ОЖИДАЕМ ЛИДЕРА</button>')+'</div></div><div class="lobbyBelow"><section class="lobbyInfoCard"><h3>ПРИГЛАСИТЬ ДРУЗЕЙ</h3><div class="lobbyInviteList">'+inviteRows+'</div></section><section class="lobbyInfoCard"><h3>УПРАВЛЕНИЕ ОТРЯДОМ</h3><p class="mut">Лидер управляет доступом и запускает подбор. После выхода лидера управление автоматически передаётся следующему участнику.</p>'+(leader?'<button class="btn" style="margin-top:12px" data-lobby-visibility>'+ (room.visibility==='public'?'ЗАКРЫТЬ ЛОББИ':room.visibility==='friends'?'ОТКРЫТЬ ДЛЯ ВСЕХ':'ОТКРЫТЬ ЛОББИ')+'</button>':'')+'</section></div>';
+  root.innerHTML='<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Отряд собран — выбери режим или пригласи друзей.</div></div><span class="tag ok">'+(leader?'ТЫ ЛИДЕР':'В ОТРЯДЕ')+'</span></div><div class="lobbyHero"><div class="lobbyTop"><div><h2>ОТРЯД '+String(room.id).slice(0,8).toUpperCase()+'</h2><div class="mut">'+({public:'ОТКРЫТОЕ ЛОББИ',friends:'ТОЛЬКО ДЛЯ ДРУЗЕЙ',private:'ПО ПРИГЛАШЕНИЮ'}[room.visibility]||'ЛОББИ')+' · '+(room.members||[]).length+'/'+roomCap+'</div></div><div class="lobbyMemberActions">'+(leader?'<button class="btn" data-lobby-visibility>ИЗМЕНИТЬ ДОСТУП</button>':'')+'<button class="btn" data-social-action="room-leave">ПОКИНУТЬ</button></div></div><div class="lobbyMembers">'+members+slots+'</div><div class="lobbyTop"><span class="tag">'+(room.mode?modeNames[room.mode]||room.mode:'РЕЖИМ НЕ ВЫБРАН')+'</span><span class="mut">'+(room.members||[]).filter(m=>m.ready).length+'/'+(room.members||[]).length+' ГОТОВЫ</span></div><div class="lobbyActions">'+(leader?'<button class="btn" data-lobby-invite-open>ПРИГЛАСИТЬ</button><button class="btn" data-lobby-mode-open>РЕЖИМ</button><button class="btn primary" data-lobby-play '+(room.status!=='queueing'&&(room.members||[]).some(m=>!m.ready)?'disabled':'')+'>'+(room.status==='queueing'?'ПОИСК…':'ИГРАТЬ')+'</button>':'<button class="btn" disabled>ПРИГЛАШАЕТ ЛИДЕР</button><button class="btn primary" disabled>ОЖИДАЕМ ЛИДЕРА</button>')+'</div></div><div class="lobbyBelow"><section class="lobbyInfoCard"><h3>ПРИГЛАСИТЬ ДРУЗЕЙ</h3><div class="lobbyInviteList">'+inviteRows+'</div></section><section class="lobbyInfoCard"><h3>УПРАВЛЕНИЕ ОТРЯДОМ</h3><p class="mut">Лидер управляет доступом и запускает подбор. После выхода лидера управление автоматически передаётся следующему участнику.</p>'+(leader?'<button class="btn" style="margin-top:12px" data-lobby-visibility>'+ (room.visibility==='public'?'ЗАКРЫТЬ ЛОББИ':room.visibility==='friends'?'ОТКРЫТЬ ДЛЯ ВСЕХ':'ОТКРЫТЬ ЛОББИ')+'</button>':'')+'</section></div>';
  if(room.status==='queueing')joinPartyQueue(room);
   }catch(error){root.innerHTML='<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Ошибка загрузки комнаты</div></div></div><div class="card glass socialError">'+socialEsc(error.message)+'<button class="btn" data-social-action="lobby-refresh">ПОВТОРИТЬ</button></div>';}
 }
@@ -3335,11 +3347,21 @@ document.addEventListener('click',async e=>{
  const play=e.target.closest('[data-lobby-play]');if(play){
   if(!roomSnapshot?.room){say2('СОЗДАЙ ЛОББИ ИЛИ НАЧНИ ПОИСК ИЗ АРЕНЫ');return;}
   const room=roomSnapshot.room,members=room.members||[];
+  if(room.status==='queueing'){
+   play.disabled=true;const key=String(room.id);cancelledPartyQueues.add(key);partyQueueConnecting.delete(key);
+   try{
+    await socialRequest('/rooms/cancel',{});
+    const ws=onlineSession.ws;
+    if(ws&&String(onlineSession.partyId||'')===key){onlineSession.ws=null;onlineSession.partyId=null;onlineSession.active=false;try{ws.close(4002,'Party matchmaking cancelled');}catch(err){}}
+    say2('ПОИСК ОТМЕНЁН');await renderLobby();
+   }catch(err){cancelledPartyQueues.delete(key);say2(err.message||'НЕ УДАЛОСЬ ОТМЕНИТЬ ПОИСК');play.disabled=false;}
+   return;
+  }
   if(members.some(m=>!m.ready)){say2('СНАЧАЛА ВСЕ УЧАСТНИКИ ДОЛЖНЫ НАЖАТЬ «ГОТОВ»');return;}
   if(!room.mode){say2('ЛИДЕРУ НУЖНО ВЫБРАТЬ РЕЖИМ');return;}
   if(room.mode==='ranked'&&members.length>1){say2('РЕЙТИНГ ДОСТУПЕН ТОЛЬКО В ОДИНОЧКУ');return;}
-  play.disabled=true;
-  try{await socialRequest('/rooms/start',{mode:room.mode});say2('ПОДБОР ЗАПУЩЕН');await renderLobby();}
+  play.disabled=true;cancelledPartyQueues.delete(String(room.id));
+  try{await socialRequest('/rooms/start',{mode:room.mode});say2('ПОИСК…');await renderLobby();}
   catch(err){say2(err.message||'НЕ УДАЛОСЬ ЗАПУСТИТЬ ПОДБОР');play.disabled=false;}
   return;
  }
