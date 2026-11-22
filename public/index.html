@@ -1177,7 +1177,7 @@ function updateTaskProgress(kind){
  WEEKLY_TASKS.forEach(t=>{if((state.weeklyProgress[t.type]||0)>=t.goal)awardTaskRewards(t);});
  ACHIEVEMENTS.forEach(a=>{
   if(taskValue(a.type)>=a.goal&&!state.achievementClaimed[a.id]){
-   state.achievementClaimed[a.id]=1;state.coins+=a.coins;state.crystals+=a.crystals;
+   state.achievementClaimed[a.id]=1;state.coins+=a.coins;state.crystals+=a.crystals;grantAccountXP(50);
    say2('ДОСТИЖЕНИЕ: '+a.title);SND.sfx('reward');
   }
  });
@@ -3204,7 +3204,7 @@ async function renderTop(){
    }else{
     const sec=Math.max(0,Number(x.playSeconds)||0);detail='Общее время в мини-приложении';value=Math.floor(sec/3600)+' ч '+Math.floor(sec%3600/60)+' мин';
    }
-   const avatar=topBoard==='character'&&x.characterId&&byId(x.characterId)?'<div class="socialAvatar"><img src="'+socialEsc(PORTRAIT[x.characterId]||BLANK)+'" alt=""></div>':'<div class="socialAvatar">'+(p.photoUrl?'<img src="'+socialEsc(p.photoUrl)+'" alt="">':'✦')+'</div>';
+   const avatar=topBoard==='character'&&x.characterId&&byId(x.characterId)?'<div class="socialAvatar"><img src="'+socialEsc(PORTRAIT[x.characterId]||BLANK)+'" alt=""></div>':'<div class="socialAvatar '+profileFrameClass(p.frameId)+'">'+(p.photoUrl?'<img src="'+socialEsc(p.photoUrl)+'" alt="">':'✦')+'</div>';
    return '<'+tag+' class="topBoardPerson"'+click+' '+(self?'aria-label="Твой рейтинг"':'')+'><span class="socialCount">#'+x.place+'</span>'+avatar+'<span class="socialPersonInfo"><b>'+socialEsc(p.firstName||p.username||'Игрок')+(self?' · ВЫ':'')+'</b><small>'+detail+'</small></span><b class="topBoardValue">'+value+'</b></'+tag+'>';
   }).join('')||'<div class="socialEmpty">Пока нет игроков в этом рейтинге.</div>';
   const title=topBoard==='mmr'?'РЕЙТИНГ ПО ММР · СЕЗОН '+seasonNumber:topBoard==='character'?'ММР ОСНОВНЫХ ПЕРСОНАЖЕЙ':'ВРЕМЯ В ИГРЕ';
