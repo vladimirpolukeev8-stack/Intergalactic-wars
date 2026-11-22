@@ -3039,6 +3039,28 @@ $('#snav').innerHTML=NAV.map(x=>'<button data-go="'+x[0]+'">'+x[2]+'<span>'+x[1]
 $('#tabbar').innerHTML=NAV.filter(x=>x[0]!=='profile').map(x=>'<button data-go="'+x[0]+'">'+x[2]+'<span>'+x[1]+'</span></button>').join('');
 /* ---------- social hub ---------- */
 function socialEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function clanAvatarData(file){
+ return new Promise((resolve,reject)=>{
+  if(!file||file.size>8*1024*1024){reject(new Error('Изображение должно быть меньше 8 МБ'));return;}
+  const reader=new FileReader();
+  reader.onerror=()=>reject(new Error('Не удалось прочитать изображение'));
+  reader.onload=()=>{
+   const img=new Image();img.onerror=()=>reject(new Error('Неподдерживаемый файл изображения'));
+   img.onload=()=>{
+    const canvas=document.createElement('canvas'),size=256;canvas.width=size;canvas.height=size;
+    const scale=Math.max(size/img.width,size/img.height),w=img.width*scale,h=img.height*scale;
+    canvas.getContext('2d').drawImage(img,(size-w)/2,(size-h)/2,w,h);
+    resolve(canvas.toDataURL('image/jpeg',.78));
+   };img.src=String(reader.result||'');
+  };reader.readAsDataURL(file);
+ });
+}
+document.addEventListener('change',async e=>{
+ const input=e.target.closest('#clanAvatarFile,#clanEditAvatarFile');if(!input||!input.files?.[0])return;
+ const target=document.getElementById(input.id==='clanAvatarFile'?'clanAvatar':'clanEditAvatar');
+ try{target.value=await clanAvatarData(input.files[0]);say2('АВАТАР ПОДГОТОВЛЕН');}
+ catch(err){say2(err.message||'ОШИБКА АВАТАРА');input.value='';}
+});
 async function socialRequest(path,body){
  if(!cloudToken)throw new Error(window.__igwAuthError||'Аккаунт Telegram не подключён. Перезапусти мини-приложение из бота.');
  const response=await fetch(CLOUD_API+'/api/social'+path,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json','authorization':'Bearer '+cloudToken},body:body===undefined?undefined:JSON.stringify(body)});
@@ -3112,13 +3134,13 @@ async function renderSocial(){
     const rows=(clans.clans||[]).map((x,i)=>'<div class="clanListRow"><div class="clanCrest">'+(x.avatarUrl?'<img src="'+socialEsc(x.avatarUrl)+'" alt="">':'['+socialEsc(x.tag)+']')+'</div><div><b>#'+(i+1)+' · '+socialEsc(x.name)+' ['+socialEsc(x.tag)+']</b><small>'+socialEsc(x.description||'Без описания')+' · '+x.members+'/50 · рейтинг '+(x.rating||0)+' · '+(x.visibility==='closed'?'ПО ЗАЯВКАМ':'ОТКРЫТЫЙ')+'</small></div>'+(data.clan?'':'<button class="btn '+(x.visibility==='open'?'primary':'')+'" data-social-action="clan-join" data-id="'+socialEsc(x.id)+'">'+(x.visibility==='closed'?'ПОДАТЬ ЗАЯВКУ':'ВСТУПИТЬ')+'</button>')+'</div>').join('')||'<div class="socialEmpty">Кланов пока нет.</div>';
     body=subTabs+'<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><h2>РЕЙТИНГ КЛАНОВ</h2><span class="socialCount">'+(clans.clans||[]).length+'</span></div><div class="socialList">'+rows+'</div></section>';
    }else if(!data.clan){
-    body=subTabs+'<section class="card glass socialPanelCosmic"><h2>СОЗДАТЬ КЛАН</h2><p class="mut">Создай собственное сообщество. Открытый клан принимает игроков сразу, закрытый — по заявкам.</p><div class="clanSettingsGrid"><input id="clanName" maxlength="24" placeholder="Название (3–24)"><input id="clanTag" maxlength="5" placeholder="ТЕГ"><input id="clanAvatar" placeholder="HTTPS-ссылка на аватар"><select id="clanVisibility"><option value="open">Открытый</option><option value="closed">Закрытый · по заявкам</option></select><textarea id="clanDescription" maxlength="240" placeholder="Описание клана"></textarea></div><button class="btn primary big" data-social-action="clan-create">СОЗДАТЬ КЛАН</button></section>';
+    body=subTabs+'<section class="card glass socialPanelCosmic"><h2>СОЗДАТЬ КЛАН</h2><p class="mut">Создай собственное сообщество. Открытый клан принимает игроков сразу, закрытый — по заявкам.</p><div class="clanSettingsGrid"><input id="clanName" maxlength="24" placeholder="Название (3–24)"><input id="clanTag" maxlength="5" placeholder="ТЕГ"><label class="mut">Аватар клана<input id="clanAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="clanAvatar" type="hidden"></label><select id="clanVisibility"><option value="open">Открытый</option><option value="closed">Закрытый · по заявкам</option></select><textarea id="clanDescription" maxlength="240" placeholder="Описание клана"></textarea></div><button class="btn primary big" data-social-action="clan-create">СОЗДАТЬ КЛАН</button></section>';
    }else{
     const cl=data.clan;
     const memberRows=(clanMembers.members||[]).map(m=>{const roleName=m.role==='leader'?'ЛИДЕР':m.role==='coleader'?'СО-ЛИДЕР':'УЧАСТНИК';const controls=cl.role==='leader'&&m.role!=='leader'?'<button class="btn" data-social-action="clan-role" data-id="'+socialEsc(m.id)+'" data-role="'+(m.role==='coleader'?'member':'coleader')+'">'+(m.role==='coleader'?'СНЯТЬ СО-ЛИДЕРА':'СДЕЛАТЬ СО-ЛИДЕРОМ')+'</button>':'';const kick=canManage&&m.role!=='leader'&&(cl.role==='leader'||m.role!=='coleader')?'<button class="btn" data-social-action="clan-kick" data-id="'+socialEsc(m.id)+'">ИСКЛЮЧИТЬ</button>':'';return '<div class="socialPerson"><div class="socialAvatar">'+(m.photoUrl?'<img src="'+socialEsc(m.photoUrl)+'" alt="">':'✦')+'</div><div class="socialPersonInfo"><b>'+socialEsc(m.firstName||m.username||'Игрок')+'</b><small>'+roleName+'</small></div><div class="socialActions">'+controls+kick+'</div></div>';}).join('');
     const reqRows=(requests.requests||[]).map(r=>'<div class="socialPerson"><b>'+socialEsc(r.user.firstName||r.user.username||'Игрок')+'</b><button class="btn primary" data-social-action="clan-request-accept" data-id="'+socialEsc(r.id)+'">ПРИНЯТЬ</button><button class="btn" data-social-action="clan-request-decline" data-id="'+socialEsc(r.id)+'">ОТКЛОНИТЬ</button></div>').join('')||'<div class="socialEmpty">Новых заявок нет.</div>';
     body=subTabs+'<section class="card glass socialPanelCosmic"><div class="clanIdentity"><div class="clanCrest">'+(cl.avatarUrl?'<img src="'+socialEsc(cl.avatarUrl)+'" alt="">':'['+socialEsc(cl.tag)+']')+'</div><div style="flex:1;min-width:0"><h2>'+socialEsc(cl.name)+'</h2><div class="mut">['+socialEsc(cl.tag)+'] · '+cl.members+'/50 · '+(cl.visibility==='closed'?'ЗАКРЫТЫЙ':'ОТКРЫТЫЙ')+'</div><div class="mut">'+socialEsc(cl.description||'Описание не добавлено')+'</div></div></div>'+
-    (canManage?'<div class="clanSettingsGrid"><input id="clanEditName" maxlength="24" value="'+socialEsc(cl.name)+'" placeholder="Название"><input id="clanEditTag" maxlength="5" value="'+socialEsc(cl.tag)+'" placeholder="Тег"><input id="clanEditAvatar" value="'+socialEsc(cl.avatarUrl||'')+'" placeholder="HTTPS-ссылка на аватар"><select id="clanEditVisibility"><option value="open" '+(cl.visibility==='open'?'selected':'')+'>Открытый</option><option value="closed" '+(cl.visibility==='closed'?'selected':'')+'>Закрытый · по заявкам</option></select><textarea id="clanEditDescription" maxlength="240" placeholder="Описание">'+socialEsc(cl.description||'')+'</textarea></div><button class="btn primary" data-social-action="clan-settings">СОХРАНИТЬ НАСТРОЙКИ</button><div class="socialForm" style="margin-top:12px"><input id="clanInviteTarget" placeholder="@username или Telegram ID"><button class="btn" data-social-action="clan-invite">ПРИГЛАСИТЬ</button></div>':'')+
+    (canManage?'<div class="clanSettingsGrid"><input id="clanEditName" maxlength="24" value="'+socialEsc(cl.name)+'" placeholder="Название"><input id="clanEditTag" maxlength="5" value="'+socialEsc(cl.tag)+'" placeholder="Тег"><label class="mut">Изменить аватар<input id="clanEditAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="clanEditAvatar" type="hidden" value="'+socialEsc(cl.avatarUrl||'')+'"></label><select id="clanEditVisibility"><option value="open" '+(cl.visibility==='open'?'selected':'')+'>Открытый</option><option value="closed" '+(cl.visibility==='closed'?'selected':'')+'>Закрытый · по заявкам</option></select><textarea id="clanEditDescription" maxlength="240" placeholder="Описание">'+socialEsc(cl.description||'')+'</textarea></div><button class="btn primary" data-social-action="clan-settings">СОХРАНИТЬ НАСТРОЙКИ</button><div class="socialForm" style="margin-top:12px"><input id="clanInviteTarget" placeholder="@username или Telegram ID"><button class="btn" data-social-action="clan-invite">ПРИГЛАСИТЬ</button></div>':'')+
     '<div class="socialSubhead">УЧАСТНИКИ · '+cl.members+'</div><div class="socialList">'+memberRows+'</div>'+
     (canManage?'<div class="socialSubhead">ЗАЯВКИ НА ВСТУПЛЕНИЕ</div><div class="socialList">'+reqRows+'</div>':'')+
     '<div style="margin-top:14px"><button class="btn" data-social-action="clan-leave">ПОКИНУТЬ КЛАН</button></div></section>';
