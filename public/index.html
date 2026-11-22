@@ -1289,6 +1289,7 @@ function initFileMusic(){
 }
 function fadeFileMusic(seconds){
  if(!ctx||!fileTracks)return;
+ fileRequest++;
  const now=ctx.currentTime,duration=Math.max(.08,seconds||.25);
  Object.values(fileTracks).forEach(item=>{
   item.gain.gain.cancelScheduledValues(now);item.gain.gain.setTargetAtTime(0,now,duration/3);
@@ -1307,7 +1308,7 @@ function playFileMusic(kind,fallback){
  const begin=()=>{
   if(request!==fileRequest)return;
   const now=ctx.currentTime;
-  if(previous&&previous!==item){previous.gain.gain.cancelScheduledValues(now);previous.gain.gain.setTargetAtTime(0,now,.12);setTimeout(()=>previous.audio.pause(),650);}
+  if(previous&&previous!==item){previous.gain.gain.cancelScheduledValues(now);previous.gain.gain.setTargetAtTime(0,now,.12);setTimeout(()=>{if(fileActive!==previous)previous.audio.pause();},650);}
   item.gain.gain.cancelScheduledValues(now);item.gain.gain.setValueAtTime(0,now);item.gain.gain.setTargetAtTime(state.muted?0:state.musicVol*.5,now,.16);
   fileActive=item;filePending=null;want=null;track=null;
  };
