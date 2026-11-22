@@ -374,7 +374,7 @@ export class Matchmaker {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  webSocketMessage(socket, message) {
+  async webSocketMessage(socket, message) {
     const data = socket.deserializeAttachment() || {};
     if (data.status !== "matched" || !data.roomId) return;
 
