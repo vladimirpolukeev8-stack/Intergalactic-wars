@@ -3204,7 +3204,7 @@ async function renderTop(){
    }else{
     const sec=Math.max(0,Number(x.playSeconds)||0);detail='Общее время в мини-приложении';value=Math.floor(sec/3600)+' ч '+Math.floor(sec%3600/60)+' мин';
    }
-   detail='УР. '+(Number(p.level)||1)+' · '+detail;const avatar=topBoard==='character'&&x.characterId&&byId(x.characterId)?'<div class="socialAvatar"><img data-pid="'+socialEsc(x.characterId)+'" src="'+socialEsc(PORTRAIT[x.characterId]||BLANK)+'" alt=""></div>':'<div class="socialAvatar '+profileFrameClass(p.frameId)+'">'+(p.photoUrl?'<img src="'+socialEsc(p.photoUrl)+'" alt="">':'✦')+'</div>';
+   detail='УР. '+(Number(p.level)||1)+' · '+detail;const avatar=topBoard==='character'&&x.characterId&&byId(x.characterId)?'<div class="socialAvatar '+profileFrameClass(p.frameId)+'"><img data-pid="'+socialEsc(x.characterId)+'" src="'+socialEsc(PORTRAIT[x.characterId]||BLANK)+'" alt=""></div>':'<div class="socialAvatar '+profileFrameClass(p.frameId)+'">'+(p.photoUrl?'<img src="'+socialEsc(p.photoUrl)+'" alt="">':'✦')+'</div>';
    return '<'+tag+' class="topBoardPerson"'+click+' '+(self?'aria-label="Твой рейтинг"':'')+'><span class="socialCount">#'+x.place+'</span>'+avatar+'<span class="socialPersonInfo"><b>'+socialEsc(p.firstName||p.username||'Игрок')+(self?' · ВЫ':'')+'</b><small>'+detail+'</small></span><b class="topBoardValue">'+value+'</b></'+tag+'>';
   }).join('')||'<div class="socialEmpty">Пока нет игроков в этом рейтинге.</div>';
   const title=topBoard==='mmr'?'РЕЙТИНГ ПО ММР · СЕЗОН '+seasonNumber:topBoard==='character'?'ММР ОСНОВНЫХ ПЕРСОНАЖЕЙ':'ВРЕМЯ В ИГРЕ';
@@ -3389,7 +3389,7 @@ async function joinPartyQueue(room){
 function lobbyMemberHtml(member,room){
  const leader=String(member.id)===String(room.leaderId),self=String(member.id)===String(window.__igwAccount?.id||'');
  const roster=(member.roster||[]).slice(0,3).map(id=>{const def=byId(id);return def?'<span title="'+socialEsc(def.name)+'"><img src="'+socialEsc(PORTRAIT[id]||BLANK)+'" alt=""></span>':'';}).join('');
- return '<div class="lobbyMember"><div class="socialAvatar">'+(member.photoUrl?'<img src="'+socialEsc(member.photoUrl)+'" alt="">':'✦')+'</div><b>'+socialEsc(member.firstName||member.username||'Игрок')+'</b><small>'+(leader?'ЛИДЕР':member.ready?'ГОТОВ':'ОЖИДАЕТ')+'</small><div class="lobbySquadMini">'+(roster||'<small>ОТРЯД НЕ СОБРАН</small>')+'</div>'+(self?'<button class="btn lobbyReadyBtn '+(member.ready?'ready':'')+'" data-social-action="room-ready" data-value="'+(member.ready?'0':'1')+'">'+(member.ready?'СНЯТЬ ГОТОВНОСТЬ':'ГОТОВ')+'</button>':'')+'</div>';
+ return '<div class="lobbyMember"><div class="socialAvatar '+profileFrameClass(member.frameId)+'">'+(member.photoUrl?'<img src="'+socialEsc(member.photoUrl)+'" alt="">':'✦')+'</div><b>'+socialEsc(member.firstName||member.username||'Игрок')+'</b><small>'+(leader?'ЛИДЕР':member.ready?'ГОТОВ':'ОЖИДАЕТ')+'</small><div class="lobbySquadMini">'+(roster||'<small>ОТРЯД НЕ СОБРАН</small>')+'</div>'+(self?'<button class="btn lobbyReadyBtn '+(member.ready?'ready':'')+'" data-social-action="room-ready" data-value="'+(member.ready?'0':'1')+'">'+(member.ready?'СНЯТЬ ГОТОВНОСТЬ':'ГОТОВ')+'</button>':'')+'</div>';
 }
 async function renderLobby(){
  const root=$('#scr-menu');if(!root)return;
