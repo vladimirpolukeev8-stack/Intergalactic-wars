@@ -3688,18 +3688,22 @@ function summon(n){
   });
   $('#gDone').onclick=()=>{gClose();buildFeatured();renderTeam();};
  };
- box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2 id="gTitle">ДВЕ ПЛАНЕТЫ СБЛИЖАЮТСЯ…</h2>'+gStageHtml(col)+'<div class="sumRes" id="gRes"></div><div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button></div></div>';
+ const rareDrop=res.some(r=>r.def.rar>=4);
+ const revealVideo=rareDrop
+  ?'/cryptidclips7_2026-11-23-00-37-21_1795376241801.mp4'
+  :'/wanderingpixels_2026-11-23-00-36-31_1795376191162.mp4';
+ box.innerHTML='<div id="gRoot" class="gRoot gFullscreen" style="background:#05050b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box"><div class="gStars"></div><h2 id="gTitle" style="margin:0;text-align:center">ПРИЗЫВ ПЕРСОНАЖА…</h2><div style="width:min(88vw,520px);height:min(66vh,720px);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:16px;background:#090912"><video id="gRevealVideo" playsinline autoplay preload="auto" style="width:100%;height:100%;object-fit:contain;background:#05050b"></video></div><div class="mut" style="text-align:center">Анимация выпадения награды</div><div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button></div></div>';
  $('#modal').classList.add('on');
- $('#gSkip').onclick=showAll;
- if(gReduced()){showAll();return;}
- SND.sfx('gBuild');
- const t0=2200,span=10500,step=n>1?span/(n-1):0;
- gT(()=>gOpen(sess),1100,sess);
- res.forEach((r,i)=>gT(()=>{const w=document.createElement('div');w.innerHTML=gCardHtml(r,i,true);
-  const el=w.firstChild,host=$('#gRes');if(host)host.appendChild(el);SND.sfx('gCard',r.def.rar);
-  if(el.scrollIntoView)el.scrollIntoView({block:'nearest',behavior:'smooth'});
- },t0+i*step,sess));
- gT(showAll,15000,sess);
+ const revealEl=$('#gRevealVideo');
+ const finishReveal=()=>{if(!$('#gRoot'))return;const skip=$('#gSkip');if(skip)skip.remove();showAll();};
+ $('#gSkip').onclick=finishReveal;
+ if(gReduced()){finishReveal();return;}
+ revealEl.src=revealVideo;
+ revealEl.onended=finishReveal;
+ revealEl.onerror=finishReveal;
+ const playAttempt=revealEl.play();
+ if(playAttempt&&playAttempt.catch)playAttempt.catch(()=>{revealEl.muted=true;const retry=revealEl.play();if(retry&&retry.catch)retry.catch(finishReveal);});
+ SND.stopBuild();
 }
 /* ---------- team ---------- */
 let teamFilter=0,teamRole='',teamQ='';
