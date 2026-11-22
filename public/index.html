@@ -292,6 +292,19 @@ body.pc #hints{display:block}
 #scr-battle .edge{position:fixed;width:0;height:0;border:9px solid transparent;border-bottom:18px solid #ff4a3a;border-top:0;margin:-9px 0 0 -9px;filter:drop-shadow(0 0 4px rgba(255,60,40,.9));pointer-events:none;z-index:50;display:none}
 #fxFlash{position:fixed;inset:0;z-index:55;pointer-events:none;opacity:0;transition:opacity .18s ease-out}
 @keyframes rise{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-64px)}}
+/* ---------- полноэкранный призыв персонажа ---------- */
+#modal.gachaVideoModal{z-index:99999;padding:0;background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
+#modal.gachaVideoModal .box.gachaVideoBox{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;max-width:none;overflow:visible;padding:0;margin:0;border:0;border-radius:0;background:#000;box-shadow:none}
+.gRoot.gVideoScreen{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;padding:0;margin:0;border:0;border-radius:0;background:#000;z-index:100000;overflow:hidden}
+.gVideoScreen #gRevealVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.gVideoSkip{position:absolute;z-index:3;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);min-width:150px;background:rgba(8,8,12,.78);border-color:rgba(255,255,255,.35);backdrop-filter:blur(12px)}
+.gRoot.gRewardScreen{gap:14px;padding:clamp(16px,4vh,34px)}
+.gRewardScreen .crateSingleCard{width:min(82vw,340px);max-height:62vh;display:flex;justify-content:center;align-items:center}
+.gRewardScreen .crateSingleCard .scard{width:100%;max-height:62vh}
+.gRewardScreen .crateSingleCard .face{height:min(42vh,390px)}
+.gRewardScreen .crateRewardActions{display:flex;gap:12px;width:min(92vw,420px);justify-content:center}
+.gRewardScreen .crateRewardActions .btn{flex:1;min-height:50px}
+@media(max-width:520px){.gRewardScreen .crateSingleCard{width:min(86vw,320px)}.gRewardScreen .crateRewardActions{width:min(92vw,360px)}}
 /* ---------- модалка / тост ---------- */
 #modal{position:fixed;inset:0;z-index:60;background:rgba(4,4,6,.7);display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #modal.on{display:flex}
@@ -3606,7 +3619,7 @@ function renderSummon(){
 let gTimers=[],gSess=0;
 function gClear(){gTimers.forEach(clearTimeout);gTimers=[];}
 function gT(fn,ms,sess){gTimers.push(setTimeout(()=>{if(sess===gSess&&document.getElementById('gRoot'))fn();},ms));}
-function gClose(){SND.stopBuild();gClear();gSess++;$('#modal').classList.remove('on');}
+function gClose(){SND.stopBuild();gClear();gSess++;$('#modal').classList.remove('on','gachaVideoModal');$('#modalBox').classList.remove('gachaVideoBox');}
 function gReduced(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
 function gStageHtml(col){
  let b='';for(let k=0;k<8;k++)b+='<i style="--r:'+k*45+'deg"></i>';
@@ -3668,34 +3681,35 @@ function summon(n){
  }
  save();renderSummon();renderCur();
  const box=$('#modalBox'),col=RC[Math.max.apply(null,res.map(r=>r.def.rar))],sess=++gSess;gClear();
- const showAll=()=>{
-  gClear();SND.stopBuild();SND.sfx('gCard',Math.max.apply(null,res.map(r=>r.def.rar)));
-  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>ЯЩИК ОТКРЫТ</h2><div class="mut">Получено бойцов: '+n+'</div><div class="sumRes">'+res.map((r,i)=>'<div class="crateReward" data-reward="'+i+'" style="display:flex;flex-direction:column;gap:7px;align-items:stretch">'+gCardHtml(r,i,false)+'<div class="gBtns"><button class="btn" data-crate-claim="'+i+'">ЗАБРАТЬ</button><button class="btn primary" data-crate-team="'+i+'">В ОТРЯД</button></div></div>').join('')+'</div><button class="btn primary big" id="gDone">ГОТОВО</button></div>';
-  document.querySelectorAll('[data-crate-claim]').forEach(btn=>btn.onclick=()=>{
-   const row=btn.closest('.crateReward');if(!row||row.dataset.done==='1')return;
-   row.dataset.done='1';btn.disabled=true;btn.textContent='ЗАБРАНО';
-   const teamBtn=row.querySelector('[data-crate-team]');if(teamBtn){teamBtn.disabled=true;teamBtn.textContent='ЗАБРАНО';}
-  });
-  document.querySelectorAll('[data-crate-team]').forEach(btn=>btn.onclick=()=>{
-   const row=btn.closest('.crateReward');if(!row||row.dataset.done==='1')return;
-   const r=res[Number(btn.dataset.crateTeam)];if(!r)return;
+ let rewardIndex=0;
+ const finishSummon=()=>{
+  gClose();buildFeatured();renderTeam();renderCur();
+ };
+ const showReward=(index)=>{
+  if(!$('#gRoot'))return;
+  rewardIndex=index;gClear();SND.stopBuild();SND.sfx('gCard',res[index].def.rar);
+  const r=res[index];
+  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gRewardScreen"><div class="gStars"></div><h2>ПЕРСОНАЖ ПОЛУЧЕН</h2><div class="crateSingleCard">'+gCardHtml(r,index,false)+'</div><div class="crateRewardActions"><button class="btn" id="crateClaim">ЗАБРАТЬ</button><button class="btn primary" id="crateTeam">В ОТРЯД</button></div></div>';
+  const advance=()=>{if(index+1<res.length)showReward(index+1);else finishSummon();};
+  $('#crateClaim').onclick=advance;
+  $('#crateTeam').onclick=()=>{
    const id=r.def.id;
    if(!state.team.includes(id))state.team[2]=id;
    save();buildFeatured();renderTeam();
-   row.dataset.done='1';btn.disabled=true;btn.textContent='В ОТРЯДЕ';
-   const claimBtn=row.querySelector('[data-crate-claim]');if(claimBtn){claimBtn.disabled=true;claimBtn.textContent='В ОТРЯДЕ';}
-   say2('ПЕРСОНАЖ ДОБАВЛЕН В ОТРЯД ВМЕСТО ТРЕТЬЕГО БОЙЦА');
-  });
-  $('#gDone').onclick=()=>{gClose();buildFeatured();renderTeam();};
+   say2('ПЕРСОНАЖ ДОБАВЛЕН В ОТРЯД');
+   advance();
+  };
  };
  const rareDrop=res.some(r=>r.def.rar>=4);
+ // Белый ангел — обычный дроп (1–3★), тёмный персонаж — редкий (4–5★).
  const revealVideo=rareDrop
-  ?'/cryptidclips7_2026-11-23-00-37-21_1795376241801.mp4'
-  :'/wanderingpixels_2026-11-23-00-36-31_1795376191162.mp4';
- box.innerHTML='<div id="gRoot" class="gRoot gFullscreen" style="background:#05050b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box"><div class="gStars"></div><h2 id="gTitle" style="margin:0;text-align:center">ПРИЗЫВ ПЕРСОНАЖА…</h2><div style="width:min(88vw,520px);height:min(66vh,720px);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:16px;background:#090912"><video id="gRevealVideo" playsinline autoplay preload="auto" style="width:100%;height:100%;object-fit:contain;background:#05050b"></video></div><div class="mut" style="text-align:center">Анимация выпадения награды</div><div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button></div></div>';
- $('#modal').classList.add('on');
+  ?'/wanderingpixels_2026-11-23-00-36-31_1795376191162.mp4'
+  :'/cryptidclips7_2026-11-23-00-37-21_1795376241801.mp4';
+ box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
+ $('#modal').classList.add('on','gachaVideoModal');
+ $('#modalBox').classList.add('gachaVideoBox');
  const revealEl=$('#gRevealVideo');
- const finishReveal=()=>{if(!$('#gRoot'))return;const skip=$('#gSkip');if(skip)skip.remove();showAll();};
+ const finishReveal=()=>{if(!$('#gRoot'))return;showReward(0);};
  $('#gSkip').onclick=finishReveal;
  if(gReduced()){finishReveal();return;}
  revealEl.src=revealVideo;
