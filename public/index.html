@@ -3940,6 +3940,9 @@ let battleId=0;
 const bt=(fn,ms)=>{const b=battleId;return setTimeout(()=>{if(b===battleId)fn();},ms);};
 let mode='menu',units=[],projectiles=[],effects=[],summons=[],activeIdx=0,battleCfg=null,battleOver=false,shake=0;
 let onlineSession={active:false,ws:null,playerId:null,roomId:null,remoteUnits:[],lastSend:0,peerId:null};
+let pendingRankedResult=null;
+function rankedResultMarkup(d){const rating=Math.max(0,Number(d.rating)||0),rank=rankForRating(rating),ri=RANK_LADDER.indexOf(rank),next=RANK_LADDER[Math.min(ri+1,RANK_LADDER.length-1)],span=Math.max(1,(rank.max===Infinity?rank.min+100:rank.max+1)-rank.min),pct=Math.max(0,Math.min(100,(rating-rank.min)/span*100)),op=d.opponent||{},name=op.username?'@'+op.username:(op.firstName||op.first_name||op.name||'Соперник');return '<div style="text-align:center;margin:8px 0 14px"><div class="mut">РЕЙТИНГОВЫЙ МАТЧ · '+socialEsc(name)+' · '+socialEsc(rankForRating(Number(op.rating)||0).name)+'</div><h2 style="color:'+(d.result==='win'?'#78e0a2':'#ff8585')+'">'+(d.result==='win'?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</h2></div><div class="card glass" style="padding:14px"><div style="display:flex;justify-content:space-between;gap:8px;text-align:center"><div style="flex:1"><div class="mut">ТЕКУЩИЙ РАНГ</div><b style="color:'+rank.color+'">'+socialEsc(rank.name)+'</b></div><div>➜</div><div style="flex:1"><div class="mut">СЛЕДУЮЩИЙ РАНГ</div><b style="color:'+next.color+'">'+(ri===RANK_LADDER.length-1?'МАКСИМУМ':socialEsc(next.name))+'</b></div></div><div style="height:12px;background:rgba(130,150,180,.2);border-radius:20px;overflow:hidden;margin:16px 0 8px"><div id="rankedProgressFill" style="height:100%;width:0;background:linear-gradient(90deg,#4ca7ff,#8de0ff);transition:width 1.1s"></div></div><div style="text-align:center;font-size:18px;font-weight:800">'+rating+' / '+(rank.max===Infinity?'MAX':rank.max+1)+' MMR</div><div style="text-align:center;color:'+(d.delta>=0?'#78e0a2':'#ff8585')+';font-weight:800">'+(d.delta>0?'+':'')+d.delta+' MMR</div></div><div class="card glass" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:10px;padding:12px"><div><b>'+d.wins+'</b><div class="mut">ПОБЕДЫ</div></div><div><b>'+d.losses+'</b><div class="mut">ПОРАЖЕНИЯ</div></div><div><b>'+d.kills+'</b><div class="mut">УБИЙСТВА</div></div></div><div class="card glass" style="margin-top:10px;padding:12px;line-height:1.8">'+(d.result==='win'?'Монеты: +'+d.coins+'<br>Кристаллы: +'+d.crystals:'Награды за победу не получены')+'<br>Опыт бойцам: +'+d.xp+' XP</div>';}
+function updateRankedResultView(){const box=$('#rankedResultContent');if(!box||!pendingRankedResult)return;box.innerHTML=rankedResultMarkup(pendingRankedResult);const fill=$('#rankedProgressFill');if(fill)requestAnimationFrame(()=>{const r=rankForRating(pendingRankedResult.rating),sp=Math.max(1,(r.max===Infinity?r.min+100:r.max+1)-r.min);fill.style.width=Math.max(0,Math.min(100,(pendingRankedResult.rating-r.min)/sp*100))+'%';});}
 function netSend(packet){try{if(onlineSession.ws&&onlineSession.ws.readyState===WebSocket.OPEN)onlineSession.ws.send(JSON.stringify(packet));}catch(e){}}
 function onlineRoster(){return Array.from(new Set((state.team||[]).filter(id=>id&&byId(id)))).slice(0,3);}
 async function connectRankedOnline(options={}){
@@ -3977,7 +3980,7 @@ async function connectRankedOnline(options={}){
    if(m.result==='win')state.wins=(Number(state.wins)||0)+1;else state.losses=(Number(state.losses)||0)+1;
    const entry=(state.matchHistory||[]).find(x=>x.matchId===m.matchId)||state.matchHistory?.[0];
    if(entry){entry.matchId=m.matchId;entry.result=m.result;entry.ratingDelta=delta;entry.ratingAfter=after;entry.serverConfirmed=true;}
-   save();const el=$('#rankedServerStatus');if(el)el.textContent='MMR ПОДТВЕРЖДЁН СЕРВЕРОМ: '+(delta>0?'+':'')+delta+' · ИТОГО '+after;
+   save();if(pendingRankedResult){pendingRankedResult.rating=after;pendingRankedResult.delta=delta;pendingRankedResult.result=m.result;pendingRankedResult.wins=state.onlineWins;pendingRankedResult.losses=state.onlineLosses;updateRankedResultView();}const el=$('#rankedServerStatus');if(el)el.textContent='MMR ПОДТВЕРЖДЁН СЕРВЕРОМ: '+(delta>0?'+':'')+delta+' · ИТОГО '+after;
    say2('РЕЙТИНГ ПОДТВЕРЖДЁН · '+(delta>0?'+':'')+delta+' MMR');
    if(onlineSession.ws===ws)setTimeout(()=>{try{ws.close(1000,'Ranked result settled');}catch{}},1200);
    if(curScreen==='profile')renderProfile();return;
@@ -3988,7 +3991,7 @@ async function connectRankedOnline(options={}){
    if(m.mode==='ranked_duel'){
     const opp=Array.isArray(m.opponent&&m.opponent.roster)?m.opponent.roster.filter(id=>byId(id)).slice(0,3):[];
     if(!opp.length){say2('ОШИБКА СОСТАВА СОПЕРНИКА');ws.close();return;}
-    onlineSession.peerId=m.opponent.playerId;onlineSession.remoteUnits=[];
+    onlineSession.peerId=m.opponent.playerId;onlineSession.opponent={username:m.opponent.username||'',firstName:m.opponent.firstName||m.opponent.first_name||m.opponent.name||'',rating:Number(m.opponent.rating)||0};onlineSession.killsAtStart=Number(state.kills)||0;onlineSession.remoteUnits=[];
     say2('ИГРОК НАЙДЕН · НАЧИНАЕМ БОЙ');
     const type=arenaType==='friend'?'ranked':arenaType;
     startBattle({type,idx:state.stage,wave:1,online:true,onlineOpponentIds:opp,rankedOpponentIds:opp,rankedOpponentRating:m.opponent.rating,onlineArenaType:arenaType});
@@ -4851,7 +4854,8 @@ const victoryUnit=win?units.find(u=>u.team==='player'&&u.alive):null,victorySkin
 const victoryFx=win&&victorySkin?'<div class="skinVictory rarity'+victorySkin.rar+'"><div class="skinVictoryOrb">✦</div><b>'+victorySkin.name+'</b><span>'+skinRarityName(victorySkin.rar)+' · ПОБЕДНЫЙ ОБЛИК</span></div>':'';
 save();
 mode='menu';
-openModal('<h2>'+(win?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</h2><div class="mut">'+(modeNames[type]||modeNames.stage)+'</div>'+victoryFx+'<div class="card glass" style="margin-top:14px;line-height:1.9;font-size:14px">'+(type==='ranked'?'Изменение рейтинга: <b style="color:#9bd7ff">ожидает подтверждения</b><br>Текущий рейтинг: '+state.rating+'<br><div id="rankedServerStatus" class="mut">ОЖИДАЕМ ПОДТВЕРЖДЕНИЯ СОПЕРНИКА</div>':'')+lines+'</div>'+ 
+pendingRankedResult=type==='ranked'?{rating:ratingBefore,delta:0,result:win?'win':'loss',opponent:onlineSession.opponent||{},kills:Math.max(0,(Number(state.kills)||0)-(Number(onlineSession.killsAtStart)||0)),wins:state.onlineWins||0,losses:state.onlineLosses||0,coins:win?coins:0,crystals:win?cry:0,xp:xpAward}:null;
+openModal('<h2>'+(win?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</h2><div class="mut">'+(modeNames[type]||modeNames.stage)+'</div>'+victoryFx+'<div id="rankedResultContent">'+(type==='ranked'?'<div class="card glass" style="margin-top:14px;line-height:1.9;font-size:14px"><div id="rankedServerStatus" class="mut">ОЖИДАЕМ ПОДТВЕРЖДЕНИЯ СОПЕРНИКА · MMR ПОКА НЕ ИЗМЕНЁН</div></div>':'<div class="card glass" style="margin-top:14px;line-height:1.9;font-size:14px">'+lines+'</div>')+'</div>'+ 
 '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;margin-top:16px"><button class="btn" id="mMenu">В МЕНЮ</button>'+ 
 '<button class="btn primary" id="mAgain">ЕЩЁ РАЗ</button>'+(win&&type==='stage'&&n<MAX_STAGE?'<button class="btn primary" id="mNext">ДАЛЕЕ</button>':'')+'</div>');
 SND.stinger(win);
