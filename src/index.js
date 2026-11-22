@@ -898,6 +898,18 @@ export class AccountStore {
         const startMonth=this.ctx.storage.sql.exec("SELECT value FROM app_meta WHERE key='season_start_month'").toArray()[0]?.value||seasonId;
         const [sy,sm]=String(startMonth).split("-").map(Number),cy=Number(seasonId.slice(0,4)),cm=Number(seasonId.slice(5,7));
         const seasonNumber=Math.max(1,(cy-sy)*12+(cm-sm)+1);
+        const migrationKey="season_legacy_mmr_baseline_"+seasonId;
+        const migrated=this.ctx.storage.sql.exec("SELECT value FROM app_meta WHERE key=?",migrationKey).toArray()[0];
+        if(!migrated){
+          const legacyRows=this.ctx.storage.sql.exec("SELECT u.telegram_id,p.data_json,r.rating AS ledger_rating FROM users u LEFT JOIN profiles p ON p.telegram_id=u.telegram_id LEFT JOIN ranked_ratings r ON r.user_id=u.telegram_id ORDER BY u.created_at ASC LIMIT 5000").toArray();
+          for(const row of legacyRows){
+            let profile={};try{profile=JSON.parse(row.data_json||"{}");}catch{}
+            const rawRating=row.ledger_rating!==null&&row.ledger_rating!==undefined?row.ledger_rating:profile.rating;
+            const legacyRating=Math.max(0,Math.min(100000,Math.floor(Number(rawRating)||0)));
+            this.ctx.storage.sql.exec("INSERT INTO season_ratings (season_id,user_id,rating,wins,matches,updated_at) VALUES (?,?,?,0,0,?) ON CONFLICT(season_id,user_id) DO UPDATE SET rating=excluded.rating,updated_at=excluded.updated_at",seasonId,row.telegram_id,legacyRating,now);
+          }
+          this.ctx.storage.sql.exec("INSERT INTO app_meta (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",migrationKey,String(now));
+        }
         const rows=this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,p.data_json,s.rating AS season_rating,s.wins AS season_wins,s.matches AS season_matches FROM users u LEFT JOIN profiles p ON p.telegram_id=u.telegram_id LEFT JOIN season_ratings s ON s.user_id=u.telegram_id AND s.season_id=? ORDER BY u.created_at ASC LIMIT 5000",seasonId).toArray();
         const players=rows.map(row=>{let profile={};try{profile=JSON.parse(row.data_json||"{}");}catch{}const team=Array.isArray(profile.team)?profile.team:[];const characterId=team.find(x=>typeof x==="string"&&x)||"";const hero=characterId&&profile.heroStats&&typeof profile.heroStats==="object"?profile.heroStats[characterId]||{}:{};return {player:userCard(row),rating:Math.max(0,Number(row.season_rating)||0),wins:Math.max(0,Number(row.season_wins)||0),matches:Math.max(0,Number(row.season_matches)||0),characterId,characterMmr:Math.max(0,Number(hero.mmr)||0),playSeconds:Math.max(0,Number(profile.playSeconds)||0)};});
         const order=(key)=>players.slice().sort((a,b)=>Number(b[key]||0)-Number(a[key]||0)||a.player.id.localeCompare(b.player.id)).slice(0,5000).map((x,i)=>({...x,place:i+1}));
