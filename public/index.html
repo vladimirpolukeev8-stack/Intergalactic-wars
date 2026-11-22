@@ -4835,8 +4835,8 @@ const RP={
  fighter:{want:.85,spread:.9,flank:1.1,sep:1.0,panic:0,behind:0,leash:0,cap:2,dodge:.45,dashCd:[2.2,3.2],prefer:['mage','support']},
  mage:{want:.80,spread:.45,flank:0,sep:1.3,panic:4.5,behind:3,leash:0,cap:2,dodge:.60,dashCd:[2.4,3.4]},
  support:{want:.75,spread:.4,flank:0,sep:1.5,panic:5.5,behind:4.5,leash:0,cap:2,dodge:.70,dashCd:[2.4,3.4]}};
-const HEAL_BELOW=.9,DASH_K=.5,DASH_T=.12,IFR=.22;
-function spd(u){return u.speed*(u.fx.slow>0?.55:1)*(u.fx.speedBoost>0?1.35:1);}
+const HEAL_BELOW=.9,DASH_K=.57,DASH_T=.12,IFR=.22;
+function spd(u){const roleMul=(u.role==='tank'||u.role==='fighter')?1.1:1;return u.speed*roleMul*(u.fx.slow>0?.55:1)*(u.fx.speedBoost>0?1.35:1);}
 function cen(team,filter,ex){let x=0,z=0,n=0;units.forEach(o=>{if(o.team===team&&o.alive&&o!==ex&&(!filter||filter(o))){x+=o.mesh.position.x;z+=o.mesh.position.z;n++;}});return n?{x:x/n,z:z/n}:null;}
 const nrm=(x,z)=>{const l=Math.hypot(x,z)||1;return {x:x/l,z:z/l};};
 function pickBotTarget(u,prev){
@@ -4865,7 +4865,7 @@ function aiDest(u,t){
  const R=RP[u.role]||RP.fighter,up=u.mesh.position,tp=t.mesh.position,ai=u.ai;
  const ec=cen(u.team==='player'?'enemy':'player')||{x:tp.x,z:tp.z},oc=cen(u.team,null,u);
  let d=null;
- if(u.role!=='tank'&&u.hp<u.max*.3&&oc){const n=nrm(oc.x-ec.x,oc.z-ec.z);d={x:oc.x+n.x*4,z:oc.z+n.z*4};}
+ if((u.role==='mage'||u.role==='support')&&u.hp<u.max*.3&&oc){const n=nrm(oc.x-ec.x,oc.z-ec.z);d={x:oc.x+n.x*4,z:oc.z+n.z*4};}
  else if(u.role==='support'){
   let al=null,lo=2;units.forEach(a=>{if(a!==u&&a.team===u.team&&a.alive&&a.hp/a.max<lo){lo=a.hp/a.max;al=a;}});
   if(al){const ap=al.mesh.position,n=nrm(ap.x-ec.x,ap.z-ec.z);d={x:ap.x+n.x*R.behind,z:ap.z+n.z*R.behind};}
@@ -4933,7 +4933,7 @@ function aiDodge(u,nf){
  }
  if(!need&&nf){
   if((u.role==='mage'||u.role==='support')&&nf.d<R.panic*.6){away(nf.u.mesh.position);need=forced=true;}
-  else if(u.role!=='tank'&&u.hp<u.max*.3&&nf.d<4){away(nf.u.mesh.position);need=forced=true;}
+  else if((u.role==='mage'||u.role==='support')&&u.hp<u.max*.3&&nf.d<4){away(nf.u.mesh.position);need=forced=true;}
  }
  if(!need||(!forced&&Math.random()>R.dodge))return;
  if(botDash(u,dx,dz))ai.strafe*=-1;
