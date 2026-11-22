@@ -701,6 +701,17 @@ export class AccountStore {
         if (result.rowsWritten !== 1) return Response.json({ error:"Игрок не найден в друзьях" }, { status:404 });
         return Response.json({ ok:true });
       }
+      if (path === "/social/players/profile" && request.method === "POST") {
+        const target=String(body.target||"").trim().slice(0,24);
+        if(!/^[0-9]{1,24}$/.test(target)||target===me)return Response.json({error:"Игрок не найден"},{status:404});
+        const row=this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,p.data_json FROM users u LEFT JOIN profiles p ON p.telegram_id=u.telegram_id WHERE u.telegram_id=?",target).toArray()[0];
+        if(!row)return Response.json({error:"Игрок не найден"},{status:404});
+        let profile={};try{profile=JSON.parse(row.data_json||"{}");}catch{}
+        const wins=profile.modeWins&&typeof profile.modeWins==="object"?profile.modeWins:{},stats=profile.modeStats&&typeof profile.modeStats==="object"?profile.modeStats:{};
+        const totalWins=Object.values(wins).reduce((a,v)=>a+(Number(v)||0),0),battles=Object.values(stats).reduce((a,v)=>a+(Number(v)||0),0);
+        const clanRow=this.ctx.storage.sql.exec("SELECT c.name,c.tag FROM clan_members m JOIN clans c ON c.id=m.clan_id WHERE m.telegram_id=?",target).toArray()[0]||null;
+        return Response.json({player:userCard(row),profile:{modeWins:wins,modeStats:stats,heroStats:profile.heroStats||{},unlockedTitles:Array.isArray(profile.unlockedTitles)?profile.unlockedTitles:[],activeTitle:profile.activeTitle||"",achievementClaimed:profile.achievementClaimed||{},playSeconds:Number(profile.playSeconds)||0,bestWinStreak:Number(profile.bestWinStreak)||0,matchHistory:Array.isArray(profile.matchHistory)?profile.matchHistory.slice(0,10):[],onlineMatches:Number(profile.onlineMatches)||battles,onlineWins:Number(profile.onlineWins)||totalWins,onlineLosses:Number(profile.onlineLosses)||Math.max(0,battles-totalWins)},clan:clanRow,rating:Number(profile.rating)||1000,wins:totalWins,losses:Math.max(0,battles-totalWins),battles,tournamentPoints:Number(profile.tournamentPoints)||0});
+      }
       if (path === "/social/friends/profile" && request.method === "POST") {
         const target = String(body.target || "").trim().slice(0,24);
         const friend = this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,p.data_json FROM users u JOIN friend_requests f ON ((f.from_id=? AND f.to_id=u.telegram_id) OR (f.to_id=? AND f.from_id=u.telegram_id)) LEFT JOIN profiles p ON p.telegram_id=u.telegram_id WHERE u.telegram_id=? AND f.status='accepted' LIMIT 1",me,me,target).toArray()[0];
