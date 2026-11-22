@@ -1046,14 +1046,14 @@ const WEEKLY_TASKS=[
 ];
 const ACHIEVEMENTS=[
 {id:'a01',title:'Несокрушимый',desc:'Выиграйте 100 рейтинговых матчей',type:'rankedWins',goal:100,coins:1200,crystals:120,icon:'🛡️'},
-{id:'a02',title:'Легенда арены',desc:'Достигните 250 побед в рейтинговом режиме',type:'rating',goal:2500,coins:1800,crystals:180,icon:'👑'},
+{id:'a02',title:'Легенда арены',desc:'Достигните рейтинга 2500',type:'rating',goal:2500,coins:1800,crystals:180,icon:'👑'},
 {id:'a03',title:'Без права на ошибку',desc:'Одержите 10 побед подряд',type:'streak',goal:10,coins:900,crystals:90,icon:'⚔️'},
 {id:'a04',title:'Последний выживший',desc:'Победите в 50 матчах королевской битвы',type:'royaleWins',goal:50,coins:900,crystals:90,icon:'🏹'},
 {id:'a05',title:'Командный дух',desc:'Выиграйте 100 командных матчей',type:'teamWins',goal:100,coins:850,crystals:85,icon:'🤝'},
 {id:'a06',title:'Покоритель рейдов',desc:'Завершите 50 рейдов победой',type:'raidWins',goal:50,coins:1000,crystals:110,icon:'🐉'},
 {id:'a07',title:'Охотник на боссов',desc:'Одержите 100 побед в рейдах',type:'raidWins',goal:100,coins:1300,crystals:130,icon:'☠️'},
 {id:'a08',title:'Истребитель',desc:'Совершите 1000 убийств',type:'kills',goal:1000,coins:800,crystals:80,icon:'✦'},
-{id:'a09',title:'Мастер одного',desc:'Сыграйте 200 матчей',type:'matches',goal:200,coins:800,crystals:80,icon:'🎯'},
+{id:'a09',title:'Мастер одного',desc:'Проведите 200 матчей за одного персонажа',type:'heroMostMatches',goal:200,coins:800,crystals:80,icon:'🎯'},
 {id:'a10',title:'Коллекционер',desc:'Соберите 100 персонажей',type:'owned',goal:100,coins:1000,crystals:100,icon:'📚'},
 {id:'a11',title:'Истинный коллекционер',desc:'Соберите всех доступных персонажей',type:'owned',goal:CHARS.length,coins:2000,crystals:250,icon:'💎'},
 {id:'a12',title:'Идеальная коллекция',desc:'Получите 100 обликов',type:'skins',goal:100,coins:1100,crystals:120,icon:'🎭'},
@@ -1067,7 +1067,7 @@ const ACHIEVEMENTS=[
 {id:'a20',title:'Покоритель кампании',desc:'Пройдите все 30 этапов кампании',type:'stages',goal:30,coins:150,crystals:15,icon:'🏗️'},
 {id:'a21',title:'Военный гений',desc:'Одержите 500 онлайн-побед',type:'wins',goal:500,coins:2000,crystals:200,icon:'🏵️'},
 {id:'a22',title:'Турнирный боец',desc:'Выиграйте 100 турниров',type:'tournamentWins',goal:100,coins:1000,crystals:100,icon:'🏆'},
-{id:'a23',title:'Непобедимый дуэлянт',desc:'Выиграйте 100 рейтинговых матчей',type:'rankedWins',goal:100,coins:1000,crystals:100,icon:'⚔️'},
+{id:'a23',title:'Непобедимый дуэлянт',desc:'Выиграйте 500 рейтинговых матчей',type:'rankedWins',goal:500,coins:1000,crystals:100,icon:'⚔️'},
 {id:'a24',title:'Охотник за редкостями',desc:'Откройте 100 ящиков',type:'summons',goal:100,coins:800,crystals:80,icon:'🌠'},
 {id:'a25',title:'Мастер тактики',desc:'Проведите в боях 50 часов',type:'playHours',goal:50,coins:900,crystals:90,icon:'♟️'},
 {id:'a26',title:'Ветеран',desc:'Проведите 1000 матчей',type:'matches',goal:1000,coins:2500,crystals:250,icon:'🎖️'},
@@ -1090,7 +1090,7 @@ function awardTaskRewards(task){
  claims[task.id]=1;state.coins+=task.coins;state.crystals+=task.crystals;
  say2('ЗАДАНИЕ ВЫПОЛНЕНО: '+task.title);SND.sfx('reward');
 }
-function taskValue(type){return ({wins:state.onlineWins,kills:state.kills,attacks:state.attacks,matches:state.onlineMatches,rating:state.rating,rankedWins:state.modeWins.ranked||0,teamWins:state.modeWins.team||0,royaleWins:state.modeWins.royale||0,raidWins:state.modeWins.raid||0,tournamentWins:state.modeWins.tournament||0,owned:state.owned.length,summons:state.summons,streak:state.bestWinStreak,combo:state.comboBest,skins:state.skinOwned.length,stages:Object.keys(state.cleared||{}).length,playHours:Math.floor((state.playSeconds||0)/3600),heroLevel:Math.max(1,...Object.keys(state.heroProgress||{}).map(id=>heroLevel(id))),uniqueHeroes:Object.keys(state.heroStats||{}).length,allAchievements:Object.keys(state.achievementClaimed||{}).filter(k=>/^a\d+$/.test(k)).length})[type]||0;}
+function taskValue(type){return ({wins:state.onlineWins,kills:state.kills,attacks:state.attacks,matches:state.onlineMatches,rating:state.rating,rankedWins:state.modeWins.ranked||0,teamWins:state.modeWins.team||0,royaleWins:state.modeWins.royale||0,raidWins:state.modeWins.raid||0,tournamentWins:state.modeWins.tournament||0,owned:state.owned.length,summons:state.summons,streak:state.bestWinStreak,combo:state.comboBest,skins:state.skinOwned.length,stages:Object.keys(state.cleared||{}).length,playHours:Math.floor((state.playSeconds||0)/3600),heroLevel:Math.max(1,...Object.keys(state.heroProgress||{}).map(id=>heroLevel(id))),uniqueHeroes:Object.keys(state.heroStats||{}).length,heroMostMatches:Math.max(0,...Object.values(state.heroStats||{}).map(x=>Number(x.matches)||0)),allAchievements:Object.keys(state.achievementClaimed||{}).filter(k=>/^a\d+$/.test(k)).length})[type]||0;}
 function updateTaskProgress(kind){
  ensureDailyReset();ensureWeeklyReset();
  if(kind==='kill'){state.dailyProgress.kills=(state.dailyProgress.kills||0)+1;state.dailyKills=state.dailyProgress.kills;state.weeklyProgress.kills=(state.weeklyProgress.kills||0)+1;}
