@@ -105,7 +105,7 @@ export default {
       }
     }
     if (url.pathname === "/api/profile/promotion" && request.method === "POST") {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const raw = await request.text();
       if (raw.length > 524288) return Response.json({ error: "Profile payload too large" }, { status: 413, headers: JSON_HEADERS });
       let body;
@@ -919,21 +919,24 @@ export class AccountStore {
       if (!user || Number(user.created_at) > cutoff) return Response.json({ ok:true, eligible:false });
       const prior = this.ctx.storage.sql.exec("SELECT granted_at FROM account_promotions WHERE telegram_id=?", session.telegram_id).toArray()[0];
       const existing = this.ctx.storage.sql.exec("SELECT data_json,updated_at FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
-      if (prior) return Response.json({ ok:true, eligible:true, granted:false, profile:existing?JSON.parse(existing.data_json):null, updatedAt:existing?.updated_at||0 });
       const body = await request.json().catch(()=>({}));
       let profile = existing ? JSON.parse(existing.data_json || "{}") : (body.state && typeof body.state === "object" && !Array.isArray(body.state) ? body.state : {});
       if (!profile || typeof profile !== "object" || Array.isArray(profile)) profile = {};
       const skinIds = Array.isArray(body.skinIds) ? body.skinIds.filter(x=>typeof x==="string"&&x.length<=100).slice(0,2000) : [];
       const titleIds = Array.isArray(body.titleIds) ? body.titleIds.filter(x=>typeof x==="string"&&x.length<=100).slice(0,100) : [];
-      profile.coins = Math.max(0,Number(profile.coins)||0) + 100000;
-      profile.crystals = Math.max(0,Number(profile.crystals)||0) + 100000;
-      profile.skinOwned = [...new Set([...(Array.isArray(profile.skinOwned)?profile.skinOwned:[]),...skinIds])];
-      profile.unlockedTitles = [...new Set([...(Array.isArray(profile.unlockedTitles)?profile.unlockedTitles:[]),...titleIds])];
-      profile._existingPlayerGift = 1;
-      const now = Date.now(), data = JSON.stringify(profile);
-      this.ctx.storage.sql.exec("INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at", session.telegram_id, data, now);
-      this.ctx.storage.sql.exec("INSERT INTO account_promotions (telegram_id,granted_at) VALUES (?,?)", session.telegram_id, now);
-      return Response.json({ ok:true, eligible:true, granted:true, profile, updatedAt:now });
+      const needsRepair = !prior || profile._existingPlayerGift !== 1;
+      if (needsRepair) {
+        profile.coins = Math.max(0,Number(profile.coins)||0) + 100000;
+        profile.crystals = Math.max(0,Number(profile.crystals)||0) + 100000;
+        profile.skinOwned = [...new Set([...(Array.isArray(profile.skinOwned)?profile.skinOwned:[]),...skinIds])];
+        profile.unlockedTitles = [...new Set([...(Array.isArray(profile.unlockedTitles)?profile.unlockedTitles:[]),...titleIds])];
+        profile._existingPlayerGift = 1;
+        const now = Date.now(), data = JSON.stringify(profile);
+        this.ctx.storage.sql.exec("INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at", session.telegram_id, data, now);
+        if (!prior) this.ctx.storage.sql.exec("INSERT INTO account_promotions (telegram_id,granted_at) VALUES (?,?)", session.telegram_id, now);
+        return Response.json({ ok:true, eligible:true, granted:!prior, profile, updatedAt:now });
+      }
+      return Response.json({ ok:true, eligible:true, granted:false, profile, updatedAt:existing?.updated_at||0 });
     }
     if (url.pathname === "/profile" && request.method === "GET") {
       const row = this.ctx.storage.sql.exec("SELECT data_json, updated_at FROM profiles WHERE telegram_id = ?", session.telegram_id).toArray()[0];
