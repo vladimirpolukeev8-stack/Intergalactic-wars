@@ -711,6 +711,20 @@ export class AccountStore {
         if (result.rowsWritten !== 1) return Response.json({ error:"Игрок не найден в друзьях" }, { status:404 });
         return Response.json({ ok:true });
       }
+      if (path === "/social/leaderboard" && request.method === "GET") {
+        const rows=this.ctx.storage.sql.exec(
+          "SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,p.data_json FROM users u JOIN profiles p ON p.telegram_id=u.telegram_id ORDER BY p.updated_at DESC LIMIT 5000"
+        ).toArray();
+        const players=rows.map(row=>{
+          let profile={};try{profile=JSON.parse(row.data_json||"{}");}catch{}
+          const rating=Number(profile.rating);
+          const wins=Number.isFinite(Number(profile.onlineWins))?Math.max(0,Number(profile.onlineWins)):0;
+          const battles=Number.isFinite(Number(profile.onlineMatches))?Math.max(0,Number(profile.onlineMatches)):0;
+          return {player:userCard(row),rating:Number.isFinite(rating)?Math.max(0,Math.min(100000,Math.floor(rating))):0,wins,battles};
+        }).sort((a,b)=>b.rating-a.rating||b.wins-a.wins||a.player.id.localeCompare(b.player.id)).slice(0,100)
+          .map((entry,index)=>({...entry,place:index+1}));
+        return Response.json({players,updatedAt:now});
+      }
       if (path === "/social/players/profile" && request.method === "POST") {
         const target=String(body.target||"").trim().slice(0,24);
         if(!/^[0-9]{1,24}$/.test(target)||target===me)return Response.json({error:"Игрок не найден"},{status:404});
