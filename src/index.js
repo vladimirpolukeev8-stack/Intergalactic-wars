@@ -225,10 +225,10 @@ export class Matchmaker {
     const partyId = request.headers.get("x-party-id") || "";
     const partyUserId = request.headers.get("x-party-user") || "";
     const partySize = Number(request.headers.get("x-party-size") || 0);
-    const rankedUserId = request.headers.get("x-ranked-user") || "";
-    const rankedMode = !!rankedUserId;
     const privateMode = !!inviteId;
     const partyMode = !!partyId;
+    const rankedUserId = request.headers.get("x-ranked-user") || (partyMode && arenaType === "ranked" && partySize === 1 ? partyUserId : "");
+    const rankedMode = !!rankedUserId;
     const teamSize = privateMode ? 2 : (mode === "boss_coop" ? 3 : mode === "battle_royale" ? 6 : 2);
     let roster = [];
 
@@ -256,9 +256,9 @@ export class Matchmaker {
       !validQueue ||
       roster.length !== expectedRosterSize ||
       (privateMode && (partyMode || rankedMode || mode !== "ranked_duel" || !/^[0-9]{1,24}$/.test(userId) || !/^[0-9]{1,24}$/.test(peerUserId) || userId === peerUserId || !/^[0-9a-f-]{36}$/i.test(inviteId))) ||
-      (rankedMode && (privateMode || partyMode || mode !== "ranked_duel" || arenaType !== "ranked" || !/^[0-9]{1,24}$/.test(rankedUserId))) ||
+      (rankedMode && (privateMode || (partyMode && !(arenaType === "ranked" && partySize === 1 && partyUserId === rankedUserId)) || mode !== "ranked_duel" || arenaType !== "ranked" || !/^[0-9]{1,24}$/.test(rankedUserId))) ||
       (!rankedMode && arenaType === "ranked") ||
-      (partyMode && (privateMode || rankedMode || (arenaType==="ranked" && partySize>1) || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize))
+      (partyMode && (privateMode || (rankedMode && !(arenaType === "ranked" && partySize === 1 && partyUserId === rankedUserId)) || (arenaType==="ranked" && partySize>1) || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize))
     ) {
       return Response.json({ error: "Invalid playerId, rating, mode or roster" }, { status: 400 });
     }
