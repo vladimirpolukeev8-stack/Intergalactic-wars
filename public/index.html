@@ -320,7 +320,7 @@ body.pc #hints{display:block}
 #fxFlash{position:fixed;inset:0;z-index:55;pointer-events:none;opacity:0;transition:opacity .18s ease-out}
 @keyframes rise{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-64px)}}
 /* ---------- видеофон и вступительная заставка ---------- */
-#igwAmbientVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:4;pointer-events:none;opacity:.72;background:#08050d}
+#igwAmbientVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:4;pointer-events:none;opacity:1;background:#08050d}
 #sidebar,#main{isolation:isolate}
 #igwIntro{position:fixed;inset:0;z-index:200000;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #igwIntro video{width:100%;height:100%;object-fit:cover}
@@ -3238,7 +3238,7 @@ const inMenu=['menu','stages','social','top','summon','team','char','profile','s
 if(inMenu){
 // Keep the menu transition independent from optional 3D showcase refresh.
 try{resetLights();renderer.setClearColor(0x090a0d,0);}catch(e){console.error('Menu lighting:',e);}
-SND.menu();mode='menu';battleG.visible=false;menuG.visible=true;scene.background=null;scene.fog=null;
+SND.menu();mode='menu';renderer.domElement.style.display='none';battleG.visible=false;menuG.visible=false;scene.background=null;scene.fog=null;
 try{buildFeatured();}catch(e){console.error('Menu character preview:',e);}
 }
 document.querySelectorAll('#snav button,#tabbar button,.tbRight button[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===(name==='char'?'team':name)));
@@ -4271,7 +4271,7 @@ units.forEach(u=>{unitsG.remove(u.mesh);if(u.bar)u.bar.remove();});
 units=[];projectiles.forEach(p=>unitsG.remove(p.mesh));projectiles=[];
 effects.forEach(e=>unitsG.remove(e.mesh));effects=[];
 summons.forEach(x=>unitsG.remove(x.mesh));summons=[];
-menuG.visible=false;battleG.visible=true;mode='battle';
+renderer.domElement.style.display='block';menuG.visible=false;battleG.visible=true;mode='battle';
 camYaw=0;camPitch=.62;lockOn=false;lockTgt=null;camera.fov=innerWidth<700?88:66;camera.updateProjectionMatrix();
 clearKeys();
 const savedTeam=Array.from(new Set((state.team||[]).filter(id=>id&&byId(id)))).slice(0,3);
