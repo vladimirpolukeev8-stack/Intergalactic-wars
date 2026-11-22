@@ -359,6 +359,7 @@ body.pc #hints{display:block}
 @media (max-width:900px){.taskGrid{grid-template-columns:1fr 1fr}}
 @media (max-width:420px){.taskGrid{grid-template-columns:1fr}}
 /* Progress/profile/clan/reward extensions */
+.ub .t{font-size:9px;font-weight:900;letter-spacing:1px;color:#ffd18b;text-transform:uppercase;text-shadow:0 1px 5px #000,0 0 10px rgba(255,122,26,.55);margin-bottom:3px;text-align:center;white-space:nowrap}
 .taskTabs,.clanTabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.taskTabs button,.clanTabs button{flex:1;min-width:110px}.taskTabs button.active,.clanTabs button.active{border-color:rgba(255,122,26,.65);background:var(--accSoft);color:var(--acc2)}
 .achievementGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.achievementTile{min-height:150px;padding:14px;border:1px solid var(--line);border-radius:17px;background:var(--glassBg);display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;cursor:pointer}.achievementTile .achIcon{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:27px;background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.2),rgba(255,122,26,.12));border:1px solid rgba(255,180,100,.35);box-shadow:0 8px 24px -12px rgba(255,122,26,.65)}.achievementTile.locked{filter:saturate(.45);opacity:.68}.achievementTile b{font:800 10px 'Unbounded';line-height:1.45}.achievementTile small{font-size:9px;color:var(--muted);letter-spacing:1px}
 .titleList{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.titleItem{padding:15px;border:1px solid var(--line);border-radius:15px;background:var(--glassBg);display:flex;align-items:center;gap:12px}.titleItem.locked{opacity:.48;filter:grayscale(.7)}
@@ -1000,7 +1001,7 @@ const RARN=['','ОБЫЧНЫЙ','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕН�
 const ROLE_RU={tank:'ТАНК',fighter:'БОЕЦ',mage:'СТРЕЛОК',support:'ПОДДЕРЖКА'},roleKey=d=>d.role||(d.type==='ranged'?'mage':d.hp>=450?'tank':'fighter');
 const STAGES=['Пепельный рубеж','Сад камней','Врата ветра','Кузня молотов','Тихая гавань','Мост исполинов','Терраса зари','Лабиринт теней','Обсидиановый круг','Башня дозора','Полынное поле','Трон наместника','Солёные равнины','Ржавый порт','Эхо-каньон','Ледяной чертог','Пыльный караван','Чёрные топи','Зеркальный грот','Кузница бури','Перевал волков','Город песков','Тени маяка','Кровавый прилив','Небесная пристань','Логово виверн','Мёртвый сад','Костяной тракт','Янтарный рубеж','Штормовой вал','Полуночный рынок','Забытый храм','Стеклянная пустыня','Воронья роща','Пепельные врата','Лунная тропа','Железный форт','Туманный причал','Огненные террасы','Цитадель теней','Хрустальный разлом','Грозовой хребет','Мглистые поля','Багровый каньон','Звёздный колодец','Обитель бурь','Чёрная корона','Рассветный бастион','Предел героев','Трон завоевателя'];
 /* ---------- state ---------- */
-const DEF={coins:200,crystals:1200,rating:1000,heroStats:{},unlockedTitles:[],activeTitle:'',matchHistory:[],bestWinStreak:0,currentWinStreak:0,fastestWinSeconds:0,owned:['kael','vega','dorn'],team:['kael','vega','dorn'],stage:1,cleared:{},pity:0,summons:0,wins:0,losses:0,kills:0,attacks:0,matches:0,skinOwned:[],skinEquipped:{},control:null,sensM:1,sensT:1,invertY:false,camMode:'tactical',sinceEpic:0,sinceLeg:0,dailyDate:'',dailyKills:0,dailyProgress:{kills:0,attacks:0,matches:0},dailyClaimed:{},achievementClaimed:{},heroProgress:{},heroUpgrades:{},tournamentPoints:0,tournamentWins:0,tournamentLosses:0,modeStats:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},modeWins:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},weeklyDate:'',weeklyProgress:{kills:0,attacks:0,matches:0,wins:0},weeklyClaimed:{},comboBest:0,playSeconds:0,musicVol:.6,sfxVol:.8,muted:false};
+const DEF={coins:200,crystals:1200,rating:1000,onlineWins:0,onlineLosses:0,onlineMatches:0,heroStats:{},unlockedTitles:[],activeTitle:'',matchHistory:[],bestWinStreak:0,currentWinStreak:0,fastestWinSeconds:0,owned:['kael','vega','dorn'],team:['kael','vega','dorn'],stage:1,cleared:{},pity:0,summons:0,wins:0,losses:0,kills:0,attacks:0,matches:0,skinOwned:[],skinEquipped:{},control:null,sensM:1,sensT:1,invertY:false,camMode:'tactical',sinceEpic:0,sinceLeg:0,dailyDate:'',dailyKills:0,dailyProgress:{kills:0,attacks:0,matches:0},dailyClaimed:{},achievementClaimed:{},heroProgress:{},heroUpgrades:{},tournamentPoints:0,tournamentWins:0,tournamentLosses:0,modeStats:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},modeWins:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},weeklyDate:'',weeklyProgress:{kills:0,attacks:0,matches:0,wins:0},weeklyClaimed:{},comboBest:0,playSeconds:0,musicVol:.6,sfxVol:.8,muted:false};
 let state=Object.assign({},DEF);
 try{const s=localStorage.getItem('igw4');if(s){state=Object.assign({},DEF,JSON.parse(s));}}catch(e){}
 if(state.camMode!=='third')state.camMode='tactical';
@@ -1017,7 +1018,7 @@ if(!state.heroUpgrades||typeof state.heroUpgrades!=='object')state.heroUpgrades=
 if(!Number.isFinite(state.tournamentPoints))state.tournamentPoints=0;
 if(!Number.isFinite(state.tournamentWins))state.tournamentWins=0;
 if(!Number.isFinite(state.tournamentLosses))state.tournamentLosses=0;
-if(!Number.isFinite(state.rating))state.rating=1000;
+if(!Number.isFinite(state.rating))state.rating=1000;if(!Number.isFinite(state.onlineWins))state.onlineWins=0;if(!Number.isFinite(state.onlineLosses))state.onlineLosses=0;if(!Number.isFinite(state.onlineMatches))state.onlineMatches=0;
 if(!Array.isArray(state.matchHistory))state.matchHistory=[];
 if(!Number.isFinite(state.bestWinStreak))state.bestWinStreak=0;
 if(!Number.isFinite(state.currentWinStreak))state.currentWinStreak=0;
@@ -1089,7 +1090,7 @@ function awardTaskRewards(task){
  claims[task.id]=1;state.coins+=task.coins;state.crystals+=task.crystals;
  say2('ЗАДАНИЕ ВЫПОЛНЕНО: '+task.title);SND.sfx('reward');
 }
-function taskValue(type){return ({wins:state.wins,kills:state.kills,attacks:state.attacks,matches:state.matches,rankedWins:state.modeWins.ranked||0,teamWins:state.modeWins.team||0,royaleWins:state.modeWins.royale||0,raidWins:state.modeWins.raid||0,tournamentWins:state.modeWins.tournament||0,owned:state.owned.length,summons:state.summons,streak:state.bestWinStreak,combo:state.comboBest,skins:state.skinOwned.length,allAchievements:Object.keys(state.achievementClaimed||{}).length})[type]||0;}
+function taskValue(type){return ({wins:state.onlineWins,kills:state.kills,attacks:state.attacks,matches:state.onlineMatches,rankedWins:state.modeWins.ranked||0,teamWins:state.modeWins.team||0,royaleWins:state.modeWins.royale||0,raidWins:state.modeWins.raid||0,tournamentWins:state.modeWins.tournament||0,owned:state.owned.length,summons:state.summons,streak:state.bestWinStreak,combo:state.comboBest,skins:state.skinOwned.length,allAchievements:Object.keys(state.achievementClaimed||{}).filter(k=>/^a\\d+$/.test(k)).length})[type]||0;}
 function updateTaskProgress(kind){
  ensureDailyReset();ensureWeeklyReset();
  if(kind==='kill'){state.dailyProgress.kills=(state.dailyProgress.kills||0)+1;state.dailyKills=state.dailyProgress.kills;state.weeklyProgress.kills=(state.weeklyProgress.kills||0)+1;}
@@ -3586,11 +3587,11 @@ function renderCharacterDetail(id,keepSkins){
 
 /* ---------- profile ---------- */
 function renderProfile(){
- const acc=window.__igwAccount||{},fav=Object.entries(state.heroStats||{}).sort((a,b)=>(b[1].matches||0)-(a[1].matches||0))[0],favDef=fav&&byId(fav[0]),favStats=fav?fav[1]:{matches:0,wins:0},winRate=state.matches?Math.round(state.wins/state.matches*100):0;
+ const acc=window.__igwAccount||{},fav=Object.entries(state.heroStats||{}).sort((a,b)=>(b[1].matches||0)-(a[1].matches||0))[0],favDef=fav&&byId(fav[0]),favStats=fav?fav[1]:{matches:0,wins:0},winRate=state.onlineMatches?Math.round(state.onlineWins/state.onlineMatches*100):0;
  refreshTitles();
  $('#scr-profile').innerHTML='<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Профиль игрока и личные показатели</div></div></div>'+
  '<div class="profileHero card glass"><div class="profileHeroAvatar">'+(acc.photoUrl?'<img src="'+socialEsc(acc.photoUrl)+'" alt="">':'✦')+'</div><div><h2>'+socialEsc(acc.firstName||acc.username||'Игрок')+'</h2><div class="mut">'+(acc.username?'@'+socialEsc(acc.username):'АККАУНТ TELEGRAM')+'</div><div class="profileRank">РАНГ · '+(state.rating>=2500?'ЛЕГЕНДА':state.rating>=2000?'МАСТЕР':state.rating>=1500?'ЭЛИТА':state.rating>=1200?'ЗОЛОТО':'НОВИЧОК')+' · '+state.rating+' ОЧКОВ</div><div class="mut" style="margin-top:8px">'+(state.activeTitle?socialEsc(TITLE_DEFS.find(t=>t.id===state.activeTitle)?.name||''):'ТИТУЛ НЕ ВЫБРАН')+'</div></div></div>'+
- '<div class="detailStats"><div class="detailStat"><span class="mut">Победы</span><b>'+state.wins+'</b></div><div class="detailStat"><span class="mut">Поражения</span><b>'+state.losses+'</b></div><div class="detailStat"><span class="mut">Онлайн-матчи</span><b>'+state.matches+'</b></div><div class="detailStat"><span class="mut">Процент побед</span><b>'+winRate+'%</b></div></div>'+
+ '<div class="detailStats"><div class="detailStat"><span class="mut">Победы</span><b>'+state.onlineWins+'</b></div><div class="detailStat"><span class="mut">Поражения</span><b>'+state.onlineLosses+'</b></div><div class="detailStat"><span class="mut">Онлайн-матчи</span><b>'+state.onlineMatches+'</b></div><div class="detailStat"><span class="mut">Процент побед</span><b>'+winRate+'%</b></div></div>'+
  (favDef?'<div class="favoriteHero card glass"><img src="'+socialEsc(PORTRAIT[favDef.id]||BLANK)+'" alt=""><div><div class="mut">ЛЮБИМЫЙ ПЕРСОНАЖ</div><b>'+socialEsc(favDef.name)+'</b><div class="mut">Уровень '+heroLevel(favDef.id)+' · '+favStats.matches+' боёв · '+(favStats.matches?Math.round(favStats.wins/favStats.matches*100):0)+'% побед</div></div></div>':'<div class="favoriteHero card glass"><div class="mut">Любимый персонаж появится после первых матчей.</div></div>')+
  '<div class="profGrid"><div class="card glass"><div class="taskSection" style="margin-top:0">ОНЛАЙН-СТАТИСТИКА</div><div class="kv"><span class="mut">Победы</span><b>'+state.wins+'</b></div><div class="kv"><span class="mut">Поражения</span><b>'+state.losses+'</b></div><div class="kv"><span class="mut">Матчи</span><b>'+state.matches+'</b></div><div class="kv"><span class="mut">Процент побед</span><b>'+winRate+'%</b></div><div class="kv"><span class="mut">Убийства</span><b>'+state.kills+'</b></div><div class="kv"><span class="mut">Достижения</span><b>'+Object.keys(state.achievementClaimed||{}).filter(k=>/^a\d+$/.test(k)).length+'/30</b></div><div class="kv"><span class="mut">Титулы</span><b>'+state.unlockedTitles.length+'/10</b></div>'+
  (favDef?'<div class="favoriteHero"><img src="'+socialEsc(PORTRAIT[favDef.id]||BLANK)+'" alt=""><div><div class="mut">ЛЮБИМЫЙ ПЕРСОНАЖ</div><b>'+socialEsc(favDef.name)+'</b><div class="mut">Уровень '+heroLevel(favDef.id)+' · '+favStats.matches+' боёв · '+(favStats.matches?Math.round(favStats.wins/favStats.matches*100):0)+'% побед</div></div></div>':'<div class="favoriteHero"><div class="mut">Любимый персонаж появится после первых матчей.</div></div>')+'</div><div class="card glass">'+
@@ -3955,7 +3956,8 @@ if(def.pk==='speed')u.speed*=1.08;
 if(team==='player'){const lv=heroLevel(def.id),boost=1+(lv-1)*.012,up=heroUpgradeData(def.id);u.level=lv;u.max*=boost*(1+up.vitality*.025);u.hp=u.max;u.dmg*=boost*(1+up.power*.015);u.armor=Math.min(200,u.armor+(lv-1)*2+up.guard*2);u.speed*=1+(lv-1)*.002;}
 const bar=document.createElement('div');
 bar.className='ub '+(team!=='player'?'en':'');
-bar.innerHTML='<div class="n">'+def.name+'</div><div class="bar"><div class="fill" style="width:100%"></div></div>';
+const activeTitle=team==='player'&&state.activeTitle?TITLE_DEFS.find(t=>t.id===state.activeTitle)?.name:'';
+ bar.innerHTML=(activeTitle?'<div class="t">'+socialEsc(activeTitle)+'</div>':'')+'<div class="n">'+def.name+'</div><div class="bar"><div class="fill" style="width:100%"></div></div>';
 document.body.appendChild(bar);u.bar=bar;
 return u;
 }
@@ -4535,6 +4537,7 @@ units.forEach(u=>{if(u.bar)u.bar.remove();});
 marker.visible=false;hazardIndicator.visible=false;
 clearKeys();dragLook=false;
 if(document.pointerLockElement)document.exitPointerLock();
+const onlineBattle=!!battleCfg?.online;if(onlineBattle){state.onlineMatches++;if(win)state.onlineWins++;else state.onlineLosses++;}
 state.matches=(state.matches||0);updateTaskProgress('match');
 if(win){state.wins++;updateTaskProgress('win');}else state.losses++;
 const completedCfg=Object.assign({},battleCfg),type=completedCfg.type||'stage',n=completedCfg.idx;
