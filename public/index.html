@@ -368,6 +368,38 @@ body.pc #hints{display:block}
 .gRoot.gFullscreen{position:fixed;inset:0;width:100vw;height:100dvh;max-height:100dvh;z-index:120;background:radial-gradient(ellipse at 50% 45%,#202b52 0%,#090d20 46%,#020308 100%);border:0;border-radius:0;padding:clamp(18px,4vw,48px);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}.gRoot.gFullscreen h2{font-size:clamp(18px,4vw,30px);letter-spacing:2px;position:relative;z-index:5}.gRoot.gFullscreen .gStage{height:min(48vh,440px);width:min(100%,780px);flex:none}.gStars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 20%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 35% 65%,#d9e7ff 50%,transparent 70%),radial-gradient(2px 2px at 76% 28%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 88% 72%,#d9e7ff 50%,transparent 70%);background-size:240px 210px;animation:starDrift 12s linear infinite;overflow:hidden}.gStars:before{content:'';position:absolute;inset:-120% -40%;background:repeating-linear-gradient(112deg,transparent 0 48px,rgba(200,225,255,.62) 49px,transparent 51px 94px);opacity:.45;transform:translateY(-20%);animation:meteorFall 2.8s linear infinite}@keyframes meteorFall{to{transform:translateY(75%) translateX(-16%)}}@keyframes starDrift{to{background-position:240px 210px}}.gPlanet{position:absolute;top:50%;width:clamp(90px,19vw,190px);aspect-ratio:1;border-radius:50%;z-index:2;box-shadow:inset -22px -18px 38px rgba(0,0,0,.7),0 0 55px var(--pc);background:radial-gradient(circle at 32% 28%,#fff,var(--pc) 28%,#17213e 76%)}.gPlanet.one{left:8%;--pc:#5bc7ff;animation:planetHitA 5.8s cubic-bezier(.2,.68,.25,1) forwards}.gPlanet.two{right:8%;--pc:#ff8b4a;animation:planetHitB 5.8s cubic-bezier(.2,.68,.25,1) forwards}.gPlanet:before{content:'';position:absolute;inset:-7%;border-radius:50%;border:1px solid rgba(150,200,255,.45);box-shadow:0 0 22px rgba(100,180,255,.45),inset 0 0 18px rgba(100,180,255,.25)}.gPlanet:after{content:'';position:absolute;inset:12% -9%;border-radius:50%;background:repeating-linear-gradient(155deg,transparent 0 13px,rgba(180,220,255,.22) 14px 17px,transparent 18px 29px);opacity:.45;transform:rotate(-18deg);mask-image:radial-gradient(ellipse,black 20%,transparent 72%)}@keyframes planetHitA{0%{transform:translate(-145%,-92%) rotate(-65deg) scale(.82);opacity:.15}18%{opacity:1}70%{transform:translate(76%,30%) rotate(155deg) scale(1.04);opacity:1}86%{transform:translate(91%,37%) rotate(205deg) scale(1.14);opacity:1}100%{transform:translate(103%,43%) rotate(240deg) scale(1.24);opacity:0}}@keyframes planetHitB{0%{transform:translate(145%,92%) rotate(65deg) scale(.82);opacity:.15}18%{opacity:1}70%{transform:translate(-76%,-30%) rotate(-155deg) scale(1.04);opacity:1}86%{transform:translate(-91%,-37%) rotate(-205deg) scale(1.14);opacity:1}100%{transform:translate(-103%,-43%) rotate(-240deg) scale(1.24);opacity:0}}.gStage.cosmic .gCrate{display:none}.gRoot.gFullscreen .sumRes{max-height:34vh;overflow:auto;position:relative;z-index:4}.gRoot.gFullscreen .gBtns{position:relative;z-index:5;width:min(420px,100%);margin-top:14px}
 @media(max-width:600px){.profileHero{grid-template-columns:78px 1fr;padding:15px}.profileHeroAvatar{width:78px;height:78px;border-radius:18px}.clanSettingsGrid{grid-template-columns:1fr}.achievementGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.gRoot.gFullscreen{padding:16px}.gRoot.gFullscreen .gStage{height:42vh}}
 
+/* Cosmic navigation panels and clan detail dialogs */
+#tabbar button{position:relative;isolation:isolate;border:1px solid rgba(132,164,255,.24);border-radius:13px 5px 13px 5px;background:linear-gradient(145deg,rgba(28,43,83,.78),rgba(8,13,31,.92));box-shadow:inset 0 1px rgba(255,255,255,.1),0 5px 16px rgba(0,0,0,.22);overflow:hidden}
+#tabbar button:before{content:'';position:absolute;inset:2px;border:1px solid rgba(148,188,255,.12);border-radius:10px 4px 10px 4px;pointer-events:none;z-index:-1}
+#tabbar button:after{content:'✦';position:absolute;right:6px;top:3px;font-size:8px;color:rgba(177,211,255,.52);pointer-events:none}
+#tabbar button span{background:linear-gradient(90deg,#86e9ff 0%,#b8a8ff 52%,#ff9cdd 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 14px rgba(128,165,255,.18)}
+#tabbar button svg{filter:drop-shadow(0 0 5px rgba(123,184,255,.42));color:#b9d5ff}
+#tabbar button.on{border-color:rgba(143,196,255,.72);background:linear-gradient(145deg,rgba(47,72,135,.88),rgba(22,22,61,.95));box-shadow:inset 0 0 16px rgba(105,157,255,.18),0 0 18px rgba(97,147,255,.22)}
+#snav button{border:1px solid rgba(132,164,255,.18);border-radius:13px 5px 13px 5px;background:linear-gradient(120deg,rgba(30,43,82,.58),rgba(9,13,30,.78))}
+#snav button span{background:linear-gradient(90deg,#86e9ff,#b8a8ff,#ff9cdd);-webkit-background-clip:text;background-clip:text;color:transparent}
+#snav button.on{border-color:rgba(143,196,255,.62);box-shadow:0 0 16px rgba(97,147,255,.2)}
+.settingsGear{border-color:rgba(144,174,255,.42)!important;background:linear-gradient(145deg,rgba(42,58,110,.8),rgba(11,16,38,.92))!important;box-shadow:0 0 16px rgba(109,151,255,.2)}
+.settingsGear svg{color:#c6d9ff;filter:drop-shadow(0 0 5px #789fff)}
+#modal .box.clanDetailBox{width:min(640px,94vw);max-height:90vh;padding:20px;background:radial-gradient(ellipse at 8% 0,rgba(91,133,255,.16),transparent 55%),linear-gradient(180deg,rgba(16,22,46,.98),rgba(8,11,25,.98));border-color:rgba(139,169,255,.3)}
+.clanDetailModal{position:relative}
+.clanModalHead{display:flex;align-items:center;gap:13px;padding-right:36px}
+.clanModalHead .clanCrest{width:64px;height:64px}
+.clanModalTitle{min-width:0;flex:1}
+.clanModalTitle h2{overflow-wrap:anywhere}
+.clanModalClose{position:absolute;right:0;top:0;width:34px;height:34px;border:1px solid rgba(186,204,255,.28);border-radius:10px;background:rgba(120,145,220,.12);color:#e8edff;font-size:25px;line-height:1;cursor:pointer}
+.clanModalDescription{margin:15px 0;color:#c1cce9;line-height:1.55;font-size:13px}
+.clanModalMembers{display:grid;gap:7px;max-height:34vh;overflow:auto;margin-top:9px}
+.clanModalMember{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid rgba(145,170,255,.13);border-radius:12px;background:rgba(255,255,255,.025)}
+.clanModalMember>div:nth-child(2){flex:1;min-width:0}
+.clanModalMember small{display:block;color:#9eafd9;font-size:9px;margin-top:3px}
+.clanModalJoin{margin-top:16px}
+.socialMemberOpen{display:flex;align-items:center;gap:11px;min-width:0;flex:1;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.socialMemberOpen .socialPersonInfo{min-width:0}
+.clanRankClickable{cursor:pointer;transition:background .18s,border-color .18s}
+.clanRankClickable:hover{background:rgba(116,147,255,.1);border-color:rgba(142,171,255,.32)}
+.clanMemberAvatar{width:60px;height:60px;flex:none}
+@media(max-width:520px){#modal .box.clanDetailBox{padding:15px}.clanModalHead .clanCrest{width:54px;height:54px}.clanModalMembers{max-height:30vh}}
+
 /* ---------- мобильная версия ---------- */
 @media (max-width:900px){
 #sidebar{display:none}
@@ -3622,30 +3654,38 @@ function renderProfile(){
  '<div class="kv"><span class="mut">Рейды</span><b>'+(state.modeWins.raid||0)+' / '+(state.modeStats.raid||0)+'</b></div>'+
  '<div class="kv"><span class="mut">Турниры</span><b>'+(state.modeWins.tournament||0)+' / '+(state.modeStats.tournament||0)+'</b></div>'+
  '<div class="kv"><span class="mut">Достижения</span><b>'+Object.keys(state.achievementClaimed||{}).filter(k=>/^a\d+$/.test(k)).length+'/30</b></div><div class="kv"><span class="mut">Титулы</span><b>'+state.unlockedTitles.length+'/10</b></div>'+
- '</div><div class="card glass"><div class="taskSection" style="margin-top:0">НАСТРОЙКИ</div>'+
+ '</div></div>'+
+ '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Сводка результатов</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>'+state.bestWinStreak+'</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>'+state.currentWinStreak+'</b></div><div class="detailStat"><span class="mut">Время в боях</span><b>'+Math.floor((state.playSeconds||0)/3600)+' ч '+Math.floor(((state.playSeconds||0)%3600)/60)+' мин</b></div></div></div>'+
+ '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ ОНЛАЙН-МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">'+history.length+' / 30</span></div>'+(history.length?history.map(m=>'<div class="historyRow"><div><b>'+m.modeName+'</b><div class="mut">'+new Date(m.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div><span class="'+(m.result==='win'?'historyWin':'historyLoss')+'">'+(m.result==='win'?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span><b class="historyRating">'+(m.ratingDelta>0?'+'+m.ratingDelta:m.ratingDelta<0?m.ratingDelta:'—')+'</b></div>').join(''):'<div class="mut">Онлайн-матчей пока нет.</div>')+'</div>';
+
+}
+
+function renderSettings(){
+ const root=$('#scr-settings');
+ root.innerHTML='<div class="hRow"><div><h1>НАСТРО<em>ЙКИ</em></h1><div class="sub">Управление, камера и звук</div></div></div>'+
+ '<div class="card glass"><div class="taskSection" style="margin-top:0">УПРАВЛЕНИЕ</div>'+
  '<div class="setRow"><span class="lbl">Схема управления</span><div class="seg"><button id="segPc" class="'+(state.control==='pc'?'on':'')+'">ПК</button><button id="segT" class="'+(state.control==='touch'?'on':'')+'">СЕНСОР</button></div></div>'+
  '<div class="setRow"><span class="lbl">Чувствительность мыши</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensM+'" id="rM"><b style="width:30px;text-align:right;font-size:12px" id="vM">'+state.sensM.toFixed(1)+'</b></div>'+
  '<div class="setRow"><span class="lbl">Чувствительность обзора</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensT+'" id="rT"><b style="width:30px;text-align:right;font-size:12px" id="vT">'+state.sensT.toFixed(1)+'</b></div>'+
  '<div class="setRow"><span class="lbl">Инверсия оси Y</span><div class="seg"><button id="invOff" class="'+(!state.invertY?'on':'')+'">ВЫКЛ</button><button id="invOn" class="'+(state.invertY?'on':'')+'">ВКЛ</button></div></div>'+
  '<div class="setRow"><span class="lbl">Камера в бою</span><div class="seg"><button id="camTac" class="'+(state.camMode!=='third'?'on':'')+'">ТАКТИЧЕСКАЯ</button><button id="cam3" class="'+(state.camMode==='third'?'on':'')+'">ОТ 3 ЛИЦА</button></div></div>'+
+ '<div class="taskSection">ЗВУК</div>'+
  '<div class="setRow"><span class="lbl">Громкость музыки</span><input type="range" min="0" max="1" step="0.05" value="'+state.musicVol+'" id="rMus"><b style="width:36px;text-align:right;font-size:12px" id="vMus">'+Math.round(state.musicVol*100)+'%</b></div>'+
  '<div class="setRow"><span class="lbl">Громкость эффектов</span><input type="range" min="0" max="1" step="0.05" value="'+state.sfxVol+'" id="rSfx"><b style="width:36px;text-align:right;font-size:12px" id="vSfx">'+Math.round(state.sfxVol*100)+'%</b></div>'+
  '<div class="setRow"><span class="lbl">Звук</span><div class="seg"><button id="sndOn" class="'+(!state.muted?'on':'')+'">ВКЛ</button><button id="sndOff" class="'+(state.muted?'on':'')+'">ВЫКЛ</button></div></div>'+
- '<button class="btn primary big" style="margin-top:12px" id="unlockAll">РАЗБЛОКИРОВАТЬ ВСЕХ ПЕРСОНАЖЕЙ</button><button class="btn big" style="margin-top:12px;border-color:rgba(255,93,71,.5);color:#ffb3a8" id="rst">СБРОСИТЬ ПРОГРЕСС</button>'+
- '</div></div>'+
- '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Сводка результатов</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>'+state.bestWinStreak+'</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>'+state.currentWinStreak+'</b></div><div class="detailStat"><span class="mut">Время в боях</span><b>'+Math.floor((state.playSeconds||0)/3600)+' ч '+Math.floor(((state.playSeconds||0)%3600)/60)+' мин</b></div></div></div>'+
- '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ ОНЛАЙН-МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">'+history.length+' / 30</span></div>'+(history.length?history.map(m=>'<div class="historyRow"><div><b>'+m.modeName+'</b><div class="mut">'+new Date(m.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div><span class="'+(m.result==='win'?'historyWin':'historyLoss')+'">'+(m.result==='win'?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span><b class="historyRating">'+(m.ratingDelta>0?'+'+m.ratingDelta:m.ratingDelta<0?m.ratingDelta:'—')+'</b></div>').join(''):'<div class="mut">Онлайн-матчей пока нет.</div>')+'</div>';
+ '<div class="taskSection">ДАННЫЕ И ПРОГРЕСС</div>'+
+ '<button class="btn primary big" style="margin-top:12px" id="unlockAll">РАЗБЛОКИРОВАТЬ ВСЕХ ПЕРСОНАЖЕЙ</button><button class="btn big" style="margin-top:12px;border-color:rgba(255,93,71,.5);color:#ffb3a8" id="rst">СБРОСИТЬ ПРОГРЕСС</button></div>';
  $('#segPc').onclick=()=>setControl('pc');$('#segT').onclick=()=>setControl('touch');
  $('#rM').oninput=e=>setSensM(e.target.value);$('#rT').oninput=e=>setSensT(e.target.value);
  $('#rMus').oninput=e=>{state.musicVol=+e.target.value;$('#vMus').textContent=Math.round(state.musicVol*100)+'%';SND.vols();save();};
  $('#rSfx').oninput=e=>{state.sfxVol=+e.target.value;$('#vSfx').textContent=Math.round(state.sfxVol*100)+'%';SND.vols();save();SND.sfx('click');};
- $('#sndOn').onclick=()=>{state.muted=false;SND.vols();save();renderProfile();};$('#sndOff').onclick=()=>{state.muted=true;SND.vols();save();renderProfile();};
- $('#invOff').onclick=()=>{state.invertY=false;save();renderProfile();};$('#invOn').onclick=()=>{state.invertY=true;save();renderProfile();};
- $('#camTac').onclick=()=>{state.camMode='tactical';save();renderProfile();};$('#cam3').onclick=()=>{state.camMode='third';save();renderProfile();};
- $('#unlockAll').onclick=()=>{state.owned=CHARS.map(c=>c.id);save();buildFeatured();renderProfile();say2('ВСЕ ПЕРСОНАЖИ РАЗБЛОКИРОВАНЫ');};$('#rst').onclick=resetAll;
+ $('#sndOn').onclick=()=>{state.muted=false;SND.vols();save();renderSettings();};$('#sndOff').onclick=()=>{state.muted=true;SND.vols();save();renderSettings();};
+ $('#invOff').onclick=()=>{state.invertY=false;save();renderSettings();};$('#invOn').onclick=()=>{state.invertY=true;save();renderSettings();};
+ $('#camTac').onclick=()=>{state.camMode='tactical';save();renderSettings();};$('#cam3').onclick=()=>{state.camMode='third';save();renderSettings();};
+ $('#unlockAll').onclick=()=>{state.owned=CHARS.map(c=>c.id);save();buildFeatured();renderSettings();say2('ВСЕ ПЕРСОНАЖИ РАЗБЛОКИРОВАНЫ');};$('#rst').onclick=resetAll;
 }
 
-window.setControl=function(m){state.control=m;applyControl();save();renderProfile();};
+window.setControl=function(m){state.control=m;applyControl();save();if(curScreen==='settings')renderSettings();};
 window.setSensM=function(v){state.sensM=+v;save();const el=$('#vM');if(el)el.textContent=(+v).toFixed(1);};
 window.setSensT=function(v){state.sensT=+v;save();const el=$('#vT');if(el)el.textContent=(+v).toFixed(1);};
 window.resetAll=function(){localStorage.removeItem('igw4');location.reload();};
