@@ -358,6 +358,16 @@ body.pc #hints{display:block}
 .taskSection{margin:24px 0 12px;font:800 13px 'Unbounded';letter-spacing:1px}
 @media (max-width:900px){.taskGrid{grid-template-columns:1fr 1fr}}
 @media (max-width:420px){.taskGrid{grid-template-columns:1fr}}
+/* Progress/profile/clan/reward extensions */
+.ub .t{font-size:9px;font-weight:900;letter-spacing:1px;color:#ffd18b;text-transform:uppercase;text-shadow:0 1px 5px #000,0 0 10px rgba(255,122,26,.55);margin-bottom:3px;text-align:center;white-space:nowrap}
+.taskTabs,.clanTabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.taskTabs button,.clanTabs button{flex:1;min-width:110px}.taskTabs button.active,.clanTabs button.active{border-color:rgba(255,122,26,.65);background:var(--accSoft);color:var(--acc2)}
+.achievementGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.achievementTile{min-height:150px;padding:14px;border:1px solid var(--line);border-radius:17px;background:var(--glassBg);display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;cursor:pointer}.achievementTile .achIcon{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:27px;background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.2),rgba(255,122,26,.12));border:1px solid rgba(255,180,100,.35);box-shadow:0 8px 24px -12px rgba(255,122,26,.65)}.achievementTile.locked{filter:saturate(.45);opacity:.68}.achievementTile b{font:800 10px 'Unbounded';line-height:1.45}.achievementTile small{font-size:9px;color:var(--muted);letter-spacing:1px}
+.titleList{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.titleItem{padding:15px;border:1px solid var(--line);border-radius:15px;background:var(--glassBg);display:flex;align-items:center;gap:12px}.titleItem.locked{opacity:.48;filter:grayscale(.7)}
+.profileHero{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;align-items:center;padding:22px;margin-bottom:16px}.profileHeroAvatar{width:112px;height:112px;border-radius:24px;overflow:hidden;border:1px solid rgba(255,160,80,.45);background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:34px}.profileHeroAvatar img{width:100%;height:100%;object-fit:cover}.profileHero h2{font-size:clamp(18px,2.5vw,27px);overflow-wrap:anywhere}.profileHero .profileRank{color:var(--acc2);font-size:11px;font-weight:800;letter-spacing:1.5px;margin-top:7px}.favoriteHero{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:15px;margin-top:14px}.favoriteHero img{width:72px;height:86px;object-fit:contain;background:rgba(255,255,255,.035);border-radius:11px}
+.clanIdentity{display:flex;align-items:center;gap:15px;padding:18px;border:1px solid var(--line);border-radius:17px;background:var(--glassBg);margin-bottom:14px}.clanCrest{width:68px;height:68px;border-radius:17px;overflow:hidden;background:linear-gradient(135deg,#39200f,#171014);display:grid;place-items:center;font:800 14px 'Unbounded';color:var(--acc2);flex:none}.clanCrest img{width:100%;height:100%;object-fit:cover}.clanListRow{display:flex;align-items:center;gap:12px;padding:13px;border-bottom:1px solid var(--line)}.clanListRow>div:nth-child(2){flex:1;min-width:0}.clanListRow small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.clanSettingsGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.clanSettingsGrid input,.clanSettingsGrid select,.clanSettingsGrid textarea{width:100%;min-width:0;padding:11px;border-radius:10px;border:1px solid var(--line);background:#121216;color:var(--text);font:inherit}.clanSettingsGrid textarea{grid-column:1/-1;min-height:72px;resize:vertical}
+.gRoot.gFullscreen{position:fixed;inset:0;width:100vw;height:100dvh;max-height:100dvh;z-index:120;background:radial-gradient(ellipse at 50% 45%,#202b52 0%,#090d20 46%,#020308 100%);border:0;border-radius:0;padding:clamp(18px,4vw,48px);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}.gRoot.gFullscreen h2{font-size:clamp(18px,4vw,30px);letter-spacing:2px;position:relative;z-index:5}.gRoot.gFullscreen .gStage{height:min(48vh,440px);width:min(100%,780px);flex:none}.gStars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 20%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 35% 65%,#d9e7ff 50%,transparent 70%),radial-gradient(2px 2px at 76% 28%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 88% 72%,#d9e7ff 50%,transparent 70%);background-size:240px 210px;animation:starDrift 12s linear infinite;overflow:hidden}.gStars:before{content:'';position:absolute;inset:-120% -40%;background:repeating-linear-gradient(112deg,transparent 0 48px,rgba(200,225,255,.62) 49px,transparent 51px 94px);opacity:.45;transform:translateY(-20%);animation:meteorFall 2.8s linear infinite}@keyframes meteorFall{to{transform:translateY(75%) translateX(-16%)}}@keyframes starDrift{to{background-position:240px 210px}}.gPlanet{position:absolute;top:50%;width:clamp(90px,19vw,190px);aspect-ratio:1;border-radius:50%;z-index:2;box-shadow:inset -22px -18px 38px rgba(0,0,0,.7),0 0 55px var(--pc);background:radial-gradient(circle at 32% 28%,#fff,var(--pc) 28%,#17213e 76%)}.gPlanet.one{left:8%;--pc:#5bc7ff;animation:planetHitA 2.1s cubic-bezier(.3,.6,.4,1) forwards}.gPlanet.two{right:8%;--pc:#ff8b4a;animation:planetHitB 2.1s cubic-bezier(.3,.6,.4,1) forwards}@keyframes planetHitA{0%{transform:translateX(-130%) rotate(-40deg)}65%{transform:translateX(95%) rotate(160deg)}100%{transform:translateX(105%) scale(.7);opacity:0}}@keyframes planetHitB{0%{transform:translateX(130%) rotate(40deg)}65%{transform:translateX(-95%) rotate(-160deg)}100%{transform:translateX(-105%) scale(.7);opacity:0}}.gStage.cosmic .gCrate{display:none}.gRoot.gFullscreen .sumRes{max-height:34vh;overflow:auto;position:relative;z-index:4}.gRoot.gFullscreen .gBtns{position:relative;z-index:5;width:min(420px,100%);margin-top:14px}
+@media(max-width:600px){.profileHero{grid-template-columns:78px 1fr;padding:15px}.profileHeroAvatar{width:78px;height:78px;border-radius:18px}.clanSettingsGrid{grid-template-columns:1fr}.achievementGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.gRoot.gFullscreen{padding:16px}.gRoot.gFullscreen .gStage{height:42vh}}
+
 /* ---------- мобильная версия ---------- */
 @media (max-width:900px){
 #sidebar{display:none}
@@ -541,13 +551,15 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 
 <div id="main">
 <header id="topbar">
+<button class="iconBtn" data-go="profile" title="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c2-4 6-5 8-5s6 1 8 5"/></svg></button>
 <div class="cur">
 <div class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span id="cCoins">0</span></div>
 <div class="chip gem"><svg viewBox="0 0 24 24"><path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12"/></svg><span id="cCry">0</span></div>
 <div class="chip rate"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-4 8-7 9-3-1-7-4-7-9V6z"/></svg><span id="cRate">1000</span></div>
 </div>
+
 <div class="tbRight">
-<button class="iconBtn" data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c2-4 6-5 8-5s6 1 8 5"/></svg></button>
+
 </div>
 </header>
 <div id="content">
@@ -989,7 +1001,7 @@ const RARN=['','ОБЫЧНЫЙ','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕН�
 const ROLE_RU={tank:'ТАНК',fighter:'БОЕЦ',mage:'СТРЕЛОК',support:'ПОДДЕРЖКА'},roleKey=d=>d.role||(d.type==='ranged'?'mage':d.hp>=450?'tank':'fighter');
 const STAGES=['Пепельный рубеж','Сад камней','Врата ветра','Кузня молотов','Тихая гавань','Мост исполинов','Терраса зари','Лабиринт теней','Обсидиановый круг','Башня дозора','Полынное поле','Трон наместника','Солёные равнины','Ржавый порт','Эхо-каньон','Ледяной чертог','Пыльный караван','Чёрные топи','Зеркальный грот','Кузница бури','Перевал волков','Город песков','Тени маяка','Кровавый прилив','Небесная пристань','Логово виверн','Мёртвый сад','Костяной тракт','Янтарный рубеж','Штормовой вал','Полуночный рынок','Забытый храм','Стеклянная пустыня','Воронья роща','Пепельные врата','Лунная тропа','Железный форт','Туманный причал','Огненные террасы','Цитадель теней','Хрустальный разлом','Грозовой хребет','Мглистые поля','Багровый каньон','Звёздный колодец','Обитель бурь','Чёрная корона','Рассветный бастион','Предел героев','Трон завоевателя'];
 /* ---------- state ---------- */
-const DEF={coins:200,crystals:1200,rating:1000,matchHistory:[],bestWinStreak:0,currentWinStreak:0,fastestWinSeconds:0,owned:['kael','vega','dorn'],team:['kael','vega','dorn'],stage:1,cleared:{},pity:0,summons:0,wins:0,losses:0,kills:0,attacks:0,matches:0,skinOwned:[],skinEquipped:{},control:null,sensM:1,sensT:1,invertY:false,camMode:'tactical',sinceEpic:0,sinceLeg:0,dailyDate:'',dailyKills:0,dailyProgress:{kills:0,attacks:0,matches:0},dailyClaimed:{},achievementClaimed:{},heroProgress:{},heroUpgrades:{},tournamentPoints:0,tournamentWins:0,tournamentLosses:0,modeStats:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},modeWins:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},weeklyDate:'',weeklyProgress:{kills:0,attacks:0,matches:0,wins:0},weeklyClaimed:{},comboBest:0,playSeconds:0,musicVol:.6,sfxVol:.8,muted:false};
+const DEF={coins:200,crystals:1200,rating:1000,onlineWins:0,onlineLosses:0,onlineMatches:0,heroStats:{},unlockedTitles:[],activeTitle:'',matchHistory:[],bestWinStreak:0,currentWinStreak:0,fastestWinSeconds:0,owned:['kael','vega','dorn'],team:['kael','vega','dorn'],stage:1,cleared:{},pity:0,summons:0,wins:0,losses:0,kills:0,attacks:0,matches:0,skinOwned:[],skinEquipped:{},control:null,sensM:1,sensT:1,invertY:false,camMode:'tactical',sinceEpic:0,sinceLeg:0,dailyDate:'',dailyKills:0,dailyProgress:{kills:0,attacks:0,matches:0},dailyClaimed:{},achievementClaimed:{},heroProgress:{},heroUpgrades:{},tournamentPoints:0,tournamentWins:0,tournamentLosses:0,modeStats:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},modeWins:{team:0,survival:0,royale:0,raid:0,tournament:0,ranked:0},weeklyDate:'',weeklyProgress:{kills:0,attacks:0,matches:0,wins:0},weeklyClaimed:{},comboBest:0,playSeconds:0,musicVol:.6,sfxVol:.8,muted:false};
 let state=Object.assign({},DEF);
 try{const s=localStorage.getItem('igw4');if(s){state=Object.assign({},DEF,JSON.parse(s));}}catch(e){}
 if(state.camMode!=='third')state.camMode='tactical';
@@ -1001,12 +1013,12 @@ if(!Array.isArray(state.skinOwned))state.skinOwned=[];if(!state.skinEquipped||ty
 if(!state.dailyProgress||typeof state.dailyProgress!=='object')state.dailyProgress={kills:state.dailyKills||0,attacks:0,matches:0};
 if(!state.dailyClaimed||typeof state.dailyClaimed!=='object')state.dailyClaimed={};
 if(!state.achievementClaimed||typeof state.achievementClaimed!=='object')state.achievementClaimed={};
-if(!state.heroProgress||typeof state.heroProgress!=='object')state.heroProgress={};
+if(!state.heroProgress||typeof state.heroProgress!=='object')state.heroProgress={};if(!state.heroStats||typeof state.heroStats!=='object')state.heroStats={};if(!Array.isArray(state.unlockedTitles))state.unlockedTitles=[];
 if(!state.heroUpgrades||typeof state.heroUpgrades!=='object')state.heroUpgrades={};
 if(!Number.isFinite(state.tournamentPoints))state.tournamentPoints=0;
 if(!Number.isFinite(state.tournamentWins))state.tournamentWins=0;
 if(!Number.isFinite(state.tournamentLosses))state.tournamentLosses=0;
-if(!Number.isFinite(state.rating))state.rating=1000;
+if(!Number.isFinite(state.rating))state.rating=1000;if(!Number.isFinite(state.onlineWins))state.onlineWins=0;if(!Number.isFinite(state.onlineLosses))state.onlineLosses=0;if(!Number.isFinite(state.onlineMatches))state.onlineMatches=0;
 if(!Array.isArray(state.matchHistory))state.matchHistory=[];
 if(!Number.isFinite(state.bestWinStreak))state.bestWinStreak=0;
 if(!Number.isFinite(state.currentWinStreak))state.currentWinStreak=0;
@@ -1033,21 +1045,36 @@ const WEEKLY_TASKS=[
  {id:'weekly_wins',title:'Неделя чемпионов',desc:'Одержите 5 побед',type:'wins',goal:5,coins:800,crystals:75,scope:'weekly'}
 ];
 const ACHIEVEMENTS=[
- {id:'ak5',title:'Первое устранение',desc:'Победите 5 соперников',type:'kills',goal:5,coins:80,crystals:10},
- {id:'ak25',title:'Тактик',desc:'Победите 25 соперников',type:'kills',goal:25,coins:220,crystals:25},
- {id:'ak50',title:'Ветеран',desc:'Победите 50 соперников',type:'kills',goal:50,coins:350,crystals:40},
- {id:'ak100',title:'Сотня устранений',desc:'Победите 100 соперников',type:'kills',goal:100,coins:600,crystals:70},
- {id:'ak300',title:'Абсолютный чемпион',desc:'Победите 300 соперников',type:'kills',goal:300,coins:1500,crystals:180},
- {id:'aa50',title:'Поток атак',desc:'Нанесите 50 успешных базовых попаданий',type:'attacks',goal:50,coins:150,crystals:20},
- {id:'aa250',title:'Мастер комбо',desc:'Нанесите 250 успешных базовых попаданий',type:'attacks',goal:250,coins:450,crystals:55},
- {id:'aa1000',title:'Нескончаемый натиск',desc:'Нанесите 1000 успешных базовых попаданий',type:'attacks',goal:1000,coins:1200,crystals:140},
- {id:'am10',title:'Боец арены',desc:'Сыграйте 10 матчей',type:'matches',goal:10,coins:250,crystals:30},
- {id:'am50',title:'Закалённый воин',desc:'Сыграйте 50 матчей',type:'matches',goal:50,coins:700,crystals:80},
- {id:'aw1',title:'Первая победа',desc:'Выиграйте 1 бой',type:'wins',goal:1,coins:100,crystals:15},
- {id:'aw5',title:'Проверенный чемпион',desc:'Выиграйте 5 боёв',type:'wins',goal:5,coins:250,crystals:30},
- {id:'aw10',title:'Командир',desc:'Выиграйте 10 боёв',type:'wins',goal:10,coins:400,crystals:50},
- {id:'aw25',title:'Покоритель',desc:'Выиграйте 25 боёв',type:'wins',goal:25,coins:800,crystals:100},
- {id:'aw50',title:'Властелин войны',desc:'Выиграйте 50 боёв',type:'wins',goal:50,coins:1500,crystals:200}
+{id:'a01',title:'Несокрушимый',desc:'Выиграйте 100 рейтинговых матчей',type:'rankedWins',goal:100,coins:1200,crystals:120,icon:'🛡️'},
+{id:'a02',title:'Легенда арены',desc:'Достигните рейтинга 2500',type:'rating',goal:2500,coins:1800,crystals:180,icon:'👑'},
+{id:'a03',title:'Без права на ошибку',desc:'Одержите 10 побед подряд',type:'streak',goal:10,coins:900,crystals:90,icon:'⚔️'},
+{id:'a04',title:'Последний выживший',desc:'Победите в 50 матчах королевской битвы',type:'royaleWins',goal:50,coins:900,crystals:90,icon:'🏹'},
+{id:'a05',title:'Командный дух',desc:'Выиграйте 100 командных матчей',type:'teamWins',goal:100,coins:850,crystals:85,icon:'🤝'},
+{id:'a06',title:'Покоритель рейдов',desc:'Завершите 50 рейдов победой',type:'raidWins',goal:50,coins:1000,crystals:110,icon:'🐉'},
+{id:'a07',title:'Охотник на боссов',desc:'Одержите 100 побед в рейдах',type:'raidWins',goal:100,coins:1300,crystals:130,icon:'☠️'},
+{id:'a08',title:'Истребитель',desc:'Совершите 1000 убийств',type:'kills',goal:1000,coins:800,crystals:80,icon:'✦'},
+{id:'a09',title:'Мастер одного',desc:'Проведите 200 матчей за одного персонажа',type:'heroMostMatches',goal:200,coins:800,crystals:80,icon:'🎯'},
+{id:'a10',title:'Коллекционер',desc:'Соберите 100 персонажей',type:'owned',goal:100,coins:1000,crystals:100,icon:'📚'},
+{id:'a11',title:'Истинный коллекционер',desc:'Соберите всех доступных персонажей',type:'owned',goal:CHARS.length,coins:2000,crystals:250,icon:'💎'},
+{id:'a12',title:'Идеальная коллекция',desc:'Получите 100 обликов',type:'skins',goal:100,coins:1100,crystals:120,icon:'🎭'},
+{id:'a13',title:'Безупречный',desc:'Одержите 200 онлайн-побед',type:'wins',goal:200,coins:650,crystals:65,icon:'✨'},
+{id:'a14',title:'Против всех',desc:'Победите в 100 матчах королевской битвы',type:'royaleWins',goal:100,coins:700,crystals:70,icon:'🔥'},
+{id:'a15',title:'Несгибаемая воля',desc:'Совершите 10000 убийств',type:'kills',goal:10000,coins:1200,crystals:120,icon:'🧱'},
+{id:'a16',title:'Мастер комбинаций',desc:'Достигните лучшего комбо в 100 попаданий',type:'combo',goal:100,coins:900,crystals:90,icon:'⚡'},
+{id:'a17',title:'Гроза арены',desc:'Одержите 1000 побед',type:'wins',goal:1000,coins:3000,crystals:300,icon:'🌋'},
+{id:'a18',title:'Верный товарищ',desc:'Выиграйте 250 командных матчей',type:'teamWins',goal:250,coins:1000,crystals:100,icon:'🫱🏻‍🫲🏼'},
+{id:'a19',title:'Турнирная гордость',desc:'Выиграйте 50 турниров',type:'tournamentWins',goal:50,coins:1000,crystals:100,icon:'🏰'},
+{id:'a20',title:'Покоритель кампании',desc:'Пройдите все 30 этапов кампании',type:'stages',goal:30,coins:150,crystals:15,icon:'🏗️'},
+{id:'a21',title:'Военный гений',desc:'Одержите 500 онлайн-побед',type:'wins',goal:500,coins:2000,crystals:200,icon:'🏵️'},
+{id:'a22',title:'Турнирный боец',desc:'Выиграйте 100 турниров',type:'tournamentWins',goal:100,coins:1000,crystals:100,icon:'🏆'},
+{id:'a23',title:'Непобедимый дуэлянт',desc:'Выиграйте 500 рейтинговых матчей',type:'rankedWins',goal:500,coins:1000,crystals:100,icon:'⚔️'},
+{id:'a24',title:'Охотник за редкостями',desc:'Откройте 100 ящиков',type:'summons',goal:100,coins:800,crystals:80,icon:'🌠'},
+{id:'a25',title:'Мастер тактики',desc:'Проведите в боях 50 часов',type:'playHours',goal:50,coins:900,crystals:90,icon:'♟️'},
+{id:'a26',title:'Ветеран',desc:'Проведите 1000 матчей',type:'matches',goal:1000,coins:2500,crystals:250,icon:'🎖️'},
+{id:'a27',title:'Скорость и точность',desc:'Доведите мастерство хотя бы одного бойца до 30 уровня',type:'heroLevel',goal:30,coins:1200,crystals:120,icon:'💫'},
+{id:'a28',title:'Испытание пройдено',desc:'Сыграйте минимум за 100 разных персонажей',type:'uniqueHeroes',goal:100,coins:1800,crystals:180,icon:'🧩'},
+{id:'a29',title:'За гранью возможного',desc:'Получите 20 других достижений',type:'allAchievements',goal:20,coins:1600,crystals:160,icon:'🌌'},
+{id:'a30',title:'Абсолютная легенда',desc:'Получите все 29 остальных достижений',type:'allAchievements',goal:29,coins:5000,crystals:500,icon:'💠'}
 ];
 function localDayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function localWeekKey(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+4-(d.getDay()||7));const y=d.getFullYear(),start=new Date(y,0,1);return y+'-W'+String(Math.ceil((((d-start)/86400000)+1)/7)).padStart(2,'0');}
@@ -1063,7 +1090,7 @@ function awardTaskRewards(task){
  claims[task.id]=1;state.coins+=task.coins;state.crystals+=task.crystals;
  say2('ЗАДАНИЕ ВЫПОЛНЕНО: '+task.title);SND.sfx('reward');
 }
-function taskValue(type){return type==='wins'?state.wins:(type==='kills'?state.kills:(type==='attacks'?state.attacks:(type==='matches'?state.matches:0)));}
+function taskValue(type){return ({wins:state.onlineWins,kills:state.kills,attacks:state.attacks,matches:state.onlineMatches,rating:state.rating,rankedWins:state.modeWins.ranked||0,teamWins:state.modeWins.team||0,royaleWins:state.modeWins.royale||0,raidWins:state.modeWins.raid||0,tournamentWins:state.modeWins.tournament||0,owned:state.owned.length,summons:state.summons,streak:state.bestWinStreak,combo:state.comboBest,skins:state.skinOwned.length,stages:Object.keys(state.cleared||{}).length,playHours:Math.floor((state.playSeconds||0)/3600),heroLevel:Math.max(1,...Object.keys(state.heroProgress||{}).map(id=>heroLevel(id))),uniqueHeroes:Object.keys(state.heroStats||{}).length,heroMostMatches:Math.max(0,...Object.values(state.heroStats||{}).map(x=>Number(x.matches)||0)),allAchievements:Object.keys(state.achievementClaimed||{}).filter(k=>/^a\d+$/.test(k)).length})[type]||0;}
 function updateTaskProgress(kind){
  ensureDailyReset();ensureWeeklyReset();
  if(kind==='kill'){state.dailyProgress.kills=(state.dailyProgress.kills||0)+1;state.dailyKills=state.dailyProgress.kills;state.weeklyProgress.kills=(state.weeklyProgress.kills||0)+1;}
@@ -3013,6 +3040,28 @@ $('#snav').innerHTML=NAV.map(x=>'<button data-go="'+x[0]+'">'+x[2]+'<span>'+x[1]
 $('#tabbar').innerHTML=NAV.filter(x=>x[0]!=='profile').map(x=>'<button data-go="'+x[0]+'">'+x[2]+'<span>'+x[1]+'</span></button>').join('');
 /* ---------- social hub ---------- */
 function socialEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function clanAvatarData(file){
+ return new Promise((resolve,reject)=>{
+  if(!file||file.size>8*1024*1024){reject(new Error('Изображение должно быть меньше 8 МБ'));return;}
+  const reader=new FileReader();
+  reader.onerror=()=>reject(new Error('Не удалось прочитать изображение'));
+  reader.onload=()=>{
+   const img=new Image();img.onerror=()=>reject(new Error('Неподдерживаемый файл изображения'));
+   img.onload=()=>{
+    const canvas=document.createElement('canvas'),size=256;canvas.width=size;canvas.height=size;
+    const scale=Math.max(size/img.width,size/img.height),w=img.width*scale,h=img.height*scale;
+    canvas.getContext('2d').drawImage(img,(size-w)/2,(size-h)/2,w,h);
+    resolve(canvas.toDataURL('image/jpeg',.78));
+   };img.src=String(reader.result||'');
+  };reader.readAsDataURL(file);
+ });
+}
+document.addEventListener('change',async e=>{
+ const input=e.target.closest('#clanAvatarFile,#clanEditAvatarFile');if(!input||!input.files?.[0])return;
+ const target=document.getElementById(input.id==='clanAvatarFile'?'clanAvatar':'clanEditAvatar');
+ try{target.value=await clanAvatarData(input.files[0]);say2('АВАТАР ПОДГОТОВЛЕН');}
+ catch(err){say2(err.message||'ОШИБКА АВАТАРА');input.value='';}
+});
 async function socialRequest(path,body){
  if(!cloudToken)throw new Error(window.__igwAuthError||'Аккаунт Telegram не подключён. Перезапусти мини-приложение из бота.');
  const response=await fetch(CLOUD_API+'/api/social'+path,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json','authorization':'Bearer '+cloudToken},body:body===undefined?undefined:JSON.stringify(body)});
@@ -3063,37 +3112,49 @@ async function refreshFriendPresence(){
  }catch(e){}
 }
 function startSocialPresence(){if(socialPresenceTimer)return;heartbeatPresence();lastPresenceHeartbeat=Date.now();socialPresenceTimer=setInterval(()=>{if(document.visibilityState!=='visible')return;if(Date.now()-lastPresenceHeartbeat>=20000){lastPresenceHeartbeat=Date.now();heartbeatPresence();}refreshFriendPresence();},5000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){lastPresenceHeartbeat=Date.now();heartbeatPresence();refreshFriendPresence();}});}
-let socialTab='friends',selectedFriendId=null,selectedFriendStats=null;
+let socialTab='friends',clanTab='ranking',selectedFriendId=null,selectedFriendStats=null;
 let socialSnapshot=null,clanSnapshot=null,roomSnapshot=null;
 async function renderSocial(){
  const root=$('#scr-social');
- root.innerHTML='<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Друзья и кланы — каждый в своей вкладке</div></div><span class="tag">TELEGRAM ONLINE</span></div><div class="socialLoading card glass">ЗАГРУЖАЕМ СОЦИАЛЬНЫЕ ДАННЫЕ…</div>';
- if(!cloudToken){let raw=String(window.__igwAuthError||'Аккаунт Telegram ещё не подключён.');const reason=socialEsc(raw);root.querySelector('.socialLoading').innerHTML='<b>НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ АККАУНТ</b><div class="mut" style="margin:8px 0 14px">'+reason+'</div><button class="btn primary" data-social-retry>ПОВТОРИТЬ АВТОРИЗАЦИЮ</button>';return;}
+ root.innerHTML='<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Друзья и кланы</div></div><span class="tag">TELEGRAM ONLINE</span></div><div class="socialLoading card glass">ЗАГРУЖАЕМ…</div>';
+ if(!cloudToken){root.querySelector('.socialLoading').innerHTML='<button class="btn primary" data-social-retry>ПОВТОРИТЬ АВТОРИЗАЦИЮ</button>';return;}
  try{
-  const [data,clans]=await Promise.all([socialRequest('/'),socialRequest('/clans')]);
+  const [data,clans]=await Promise.all([socialRequest('/'),socialRequest('/clans')]);socialSnapshot=data;clanSnapshot=clans;
   const clanMembers=data.clan?await socialRequest('/clans/members'):{members:[]};
-  socialSnapshot=data;clanSnapshot=clans;
-  const tabbar='<div class="socialHubTabs"><button class="btn '+(socialTab==='friends'?'active':'')+'" data-social-tab="friends">'+IC.users+'<span>ДРУЗЬЯ<small>'+(data.friends||[]).length+' в списке</small></span></button><button class="btn '+(socialTab==='clans'?'active':'')+'" data-social-tab="clans">'+IC.users+'<span>КЛАНЫ<small>'+(data.clan?'Состою в клане':'Поиск и управление')+'</small></span></button></div>';
+  const canManage=data.clan&&['leader','coleader'].includes(data.clan.role);
+  const requests=canManage?await socialRequest('/clans/requests'):{requests:[]};
+  const mainTabs='<div class="socialHubTabs"><button class="btn '+(socialTab==='friends'?'active':'')+'" data-social-tab="friends">ДРУЗЬЯ</button><button class="btn '+(socialTab==='clans'?'active':'')+'" data-social-tab="clans">КЛАНЫ</button></div>';
   let body='';
   if(socialTab==='friends'){
    const friendRows=(data.friends||[]).map(u=>'<button class="socialPerson selectable '+(selectedFriendId===String(u.id)?'selected':'')+'" data-friend-select="'+socialEsc(u.id)+'"><div class="socialAvatar">'+(u.photoUrl?'<img src="'+socialEsc(u.photoUrl)+'" alt="">':'✦')+'</div><div class="socialPersonInfo"><b>'+socialEsc(u.firstName||u.username||'Игрок')+'</b><small>'+(u.username?'@'+socialEsc(u.username):'ID '+socialEsc(u.id))+'</small></div><span class="socialOnline '+(u.online?'':'offline')+'" data-friend-id="'+socialEsc(u.id)+'">'+(u.online?'В СЕТИ':'НЕ В СЕТИ')+'</span></button>').join('')||'<div class="socialEmpty">Пока нет друзей. Добавь игрока по Telegram ID или username.</div>';
    const incoming=(data.incoming||[]).map(x=>'<div class="socialPerson"><div class="socialAvatar">✦</div><div class="socialPersonInfo"><b>'+socialEsc(x.user.firstName||x.user.username||'Игрок')+'</b><small>'+(x.user.username?'@'+socialEsc(x.user.username):'ID '+socialEsc(x.user.id))+'</small></div><div class="socialActions"><button class="btn primary" data-social-action="friend-accept" data-id="'+socialEsc(x.requestId)+'">ПРИНЯТЬ</button><button class="btn" data-social-action="friend-decline" data-id="'+socialEsc(x.requestId)+'">ОТКЛОНИТЬ</button></div></div>').join('')||'<div class="socialEmpty">Новых заявок нет.</div>';
-   let detail='';
-   const selected=(data.friends||[]).find(u=>String(u.id)===String(selectedFriendId));
+   let detail='';const selected=(data.friends||[]).find(u=>String(u.id)===String(selectedFriendId));
    if(selected){
     const st=selectedFriendStats||{};
-    detail='<div class="friendDetail"><div class="socialPerson" style="padding:0;border:0;background:transparent"><div class="socialAvatar" style="width:48px;height:48px">'+(selected.photoUrl?'<img src="'+socialEsc(selected.photoUrl)+'" alt="">':'✦')+'</div><div class="socialPersonInfo"><b>'+socialEsc(selected.firstName||selected.username||'Игрок')+'</b><small>'+(selected.username?'@'+socialEsc(selected.username):'ID '+socialEsc(selected.id))+' · '+(selected.online?'В СЕТИ':'НЕ В СЕТИ')+'</small></div></div><div class="friendDetailActions"><button class="btn primary" data-social-action="room-invite" data-id="'+socialEsc(selected.id)+'">ПРИГЛАСИТЬ В ЛОББИ</button><button class="btn" data-social-action="friend-stats" data-id="'+socialEsc(selected.id)+'">СТАТИСТИКА ИГРОКА</button><button class="btn" data-social-action="message" data-id="'+socialEsc(selected.id)+'" data-username="'+socialEsc(selected.username||'')+'">НАПИСАТЬ</button><button class="btn" data-social-action="clan-invite-friend" data-id="'+socialEsc(selected.id)+'" '+(data.clan?'':'disabled')+'>ПРИГЛАСИТЬ В КЛАН</button><button class="btn" data-social-action="friend-remove" data-id="'+socialEsc(selected.id)+'">УДАЛИТЬ ИЗ ДРУЗЕЙ</button></div>'+(selectedFriendStats?'<div class="detailStats"><div class="detailStat"><span class="mut">Рейтинг</span><b>'+Number(st.rating||1000)+'</b></div><div class="detailStat"><span class="mut">Победы</span><b>'+Number(st.wins||0)+'</b></div><div class="detailStat"><span class="mut">Бои</span><b>'+Number(st.battles||0)+'</b></div><div class="detailStat"><span class="mut">Очки турнира</span><b>'+Number(st.tournamentPoints||0)+'</b></div></div>':'')+'</div>';
+    detail='<div class="friendDetail"><div class="socialPerson" style="padding:0;border:0;background:transparent"><div class="socialAvatar" style="width:48px;height:48px">'+(selected.photoUrl?'<img src="'+socialEsc(selected.photoUrl)+'" alt="">':'✦')+'</div><div class="socialPersonInfo"><b>'+socialEsc(selected.firstName||selected.username||'Игрок')+'</b><small>'+(selected.username?'@'+socialEsc(selected.username):'ID '+socialEsc(selected.id))+' · '+(selected.online?'В СЕТИ':'НЕ В СЕТИ')+'</small></div></div><div class="friendDetailActions"><button class="btn primary" data-social-action="room-invite" data-id="'+socialEsc(selected.id)+'">ПРИГЛАСИТЬ В ЛОББИ</button><button class="btn" data-social-action="friend-stats" data-id="'+socialEsc(selected.id)+'">СТАТИСТИКА ИГРОКА</button><button class="btn" data-social-action="message" data-id="'+socialEsc(selected.id)+'" data-username="'+socialEsc(selected.username||'')+'">НАПИСАТЬ</button><button class="btn" data-social-action="clan-invite-friend" data-id="'+socialEsc(selected.id)+'" '+(data.clan&&canManage?'':'disabled')+'>ПРИГЛАСИТЬ В КЛАН</button><button class="btn" data-social-action="friend-remove" data-id="'+socialEsc(selected.id)+'">УДАЛИТЬ ИЗ ДРУЗЕЙ</button></div>'+(selectedFriendStats?'<div class="detailStats"><div class="detailStat"><span class="mut">Рейтинг</span><b>'+Number(st.rating||1000)+'</b></div><div class="detailStat"><span class="mut">Победы</span><b>'+Number(st.wins||0)+'</b></div><div class="detailStat"><span class="mut">Бои</span><b>'+Number(st.battles||0)+'</b></div><div class="detailStat"><span class="mut">Очки турнира</span><b>'+Number(st.tournamentPoints||0)+'</b></div></div>':'')+'</div>';
    }
    body='<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>СПИСОК ДРУЗЕЙ</h2><p class="mut">Нажми на игрока, чтобы открыть действия</p></div><span class="socialCount">'+(data.friends||[]).length+'</span></div><div class="socialForm"><input id="friendTarget" placeholder="@username или Telegram ID"><button class="btn primary" data-social-action="friend-add">ДОБАВИТЬ</button></div><div class="socialList">'+friendRows+'</div>'+detail+'<div class="socialSubhead">ВХОДЯЩИЕ ЗАЯВКИ</div><div class="socialList">'+incoming+'</div></section>';
   }else{
-   const clan=data.clan?'<div class="clanBanner"><div class="clanMark">['+socialEsc(data.clan.tag)+']</div><div class="clanInfo"><h2>'+socialEsc(data.clan.name)+'</h2><span>'+data.clan.members+' УЧАСТНИКОВ · '+(data.clan.role==='leader'?'ГЛАВА':'УЧАСТНИК')+'</span></div><button class="btn" data-social-action="clan-leave">ПОКИНУТЬ</button></div><div class="socialForm"><input id="clanInviteTarget" placeholder="@username или Telegram ID"><button class="btn primary" data-social-action="clan-invite">ПРИГЛАСИТЬ</button></div>':'<div class="clanCreate"><h3>СОЗДАТЬ КЛАН</h3><p class="mut">Собери команду и приглашай друзей.</p><div class="socialForm"><input id="clanName" maxlength="24" placeholder="Название клана"><input id="clanTag" maxlength="5" placeholder="ТЕГ"><button class="btn primary" data-social-action="clan-create">СОЗДАТЬ</button></div></div>';
-   const memberRows=(clanMembers.members||[]).map(m=>'<div class="socialPerson"><div class="socialAvatar">'+(m.photoUrl?'<img src="'+socialEsc(m.photoUrl)+'" alt="">':'✦')+'</div><div class="socialPersonInfo"><b>'+socialEsc(m.firstName||m.username||'Игрок')+'</b><small>'+(m.username?'@'+socialEsc(m.username):'')+' · '+(m.role==='leader'?'ГЛАВА':'УЧАСТНИК')+'</small></div><span class="socialOnline '+(m.online?'':'offline')+'">'+(m.online?'В СЕТИ':'НЕ В СЕТИ')+'</span></div>').join('')||'<div class="socialEmpty">В клане пока нет участников.</div>';
-   const clanInv=(data.clanInvites||[]).map(x=>'<div class="socialPerson"><div class="socialPersonInfo"><b>['+socialEsc(x.tag)+'] '+socialEsc(x.clanName)+'</b><small>Приглашение от '+socialEsc(x.from)+'</small></div><div class="socialActions"><button class="btn primary" data-social-action="clan-invite-accept" data-id="'+socialEsc(x.id)+'">ВСТУПИТЬ</button><button class="btn" data-social-action="clan-invite-decline" data-id="'+socialEsc(x.id)+'">ОТКЛОНИТЬ</button></div></div>').join('')||'<div class="socialEmpty">Нет приглашений в кланы.</div>';
-   const clanRows=(clans.clans||[]).filter(x=>!data.clan||x.id!==data.clan.id).map(x=>'<div class="clanListRow"><div><b>['+socialEsc(x.tag)+'] '+socialEsc(x.name)+'</b><small>'+x.members+' / 50 участников</small></div>'+(data.clan?'':'<button class="btn" data-social-action="clan-join" data-id="'+socialEsc(x.id)+'">ВСТУПИТЬ</button>')+'</div>').join('')||'<div class="socialEmpty">Пока нет открытых кланов.</div>';
-   body='<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>МОЙ КЛАН</h2><p class="mut">Создай клан или вступи в существующий</p></div><span class="socialCount">'+(data.clan?'1':'0')+'</span></div>'+clan+(data.clan?'<div class="socialSubhead">УЧАСТНИКИ КЛАНА</div><div class="socialList">'+memberRows+'</div>':'')+'<div class="socialSubhead">ПРИГЛАШЕНИЯ В КЛАН</div><div class="socialList">'+clanInv+'</div><div class="socialSubhead">ОТКРЫТЫЕ КЛАНЫ</div><div class="socialList">'+clanRows+'</div></section>';
+   const subTabs='<div class="clanTabs"><button class="btn '+(clanTab==='ranking'?'active':'')+'" data-clan-tab="ranking">РЕЙТИНГ КЛАНОВ</button><button class="btn '+(clanTab==='mine'?'active':'')+'" data-clan-tab="mine">МОЙ КЛАН</button></div>';
+   if(clanTab==='ranking'){
+    const rows=(clans.clans||[]).map((x,i)=>'<div class="clanListRow"><div class="clanCrest">'+(x.avatarUrl?'<img src="'+socialEsc(x.avatarUrl)+'" alt="">':'['+socialEsc(x.tag)+']')+'</div><div><b>#'+(i+1)+' · '+socialEsc(x.name)+' ['+socialEsc(x.tag)+']</b><small>'+socialEsc(x.description||'Без описания')+' · '+x.members+'/50 · рейтинг '+(x.rating||0)+' · '+(x.visibility==='closed'?'ПО ЗАЯВКАМ':'ОТКРЫТЫЙ')+'</small></div>'+(data.clan?'':'<button class="btn '+(x.visibility==='open'?'primary':'')+'" data-social-action="clan-join" data-id="'+socialEsc(x.id)+'">'+(x.visibility==='closed'?'ПОДАТЬ ЗАЯВКУ':'ВСТУПИТЬ')+'</button>')+'</div>').join('')||'<div class="socialEmpty">Кланов пока нет.</div>';
+    body=subTabs+'<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><h2>РЕЙТИНГ КЛАНОВ</h2><span class="socialCount">'+(clans.clans||[]).length+'</span></div><div class="socialList">'+rows+'</div></section>';
+   }else if(!data.clan){
+    body=subTabs+'<section class="card glass socialPanelCosmic"><h2>СОЗДАТЬ КЛАН</h2><p class="mut">Создай собственное сообщество. Открытый клан принимает игроков сразу, закрытый — по заявкам.</p><div class="clanSettingsGrid"><input id="clanName" maxlength="24" placeholder="Название (3–24)"><input id="clanTag" maxlength="5" placeholder="ТЕГ"><label class="mut">Аватар клана<input id="clanAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="clanAvatar" type="hidden"></label><select id="clanVisibility"><option value="open">Открытый</option><option value="closed">Закрытый · по заявкам</option></select><textarea id="clanDescription" maxlength="240" placeholder="Описание клана"></textarea></div><button class="btn primary big" data-social-action="clan-create">СОЗДАТЬ КЛАН</button></section>';
+   }else{
+    const cl=data.clan;
+    const memberRows=(clanMembers.members||[]).map(m=>{const roleName=m.role==='leader'?'ЛИДЕР':m.role==='coleader'?'СО-ЛИДЕР':'УЧАСТНИК';const controls=cl.role==='leader'&&m.role!=='leader'?'<button class="btn" data-social-action="clan-role" data-id="'+socialEsc(m.id)+'" data-role="'+(m.role==='coleader'?'member':'coleader')+'">'+(m.role==='coleader'?'СНЯТЬ СО-ЛИДЕРА':'СДЕЛАТЬ СО-ЛИДЕРОМ')+'</button>':'';const kick=canManage&&m.role!=='leader'&&(cl.role==='leader'||m.role!=='coleader')?'<button class="btn" data-social-action="clan-kick" data-id="'+socialEsc(m.id)+'">ИСКЛЮЧИТЬ</button>':'';return '<div class="socialPerson"><div class="socialAvatar">'+(m.photoUrl?'<img src="'+socialEsc(m.photoUrl)+'" alt="">':'✦')+'</div><div class="socialPersonInfo"><b>'+socialEsc(m.firstName||m.username||'Игрок')+'</b><small>'+roleName+'</small></div><div class="socialActions">'+controls+kick+'</div></div>';}).join('');
+    const reqRows=(requests.requests||[]).map(r=>'<div class="socialPerson"><b>'+socialEsc(r.user.firstName||r.user.username||'Игрок')+'</b><button class="btn primary" data-social-action="clan-request-accept" data-id="'+socialEsc(r.id)+'">ПРИНЯТЬ</button><button class="btn" data-social-action="clan-request-decline" data-id="'+socialEsc(r.id)+'">ОТКЛОНИТЬ</button></div>').join('')||'<div class="socialEmpty">Новых заявок нет.</div>';
+    body=subTabs+'<section class="card glass socialPanelCosmic"><div class="clanIdentity"><div class="clanCrest">'+(cl.avatarUrl?'<img src="'+socialEsc(cl.avatarUrl)+'" alt="">':'['+socialEsc(cl.tag)+']')+'</div><div style="flex:1;min-width:0"><h2>'+socialEsc(cl.name)+'</h2><div class="mut">['+socialEsc(cl.tag)+'] · '+cl.members+'/50 · '+(cl.visibility==='closed'?'ЗАКРЫТЫЙ':'ОТКРЫТЫЙ')+'</div><div class="mut">'+socialEsc(cl.description||'Описание не добавлено')+'</div></div></div>'+
+    (canManage?'<div class="clanSettingsGrid"><input id="clanEditName" maxlength="24" value="'+socialEsc(cl.name)+'" placeholder="Название"><input id="clanEditTag" maxlength="5" value="'+socialEsc(cl.tag)+'" placeholder="Тег"><label class="mut">Изменить аватар<input id="clanEditAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="clanEditAvatar" type="hidden" value="'+socialEsc(cl.avatarUrl||'')+'"></label><select id="clanEditVisibility"><option value="open" '+(cl.visibility==='open'?'selected':'')+'>Открытый</option><option value="closed" '+(cl.visibility==='closed'?'selected':'')+'>Закрытый · по заявкам</option></select><textarea id="clanEditDescription" maxlength="240" placeholder="Описание">'+socialEsc(cl.description||'')+'</textarea></div><button class="btn primary" data-social-action="clan-settings">СОХРАНИТЬ НАСТРОЙКИ</button><div class="socialForm" style="margin-top:12px"><input id="clanInviteTarget" placeholder="@username или Telegram ID"><button class="btn" data-social-action="clan-invite">ПРИГЛАСИТЬ</button></div>':'')+
+    '<div class="socialSubhead">УЧАСТНИКИ · '+cl.members+'</div><div class="socialList">'+memberRows+'</div>'+
+    (canManage?'<div class="socialSubhead">ЗАЯВКИ НА ВСТУПЛЕНИЕ</div><div class="socialList">'+reqRows+'</div>':'')+
+    '<div style="margin-top:14px"><button class="btn" data-social-action="clan-leave">ПОКИНУТЬ КЛАН</button></div></section>';
+   }
   }
-  root.innerHTML='<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Играй вместе. Собирай команду. Создавай кланы.</div></div><span class="tag ok">АККАУНТ ПОДКЛЮЧЁН</span></div>'+tabbar+body+'<div class="socialFoot">Статус присутствия обновляется автоматически. Приглашения в лобби доступны друзьям.</div>';
- }catch(error){root.innerHTML='<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Друзья и кланы</div></div></div><div class="card glass socialError">'+socialEsc(error.message)+'<button class="btn" data-social-action="refresh">ПОВТОРИТЬ</button></div>';}
+  const clanInv=(data.clanInvites||[]).map(x=>'<div class="socialPerson"><b>['+socialEsc(x.tag)+'] '+socialEsc(x.clanName)+'</b><small>Приглашение от '+socialEsc(x.from)+'</small><button class="btn primary" data-social-action="clan-invite-accept" data-id="'+socialEsc(x.id)+'">ВСТУПИТЬ</button><button class="btn" data-social-action="clan-invite-decline" data-id="'+socialEsc(x.id)+'">ОТКЛОНИТЬ</button></div>').join('');
+  root.innerHTML='<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Играй вместе. Создавай кланы.</div></div><span class="tag ok">АККАУНТ ПОДКЛЮЧЁН</span></div>'+mainTabs+body+(clanInv?'<div class="card glass" style="margin-top:14px"><div class="socialSubhead">ПРИГЛАШЕНИЯ В КЛАНЫ</div>'+clanInv+'</div>':'');
+ }catch(error){root.innerHTML='<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1></div></div><div class="card glass socialError">'+socialEsc(error.message)+'<button class="btn" data-social-action="refresh">ПОВТОРИТЬ</button></div>';}
 }
 const partyQueueConnecting=new Set();
 async function joinPartyQueue(room){
@@ -3121,24 +3182,36 @@ async function renderLobby(){
    return;
   }
   const members=(room.members||[]).map(m=>lobbyMemberHtml(m,room)).join('');
-  const slots=Array.from({length:Math.max(0,6-(room.members||[]).length)},()=>'<div class="lobbyMember empty">✧<b>СВОБОДНО</b><small>Ожидает игрока</small></div>').join('');
+  const roomCaps={ranked:1,team:2,tournament:2,survival:3,raid:3,royale:6},roomCap=roomCaps[room.mode]||6;const slots=Array.from({length:Math.max(0,roomCap-(room.members||[]).length)},()=>'<div class="lobbyMember empty">✧<b>СВОБОДНО</b><small>Ожидает игрока</small></div>').join('');
   const leader=String(room.leaderId)===String(window.__igwAccount?.id||'');
   const modeNames={ranked:'Рейтинговый бой',team:'Командный бой',survival:'Выживание',royale:'Королевская битва',raid:'Рейд на босса',tournament:'Турнир'};
   const inviteRows=(friends.friends||[]).map(u=>'<div class="lobbyFriendRow"><div class="socialAvatar">'+(u.photoUrl?'<img src="'+socialEsc(u.photoUrl)+'" alt="">':'✦')+'</div><div><b>'+socialEsc(u.firstName||u.username||'Игрок')+'</b><small>'+(u.online?'В сети':'Не в сети')+'</small></div><button class="btn" data-social-action="room-invite" data-id="'+socialEsc(u.id)+'">+</button></div>').join('')||'<div class="socialEmpty">Сначала добавь друзей в разделе «Социум».</div>';
-  root.innerHTML='<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Отряд собран — выбери режим или пригласи друзей.</div></div><span class="tag ok">'+(leader?'ТЫ ЛИДЕР':'В ОТРЯДЕ')+'</span></div><div class="lobbyHero"><div class="lobbyTop"><div><h2>ОТРЯД '+String(room.id).slice(0,8).toUpperCase()+'</h2><div class="mut">'+({public:'ОТКРЫТОЕ ЛОББИ',friends:'ТОЛЬКО ДЛЯ ДРУЗЕЙ',private:'ПО ПРИГЛАШЕНИЮ'}[room.visibility]||'ЛОББИ')+' · '+(room.members||[]).length+'/6</div></div><div class="lobbyMemberActions">'+(leader?'<button class="btn" data-lobby-visibility>ИЗМЕНИТЬ ДОСТУП</button>':'')+'<button class="btn" data-social-action="room-leave">ПОКИНУТЬ</button></div></div><div class="lobbyMembers">'+members+slots+'</div><div class="lobbyTop"><span class="tag">'+(room.mode?modeNames[room.mode]||room.mode:'РЕЖИМ НЕ ВЫБРАН')+'</span><span class="mut">'+(room.members||[]).filter(m=>m.ready).length+'/'+(room.members||[]).length+' ГОТОВЫ</span></div><div class="lobbyActions">'+(leader?'<button class="btn" data-lobby-invite-open>ПРИГЛАСИТЬ</button><button class="btn primary" data-lobby-play>ИГРАТЬ</button>':'<button class="btn" disabled>ПРИГЛАШАЕТ ЛИДЕР</button><button class="btn primary" disabled>ОЖИДАЕМ ЛИДЕРА</button>')+'</div></div><div class="lobbyBelow"><section class="lobbyInfoCard"><h3>ПРИГЛАСИТЬ ДРУЗЕЙ</h3><div class="lobbyInviteList">'+inviteRows+'</div></section><section class="lobbyInfoCard"><h3>УПРАВЛЕНИЕ ОТРЯДОМ</h3><p class="mut">Лидер управляет доступом и запускает подбор. После выхода лидера управление автоматически передаётся следующему участнику.</p>'+(leader?'<button class="btn" style="margin-top:12px" data-lobby-visibility>'+ (room.visibility==='public'?'ЗАКРЫТЬ ЛОББИ':room.visibility==='friends'?'ОТКРЫТЬ ДЛЯ ВСЕХ':'ОТКРЫТЬ ЛОББИ')+'</button>':'')+'</section></div>';
+  root.innerHTML='<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Отряд собран — выбери режим или пригласи друзей.</div></div><span class="tag ok">'+(leader?'ТЫ ЛИДЕР':'В ОТРЯДЕ')+'</span></div><div class="lobbyHero"><div class="lobbyTop"><div><h2>ОТРЯД '+String(room.id).slice(0,8).toUpperCase()+'</h2><div class="mut">'+({public:'ОТКРЫТОЕ ЛОББИ',friends:'ТОЛЬКО ДЛЯ ДРУЗЕЙ',private:'ПО ПРИГЛАШЕНИЮ'}[room.visibility]||'ЛОББИ')+' · '+(room.members||[]).length+'/'+roomCap+'</div></div><div class="lobbyMemberActions">'+(leader?'<button class="btn" data-lobby-visibility>ИЗМЕНИТЬ ДОСТУП</button>':'')+'<button class="btn" data-social-action="room-leave">ПОКИНУТЬ</button></div></div><div class="lobbyMembers">'+members+slots+'</div><div class="lobbyTop"><span class="tag">'+(room.mode?modeNames[room.mode]||room.mode:'РЕЖИМ НЕ ВЫБРАН')+'</span><span class="mut">'+(room.members||[]).filter(m=>m.ready).length+'/'+(room.members||[]).length+' ГОТОВЫ</span></div><div class="lobbyActions">'+(leader?'<button class="btn" data-lobby-invite-open>ПРИГЛАСИТЬ</button><button class="btn" data-lobby-mode-open>РЕЖИМ</button><button class="btn primary" data-lobby-play '+((room.members||[]).some(m=>!m.ready)?'disabled':'')+'>ИГРАТЬ</button>':'<button class="btn" disabled>ПРИГЛАШАЕТ ЛИДЕР</button><button class="btn primary" disabled>ОЖИДАЕМ ЛИДЕРА</button>')+'</div></div><div class="lobbyBelow"><section class="lobbyInfoCard"><h3>ПРИГЛАСИТЬ ДРУЗЕЙ</h3><div class="lobbyInviteList">'+inviteRows+'</div></section><section class="lobbyInfoCard"><h3>УПРАВЛЕНИЕ ОТРЯДОМ</h3><p class="mut">Лидер управляет доступом и запускает подбор. После выхода лидера управление автоматически передаётся следующему участнику.</p>'+(leader?'<button class="btn" style="margin-top:12px" data-lobby-visibility>'+ (room.visibility==='public'?'ЗАКРЫТЬ ЛОББИ':room.visibility==='friends'?'ОТКРЫТЬ ДЛЯ ВСЕХ':'ОТКРЫТЬ ЛОББИ')+'</button>':'')+'</section></div>';
  if(room.status==='queueing')joinPartyQueue(room);
   }catch(error){root.innerHTML='<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Ошибка загрузки комнаты</div></div></div><div class="card glass socialError">'+socialEsc(error.message)+'<button class="btn" data-social-action="lobby-refresh">ПОВТОРИТЬ</button></div>';}
 }
 document.addEventListener('click',async e=>{
  const tab=e.target.closest('[data-social-tab]');if(tab){socialTab=tab.dataset.socialTab;selectedFriendStats=null;renderSocial();return;}
+  const clanTabButton=e.target.closest('[data-clan-tab]');if(clanTabButton){clanTab=clanTabButton.dataset.clanTab;renderSocial();return;}
  const select=e.target.closest('[data-friend-select]');if(select){selectedFriendId=select.dataset.friendSelect;selectedFriendStats=null;renderSocial();return;}
  const play=e.target.closest('[data-lobby-play]');if(play){
   if(!roomSnapshot?.room){say2('СОЗДАЙ ЛОББИ ИЛИ НАЧНИ ПОИСК ИЗ АРЕНЫ');return;}
-  openModal('<h2>ВЫБОР РЕЖИМА</h2><p class="mut">Выбери онлайн-режим для отряда. Рейтинг доступен только одному игроку без друзей в лобби.</p><div class="lobbyModeGrid">'+[['ranked','РЕЙТИНГОВЫЙ БОЙ','Только в одиночку'],['team','КОМАНДНЫЙ БОЙ','2 игрока · по 3 бойца'],['survival','ВЫЖИВАНИЕ','3 игрока · по 1 бойцу'],['royale','КОРОЛЕВСКАЯ БИТВА','6 игроков · по 1 бойцу'],['raid','РЕЙД НА БОССА','3 игрока · по 1 бойцу'],['tournament','ТУРНИР','2 игрока · по 3 бойца']].map((m)=>{const locked=m[0]==='ranked'&&(roomSnapshot.room.members||[]).length>1;return '<button class="lobbyModeChoice '+(m[0]==='team'?'active':'')+'" data-lobby-mode="'+m[0]+'" '+(locked?'disabled title="Рейтинговый режим недоступен с друзьями"':'')+'><b>'+m[1]+'</b><small>'+(locked?'Недоступно: покинь лобби с друзьями':m[2])+'</small></button>';}).join('')+'</div><button class="btn primary big" data-lobby-confirm>ПОДТВЕРДИТЬ</button><button class="btn big" data-lobby-modal-close>ОТМЕНА</button>');
+  const room=roomSnapshot.room,members=room.members||[];
+  if(members.some(m=>!m.ready)){say2('СНАЧАЛА ВСЕ УЧАСТНИКИ ДОЛЖНЫ НАЖАТЬ «ГОТОВ»');return;}
+  if(!room.mode){say2('ЛИДЕРУ НУЖНО ВЫБРАТЬ РЕЖИМ');return;}
+  if(room.mode==='ranked'&&members.length>1){say2('РЕЙТИНГ ДОСТУПЕН ТОЛЬКО В ОДИНОЧКУ');return;}
+  play.disabled=true;
+  try{await socialRequest('/rooms/start',{mode:room.mode});say2('ПОДБОР ЗАПУЩЕН');await renderLobby();}
+  catch(err){say2(err.message||'НЕ УДАЛОСЬ ЗАПУСТИТЬ ПОДБОР');play.disabled=false;}
+  return;
+ }
+ const modeOpen=e.target.closest('[data-lobby-mode-open]');if(modeOpen){
+  if(!roomSnapshot?.room||String(roomSnapshot.room.leaderId)!==String(window.__igwAccount?.id||''))return;
+  openModal('<h2>ВЫБОР РЕЖИМА</h2><p class="mut">Выбери режим. Количество мест в лобби изменится автоматически. Рейтинг доступен только в одиночку.</p><div class="lobbyModeGrid">'+[['ranked','РЕЙТИНГОВЫЙ БОЙ','1 игрок'],['team','КОМАНДНЫЙ БОЙ','до 2 игроков · по 3 бойца'],['survival','ВЫЖИВАНИЕ','до 3 игроков · по 1 бойцу'],['royale','КОРОЛЕВСКАЯ БИТВА','до 6 игроков · по 1 бойцу'],['raid','РЕЙД НА БОССА','до 3 игроков · по 1 бойцу'],['tournament','ТУРНИР','до 2 игроков · по 3 бойца']].map(m=>{const count=(roomSnapshot.room.members||[]).length,cap=({ranked:1,team:2,tournament:2,survival:3,raid:3,royale:6})[m[0]]||6,over=count>cap,locked=over||(m[0]==='ranked'&&count>1);return '<button class="lobbyModeChoice '+((roomSnapshot.room.mode||'team')===m[0]?'active':'')+'" data-lobby-mode="'+m[0]+'" '+(locked?'disabled title="Недостаточно мест для текущего состава"':'')+'><b>'+m[1]+'</b><small>'+(locked?(m[0]==='ranked'?'Рейтинг доступен только в одиночку':'Слишком много участников для выбранного режима'):m[2])+'</small></button>';}).join('')+'</div><button class="btn primary big" data-lobby-confirm>СОХРАНИТЬ РЕЖИМ</button><button class="btn big" data-lobby-modal-close>ОТМЕНА</button>');
   return;
  }
  const modeChoice=e.target.closest('[data-lobby-mode]');if(modeChoice){document.querySelectorAll('[data-lobby-mode]').forEach(x=>x.classList.toggle('active',x===modeChoice));return;}
- const confirm=e.target.closest('[data-lobby-confirm]');if(confirm){const modeId=document.querySelector('[data-lobby-mode].active')?.dataset.lobbyMode||'team';if(modeId==='ranked'&&(roomSnapshot?.room?.members||[]).length>1){say2('РЕЙТИНГ ДОСТУПЕН ТОЛЬКО В ОДИНОЧКУ');return;}confirm.disabled=true;try{await socialRequest('/rooms/settings',{mode:modeId});await socialRequest('/rooms/start',{mode:modeId});$('#modal').classList.remove('on');say2('ПОДБОР ЗАПУЩЕН · ПОДКЛЮЧАЕМ УЧАСТНИКОВ');await renderLobby();}catch(err){say2(err.message||'НЕ УДАЛОСЬ ЗАПУСТИТЬ ПОДБОР');confirm.disabled=false;}return;}
+ const confirm=e.target.closest('[data-lobby-confirm]');if(confirm){const modeId=document.querySelector('[data-lobby-mode].active')?.dataset.lobbyMode||'team';if(modeId==='ranked'&&(roomSnapshot?.room?.members||[]).length>1){say2('РЕЙТИНГ ДОСТУПЕН ТОЛЬКО В ОДИНОЧКУ');return;}confirm.disabled=true;try{await socialRequest('/rooms/settings',{mode:modeId});$('#modal').classList.remove('on');say2('РЕЖИМ СОХРАНЁН · ТЕПЕРЬ ВСЕ ДОЛЖНЫ БЫТЬ ГОТОВЫ');await renderLobby();}catch(err){say2(err.message||'НЕ УДАЛОСЬ ВЫБРАТЬ РЕЖИМ');confirm.disabled=false;}return;}
  const inviteOpen=e.target.closest('[data-lobby-invite-open]');if(inviteOpen){openModal('<h2>ПРИГЛАСИТЬ В ОТРЯД</h2><div class="lobbyInviteList">'+((socialSnapshot?.friends||[]).map(u=>'<div class="lobbyFriendRow"><div class="socialAvatar">'+(u.photoUrl?'<img src="'+socialEsc(u.photoUrl)+'" alt="">':'✦')+'</div><div><b>'+socialEsc(u.firstName||u.username||'Игрок')+'</b><small>'+(u.online?'В сети':'Не в сети')+'</small></div><button class="btn" data-social-action="room-invite" data-id="'+socialEsc(u.id)+'">+</button></div>').join('')||'<div class="socialEmpty">Список друзей пуст.</div>')+'</div><button class="btn big" data-lobby-modal-close>ЗАКРЫТЬ</button>');return;}
  if(e.target.closest('[data-lobby-visibility]')){openModal('<h2>ТИП ЛОББИ</h2><p class="mut">Выбери, кто сможет найти и открыть твою комнату.</p><div class="lobbyModeGrid"><button class="lobbyModeChoice" data-social-action="room-visibility" data-value="public"><b>ОТКРЫТОЕ</b><small>Видно всем игрокам</small></button><button class="lobbyModeChoice" data-social-action="room-visibility" data-value="friends"><b>ДЛЯ ДРУЗЕЙ</b><small>Видно только твоим друзьям</small></button><button class="lobbyModeChoice" data-social-action="room-visibility" data-value="private"><b>ПО ПРИГЛАШЕНИЮ</b><small>Войти можно только по приглашению</small></button></div><button class="btn big" data-lobby-modal-close>ОТМЕНА</button>');return;}
  if(e.target.closest('[data-lobby-modal-close]')){$('#modal').classList.remove('on');return;}
@@ -3162,32 +3235,50 @@ document.addEventListener('click',async e=>{
   else if(action==='room-leave'){await socialRequest('/rooms/leave',{});say2('ТЫ ПОКИНУЛ ЛОББИ');await renderLobby();return;}
   else if(action==='room-visibility'){await socialRequest('/rooms/settings',{visibility:b.dataset.value});$('#modal').classList.remove('on');say2('ТИП ЛОББИ ИЗМЕНЁН');await renderLobby();return;}
   else if(action==='room-ready'){await socialRequest('/rooms/ready',{ready:b.dataset.value==='1'});say2(b.dataset.value==='1'?'ТЫ ГОТОВ':'ГОТОВНОСТЬ СНЯТА');await renderLobby();return;}
-  else if(action==='clan-create'){await socialRequest('/clans/create',{name:val('clanName'),tag:val('clanTag')});say2('КЛАН СОЗДАН');}
-  else if(action==='clan-join'){await socialRequest('/clans/join',{clanId:id});say2('ТЫ ВСТУПИЛ В КЛАН');}
-  else if(action==='clan-leave'){await socialRequest('/clans/leave',{});say2('ТЫ ПОКИНУЛ КЛАН');}
+  else if(action==='clan-create'){await socialRequest('/clans/create',{name:val('clanName'),tag:val('clanTag'),avatarUrl:val('clanAvatar'),description:val('clanDescription'),visibility:val('clanVisibility')});clanTab='mine';say2('КЛАН СОЗДАН');}
+  else if(action==='clan-join'){const result=await socialRequest('/clans/join',{clanId:id});say2(result.requested?'ЗАЯВКА ОТПРАВЛЕНА':'ТЫ ВСТУПИЛ В КЛАН');}
+  else if(action==='clan-leave'){await socialRequest('/clans/leave',{});clanTab='ranking';say2('ТЫ ПОКИНУЛ КЛАН');}
   else if(action==='clan-invite'){await socialRequest('/clans/invite',{target:val('clanInviteTarget')});say2('ПРИГЛАШЕНИЕ ОТПРАВЛЕНО');}
   else if(action==='clan-invite-friend'){await socialRequest('/clans/invite',{target:id});say2('ДРУГ ПРИГЛАШЁН В КЛАН');}
+  else if(action==='clan-settings'){await socialRequest('/clans/settings',{name:val('clanEditName'),tag:val('clanEditTag'),avatarUrl:val('clanEditAvatar'),description:val('clanEditDescription'),visibility:val('clanEditVisibility')});say2('НАСТРОЙКИ КЛАНА СОХРАНЕНЫ');}
+  else if(action==='clan-role'){await socialRequest('/clans/role',{target:id,role:b.dataset.role});say2('ДОЛЖНОСТЬ ОБНОВЛЕНА');}
+  else if(action==='clan-kick'){await socialRequest('/clans/kick',{target:id});say2('УЧАСТНИК ИСКЛЮЧЁН');}
+  else if(action==='clan-request-accept'||action==='clan-request-decline'){await socialRequest('/clans/requests/respond',{requestId:id,accept:action==='clan-request-accept'});say2(action==='clan-request-accept'?'ЗАЯВКА ПРИНЯТА':'ЗАЯВКА ОТКЛОНЕНА');}
   else if(action==='clan-invite-accept'||action==='clan-invite-decline'){await socialRequest('/clans/invite/respond',{inviteId:id,accept:action==='clan-invite-accept'});say2(action==='clan-invite-accept'?'ТЫ ВСТУПИЛ В КЛАН':'ПРИГЛАШЕНИЕ ОТКЛОНЕНО');}
   await renderSocial();
  }catch(error){say2(error.message||'ОШИБКА');b.disabled=false;}
 });
 /* ---------- menu ---------- */
+let taskTab='tasks';
+const BETA_TESTER_CUTOFF=Date.UTC(2027,11,31);
+const TITLE_DEFS=[
+{id:'beta',name:'Бета-тестер',icon:'🧪',test:()=>{const d=Number(window.__igwAccount?.createdAt)||0;return d>0&&d<BETA_TESTER_CUTOFF;}},
+{id:'pioneer',name:'Первопроходец',icon:'🧭',test:()=>state.onlineMatches>=1},{id:'legend',name:'Легенда',icon:'👑',test:()=>state.rating>=2000},{id:'champion',name:'Чемпион',icon:'🏆',test:()=>state.onlineWins>=100},{id:'conqueror',name:'Завоеватель',icon:'⚔️',test:()=>state.kills>=1000},{id:'arena',name:'Мастер арены',icon:'🔥',test:()=>state.onlineMatches>=500},{id:'boss',name:'Гроза боссов',icon:'🐉',test:()=>(state.modeWins.raid||0)+(state.modeWins.survival||0)>=100},{id:'veteran',name:'Ветеран',icon:'🛡️',test:()=>state.playSeconds>=36000},{id:'chosen',name:'Избранный',icon:'🌟',test:()=>state.owned.length>=CHARS.length},{id:'absolute',name:'Абсолют',icon:'💠',test:()=>ACHIEVEMENTS.every(a=>state.achievementClaimed[a.id])}];
+function refreshTitles(){if(!Array.isArray(state.unlockedTitles))state.unlockedTitles=[];let changed=false;TITLE_DEFS.forEach(t=>{if(t.test()&&!state.unlockedTitles.includes(t.id)){state.unlockedTitles.push(t.id);changed=true;}});if(state.activeTitle&&!state.unlockedTitles.includes(state.activeTitle)){state.activeTitle='';changed=true;}if(changed)save();}
 function renderTasks(){
- ensureDailyReset();ensureWeeklyReset();
- const daily=DAILY_TASKS.map(t=>{
-  const value=state.dailyProgress[t.type]||0,done=value>=t.goal,claimed=!!state.dailyClaimed[t.id],pct=Math.min(100,value/t.goal*100);
-  return '<div class="taskCard"><h3>'+t.title+'</h3><div class="mut">'+t.desc+'</div><div class="taskBar"><i style="width:'+pct+'%"></i></div><div class="taskMeta"><span>'+Math.min(value,t.goal)+' / '+t.goal+'</span><span class="taskReward">+'+t.coins+' монет · +'+t.crystals+' кр.</span></div><div class="taskMeta">'+(claimed?'<span class="taskDone">НАГРАДА ПОЛУЧЕНА</span>':done?'<span class="taskDone">ВЫПОЛНЕНО</span>':'<span>Ежедневное задание</span>')+'</div></div>';
- }).join('');
- const weekly=WEEKLY_TASKS.map(t=>{
-  const value=state.weeklyProgress[t.type]||0,done=value>=t.goal,claimed=!!state.weeklyClaimed[t.id],pct=Math.min(100,value/t.goal*100);
-  return '<div class="taskCard"><h3>'+t.title+'</h3><div class="mut">'+t.desc+'</div><div class="taskBar"><i style="width:'+pct+'%"></i></div><div class="taskMeta"><span>'+Math.min(value,t.goal)+' / '+t.goal+'</span><span class="taskReward">+'+t.coins+' монет · +'+t.crystals+' кр.</span></div><div class="taskMeta">'+(claimed?'<span class="taskDone">НАГРАДА ПОЛУЧЕНА</span>':done?'<span class="taskDone">ВЫПОЛНЕНО</span>':'<span>Еженедельное задание</span>')+'</div></div>';
- }).join('');
- const achievements=ACHIEVEMENTS.map(a=>{
-  const value=taskValue(a.type),pct=Math.min(100,value/a.goal*100),claimed=!!state.achievementClaimed[a.id];
-  return '<div class="taskCard"><h3>'+a.title+'</h3><div class="mut">'+a.desc+'</div><div class="taskBar"><i style="width:'+pct+'%"></i></div><div class="taskMeta"><span>'+Math.min(value,a.goal)+' / '+a.goal+'</span><span class="taskReward">+'+a.coins+' монет · +'+a.crystals+' кр.</span></div><div class="taskMeta">'+(claimed?'<span class="taskDone">НАГРАДА ПОЛУЧЕНА</span>':'<span>За всё время</span>')+'</div></div>';
- }).join('');
- $('#scr-tasks').innerHTML='<div class="hRow"><div><h1>ЗАДА<em>НИЯ</em></h1><div class="sub">Убийства, базовые атаки, матчи и победы</div></div><span class="tag">3 ЕЖЕДНЕВНЫХ · 3 ЕЖЕНЕДЕЛЬНЫХ · 15 ДОСТИЖЕНИЙ</span></div><div class="taskSection">ЕЖЕДНЕВНЫЕ ЗАДАНИЯ</div><div class="taskGrid">'+daily+'</div><div class="taskSection">ЕЖЕНЕДЕЛЬНЫЕ СОБЫТИЯ</div><div class="taskGrid">'+weekly+'</div><div class="taskSection">ДОСТИЖЕНИЯ ЗА ВСЁ ВРЕМЯ</div><div class="taskGrid">'+achievements+'</div>';
+ ensureDailyReset();ensureWeeklyReset();refreshTitles();
+ const tabs=[['tasks','ЗАДАНИЯ'],['achievements','ДОСТИЖЕНИЯ'],['titles','ТИТУЛЫ'],['mastery','МАСТЕРСТВО']];
+ const nav='<div class="taskTabs">'+tabs.map(t=>'<button class="btn '+(taskTab===t[0]?'active':'')+'" data-task-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
+ let body='';
+ if(taskTab==='tasks'){
+  const card=t=>{const p=t.scope==='weekly'?state.weeklyProgress:state.dailyProgress,v=p[t.type]||0,done=v>=t.goal,claimed=!!(t.scope==='weekly'?state.weeklyClaimed[t.id]:state.dailyClaimed[t.id]);return '<div class="taskCard"><h3>'+t.title+'</h3><div class="mut">'+t.desc+'</div><div class="taskBar"><i style="width:'+Math.min(100,v/t.goal*100)+'%"></i></div><div class="taskMeta"><span>'+Math.min(v,t.goal)+' / '+t.goal+'</span><span class="taskReward">+'+t.coins+' монет · +'+t.crystals+' кр.</span></div><div class="taskMeta">'+(claimed?'<span class="taskDone">НАГРАДА ПОЛУЧЕНА</span>':done?'<span class="taskDone">ВЫПОЛНЕНО</span>':'<span>'+(t.scope==='weekly'?'Еженедельное задание':'Ежедневное задание')+'</span>')+'</div></div>';};
+  body='<div class="taskSection">ЕЖЕДНЕВНЫЕ · ОБНОВЛЕНИЕ КАЖДЫЕ 24 ЧАСА</div><div class="taskGrid">'+DAILY_TASKS.map(card).join('')+'</div><div class="taskSection">ЕЖЕНЕДЕЛЬНЫЕ · ОБНОВЛЕНИЕ РАЗ В НЕДЕЛЮ</div><div class="taskGrid">'+WEEKLY_TASKS.map(card).join('')+'</div>';
+ }else if(taskTab==='achievements'){
+  body='<div class="mut" style="margin-bottom:14px">30 испытаний. Нажми на эмблему, чтобы прочитать условие получения.</div><div class="achievementGrid">'+ACHIEVEMENTS.map(a=>{const done=taskValue(a.type)>=a.goal;return '<button class="achievementTile '+(done?'':'locked')+'" data-achievement="'+a.id+'"><span class="achIcon">'+a.icon+'</span><b>'+a.title+'</b><small>'+(done?'ПОЛУЧЕНО':'ЗАКРЫТО')+'</small></button>';}).join('')+'</div>';
+ }else if(taskTab==='titles'){
+  body='<div class="mut" style="margin-bottom:14px">Редкие звания. Условия открытия намеренно не раскрываются.</div><div class="titleList">'+TITLE_DEFS.map(t=>{const unlocked=state.unlockedTitles.includes(t.id),active=state.activeTitle===t.id;return '<div class="titleItem '+(unlocked?'':'locked')+'"><span style="font-size:25px">'+(unlocked?t.icon:'🔒')+'</span><div style="flex:1;min-width:0"><b>'+t.name+'</b><div class="mut">'+(active?'ЭКИПИРОВАН':unlocked?'ОТКРЫТ':'НЕ ОТКРЫТ')+'</div></div>'+(unlocked?'<button class="btn '+(active?'':'primary')+'" data-title-equip="'+t.id+'">'+(active?'ВЫБРАН':'ВЫБРАТЬ')+'</button>':'')+'</div>';}).join('')+'</div>';
+ }else{
+  const rows=CHARS.map(ch=>{const p=heroProgressData(ch.id),st=state.heroStats?.[ch.id]||{matches:0,wins:0};return {ch,p,st};}).filter(x=>x.st.matches||state.owned.includes(x.ch.id)).sort((a,b)=>b.p.level-a.p.level||b.st.matches-a.st.matches);
+  body='<div class="mut" style="margin-bottom:14px">Мастерство развивается отдельно для каждого бойца. Опыт начисляется за завершённые матчи.</div><div class="taskGrid">'+rows.map(x=>'<div class="taskCard" style="display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center"><img src="'+(PORTRAIT[x.ch.id]||BLANK)+'" style="width:58px;height:68px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.04)"><div><h3>'+x.ch.name+'</h3><div class="taskMeta"><span>МАСТЕРСТВО '+x.p.level+'/30</span><b>'+x.st.matches+' боёв</b></div><div class="taskBar"><i style="width:'+(x.p.max?100:x.p.xp/x.p.next*100)+'%"></i></div><div class="mut">'+x.st.wins+' побед · '+(x.st.matches?Math.round(x.st.wins/x.st.matches*100):0)+'% побед</div></div></div>').join('')+'</div>';
+ }
+ $('#scr-tasks').innerHTML='<div class="hRow"><div><h1>ПРОГ<em>РЕСС</em></h1><div class="sub">Задания, достижения, титулы и мастерство</div></div><span class="tag">30 ДОСТИЖЕНИЙ · 10 ТИТУЛОВ</span></div>'+nav+body;
 }
+document.addEventListener('click',e=>{
+ const tab=e.target.closest('[data-task-tab]');if(tab){taskTab=tab.dataset.taskTab;renderTasks();return;}
+ const ach=e.target.closest('[data-achievement]');if(ach){const a=ACHIEVEMENTS.find(x=>x.id===ach.dataset.achievement);if(a){openModal('<h2>'+a.icon+' '+socialEsc(a.title)+'</h2><p class="mut">'+socialEsc(a.desc)+'</p><div class="taskMeta"><span>Прогресс</span><b>'+Math.min(taskValue(a.type),a.goal)+' / '+a.goal+'</b></div><div class="taskBar"><i style="width:'+Math.min(100,taskValue(a.type)/a.goal*100)+'%"></i></div><button class="btn primary big" id="achClose">ЗАКРЫТЬ</button>');const b=document.getElementById('achClose');if(b)b.onclick=()=>$('#modal').classList.remove('on');}return;}
+ const title=e.target.closest('[data-title-equip]');if(title&&state.unlockedTitles?.includes(title.dataset.titleEquip)){state.activeTitle=title.dataset.titleEquip;save();renderTasks();say2('ТИТУЛ ЭКИПИРОВАН');}
+});
+
 function renderMenu(){
 const firstValidTeam=state.team.find(id=>byId(id));
 const firstValidOwned=state.owned.find(id=>byId(id));
@@ -3275,7 +3366,7 @@ function gClose(){SND.stopBuild();gClear();gSess++;$('#modal').classList.remove(
 function gReduced(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
 function gStageHtml(col){
  let b='';for(let k=0;k<8;k++)b+='<i style="--r:'+k*45+'deg"></i>';
- return '<div class="gStage" id="gStage" style="--gc:'+col+'"><div class="gGlow"></div><div class="gBeams">'+b+'</div><div class="gCrate"></div><div class="gFlash"></div></div>';
+ return '<div class="gStage cosmic" id="gStage" style="--gc:'+col+'"><div class="gStars"></div><div class="gPlanet one"></div><div class="gPlanet two"></div><div class="gGlow"></div><div class="gBeams">'+b+'</div><div class="gCrate"></div><div class="gFlash"></div></div>';
 }
 function gOpen(sess){
  const st=$('#gStage');if(!st)return;st.classList.add('open');SND.sfx('gOpen');
@@ -3297,12 +3388,12 @@ function openSkinCrate(){
  const col=RC[[0,2,3,4][sk.rar]],sess=++gSess,box=$('#modalBox');gClear();
  const show=()=>{
   gClear();SND.stopBuild();SND.sfx('gCard',sk.rar+1);
-  box.innerHTML='<h2>'+(isNew?'НОВЫЙ СКИН':'ДУБЛИКАТ СКИНА')+'</h2><div class="card glass gSkinIn" style="margin:14px 0;padding:20px;text-align:center;border-color:'+sk.primary+'88;box-shadow:0 0 34px '+col+'66"><div style="font-size:12px;letter-spacing:2px;color:'+sk.primary+';font-weight:800">'+['','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕНДАРНЫЙ'][sk.rar]+'</div><h3 style="margin:10px 0">'+sk.name+'</h3><div class="mut">Персонаж: '+ch.name+'</div><div class="skinRevealPreview" id="skinRevealPreview"><span class="mut">ЗАГРУЗКА 3D-МОДЕЛИ…</span></div></div>'+(isNew?'<button class="btn" id="skinEquipNow">ЭКИПИРОВАТЬ</button>':'<div class="mut">Дубликат обменян на монеты.</div>')+'<button class="btn primary big" id="mClose">ЗАБРАТЬ</button>';
+  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>'+(isNew?'НОВЫЙ СКИН':'ДУБЛИКАТ СКИНА')+'</h2><div class="card glass gSkinIn" style="margin:14px 0;padding:20px;text-align:center;border-color:'+sk.primary+'88;box-shadow:0 0 34px '+col+'66"><div style="font-size:12px;letter-spacing:2px;color:'+sk.primary+';font-weight:800">'+['','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕНДАРНЫЙ'][sk.rar]+'</div><h3 style="margin:10px 0">'+sk.name+'</h3><div class="mut">Персонаж: '+ch.name+'</div><div class="skinRevealPreview" id="skinRevealPreview"><span class="mut">ЗАГРУЗКА 3D-МОДЕЛИ…</span></div></div>'+(isNew?'<button class="btn" id="skinEquipNow">ЭКИПИРОВАТЬ</button>':'<div class="mut">Дубликат обменян на монеты.</div>')+'<button class="btn primary big" id="mClose">'+(isNew?'ЗАБРАТЬ И ЭКИПИРОВАТЬ':'ЗАБРАТЬ')+'</button></div>';
   try{const shot=renderModelPreviewImage(ch,sk,360,360);const pv=$('#skinRevealPreview');if(pv)pv.innerHTML='<img alt="'+sk.name+'" src="'+shot+'" style="width:100%;height:100%;object-fit:contain;display:block">';}catch(e){const pv=$('#skinRevealPreview');if(pv)pv.textContent='3D-предпросмотр недоступен';}
   const eq=$('#skinEquipNow');if(eq)eq.onclick=()=>{gClose();state.skinEquipped[sk.charId]=sk.id;refreshPortrait(sk.charId);save();renderSummon();say2('СКИН ЭКИПИРОВАН');};
-  $('#mClose').onclick=gClose;
+  $('#mClose').onclick=()=>{if(isNew){state.skinEquipped[sk.charId]=sk.id;refreshPortrait(sk.charId);save();renderSummon();}gClose();};
  };
- box.innerHTML='<div id="gRoot"><h2>ОТКРЫВАЕМ ЯЩИК…</h2>'+gStageHtml(col)+'<div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button><button class="btn primary big" id="mClose">ЗАБРАТЬ</button></div></div>';
+ box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>ДВЕ ПЛАНЕТЫ СБЛИЖАЮТСЯ…</h2>'+gStageHtml(col)+'<div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button><button class="btn primary big" id="mClose" style="display:none">ЗАБРАТЬ И ЭКИПИРОВАТЬ</button></div></div>';
  $('#modal').classList.add('on');
  $('#mClose').onclick=gClose;$('#gSkip').onclick=show;
  if(gReduced()){show();return;}
@@ -3333,10 +3424,10 @@ function summon(n){
  const box=$('#modalBox'),col=RC[Math.max.apply(null,res.map(r=>r.def.rar))],sess=++gSess;gClear();
  const showAll=()=>{
   gClear();SND.stopBuild();SND.sfx('gCard',Math.max.apply(null,res.map(r=>r.def.rar)));
-  box.innerHTML='<div id="gRoot"><h2>ЯЩИК ОТКРЫТ</h2><div class="mut">Получено бойцов: '+n+'</div><div class="sumRes">'+res.map((r,i)=>gCardHtml(r,i,false)).join('')+'</div><button class="btn primary big" id="mClose">ЗАБРАТЬ</button></div>';
-  $('#mClose').onclick=gClose;
+  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>ЯЩИК ОТКРЫТ</h2><div class="mut">Получено бойцов: '+n+'</div><div class="sumRes">'+res.map((r,i)=>gCardHtml(r,i,false)).join('')+'</div><button class="btn primary big" id="mClose">ЗАБРАТЬ И ЭКИПИРОВАТЬ</button></div>';
+  $('#mClose').onclick=()=>{const fresh=res.filter(r=>r.isNew).map(r=>r.def.id).filter(id=>!state.team.includes(id));for(const id of fresh){const empty=state.team.indexOf(null);if(empty>=0)state.team[empty]=id;}save();buildFeatured();renderTeam();gClose();say2(fresh.length?'НОВЫЕ БОЙЦЫ ДОБАВЛЕНЫ В ОТРЯД':'НАГРАДЫ ДОБАВЛЕНЫ В КОЛЛЕКЦИЮ');};
  };
- box.innerHTML='<div id="gRoot"><h2 id="gTitle">ЯЩИК ОТКРЫВАЕТСЯ…</h2>'+gStageHtml(col)+'<div class="sumRes" id="gRes"></div><div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button><button class="btn primary big" id="mClose">ЗАБРАТЬ</button></div></div>';
+ box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2 id="gTitle">ДВЕ ПЛАНЕТЫ СБЛИЖАЮТСЯ…</h2>'+gStageHtml(col)+'<div class="sumRes" id="gRes"></div><div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button><button class="btn primary big" id="mClose" style="display:none">ЗАБРАТЬ И ЭКИПИРОВАТЬ</button></div></div>';
  $('#modal').classList.add('on');
  $('#mClose').onclick=gClose;$('#gSkip').onclick=showAll;
  if(gReduced()){showAll();return;}
@@ -3347,7 +3438,7 @@ function summon(n){
   const el=w.firstChild,host=$('#gRes');host.appendChild(el);SND.sfx('gCard',r.def.rar);
   if(el.scrollIntoView)el.scrollIntoView({block:'nearest',behavior:'smooth'});
  },t0+i*step,sess));
- gT(()=>{const t=$('#gTitle'),k=$('#gSkip');if(t)t.textContent='ЯЩИК ОТКРЫТ';if(k)k.style.display='none';},t0+(n-1)*step+700,sess);
+ gT(()=>{const t=$('#gTitle'),k=$('#gSkip'),claim=$('#mClose');if(t)t.textContent='НАГРАДА ПОЛУЧЕНА';if(k)k.style.display='none';if(claim)claim.style.display='flex';},t0+(n-1)*step+700,sess);
 }
 /* ---------- team ---------- */
 let teamFilter=0,teamRole='',teamQ='';
@@ -3502,52 +3593,44 @@ function renderCharacterDetail(id,keepSkins){
 
 /* ---------- profile ---------- */
 function renderProfile(){
-$('#scr-profile').innerHTML='<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Показатели и настройки управления</div></div></div>'+
-'<div class="profGrid"><div class="card glass">'+
-'<div class="kv"><span class="mut">Побед</span><b>'+state.wins+'</b></div>'+
-'<div class="kv"><span class="mut">Поражений</span><b>'+state.losses+'</b></div>'+
-'<div class="kv"><span class="mut">Убийств</span><b>'+state.kills+'</b></div>'+
-'<div class="kv"><span class="mut">Базовых попаданий</span><b>'+state.attacks+'</b></div>'+
-'<div class="kv"><span class="mut">Матчей</span><b>'+state.matches+'</b></div>'+
-'<div class="kv"><span class="mut">Призывов</span><b>'+state.summons+'</b></div>'+
-'<div class="kv"><span class="mut">Бойцов</span><b>'+state.owned.length+'/'+CHARS.length+'</b></div>'+
- '<div class="kv"><span class="mut">Лучшая серия попаданий</span><b>'+state.comboBest+'</b></div>'+
- '<div class="kv"><span class="mut">Выиграно турниров</span><b>'+(state.modeWins.tournament||0)+'</b></div>'+
- '<div class="kv"><span class="mut">Время в боях</span><b>'+Math.floor((state.playSeconds||0)/3600)+' ч '+Math.floor(((state.playSeconds||0)%3600)/60)+' мин</b></div>'+
-'</div><div class="card glass">'+
-'<div class="taskSection" style="margin-top:0">СТАТИСТИКА РЕЖИМОВ</div>'+
-'<div class="kv"><span class="mut">Командные бои</span><b>'+(state.modeWins.team||0)+' / '+(state.modeStats.team||0)+'</b></div>'+
-'<div class="kv"><span class="mut">Выживание</span><b>'+(state.modeWins.survival||0)+' / '+(state.modeStats.survival||0)+'</b></div>'+
-'<div class="kv"><span class="mut">Королевская битва</span><b>'+(state.modeWins.royale||0)+' / '+(state.modeStats.royale||0)+'</b></div>'+
-'<div class="kv"><span class="mut">Рейды</span><b>'+(state.modeWins.raid||0)+' / '+(state.modeStats.raid||0)+'</b></div>'+
-'<div class="kv"><span class="mut">Турниры</span><b>'+(state.modeWins.tournament||0)+' / '+(state.modeStats.tournament||0)+'</b></div>'+
-'<div class="setRow"><span class="lbl">Схема управления</span><div class="seg"><button id="segPc" class="'+(state.control==='pc'?'on':'')+'">ПК</button><button id="segT" class="'+(state.control==='touch'?'on':'')+'">СЕНСОР</button></div></div>'+
-'<div class="setRow"><span class="lbl">Чувствительность мыши</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensM+'" id="rM"><b style="width:30px;text-align:right;font-size:12px" id="vM">'+state.sensM.toFixed(1)+'</b></div>'+
-'<div class="setRow"><span class="lbl">Чувствительность обзора</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensT+'" id="rT"><b style="width:30px;text-align:right;font-size:12px" id="vT">'+state.sensT.toFixed(1)+'</b></div>'+
-'<div class="setRow"><span class="lbl">Инверсия оси Y</span><div class="seg"><button id="invOff" class="'+(!state.invertY?'on':'')+'">ВЫКЛ</button><button id="invOn" class="'+(state.invertY?'on':'')+'">ВКЛ</button></div></div>'+
-'<div class="setRow"><span class="lbl">Камера в бою</span><div class="seg"><button id="camTac" class="'+(state.camMode!=='third'?'on':'')+'">ТАКТИЧЕСКАЯ</button><button id="cam3" class="'+(state.camMode==='third'?'on':'')+'">ОТ 3 ЛИЦА</button></div></div>'+
-'<div class="setRow"><span class="lbl">Громкость музыки</span><input type="range" min="0" max="1" step="0.05" value="'+state.musicVol+'" id="rMus"><b style="width:36px;text-align:right;font-size:12px" id="vMus">'+Math.round(state.musicVol*100)+'%</b></div>'+
-'<div class="setRow"><span class="lbl">Громкость эффектов</span><input type="range" min="0" max="1" step="0.05" value="'+state.sfxVol+'" id="rSfx"><b style="width:36px;text-align:right;font-size:12px" id="vSfx">'+Math.round(state.sfxVol*100)+'%</b></div>'+
-'<div class="setRow"><span class="lbl">Звук</span><div class="seg"><button id="sndOn" class="'+(!state.muted?'on':'')+'">ВКЛ</button><button id="sndOff" class="'+(state.muted?'on':'')+'">ВЫКЛ</button></div></div>'+
-'<button class="btn primary big" style="margin-top:12px" id="unlockAll">РАЗБЛОКИРОВАТЬ ВСЕХ ПЕРСОНАЖЕЙ</button>'+
-'<button class="btn big" style="margin-top:12px;border-color:rgba(255,93,71,.5);color:#ffb3a8" id="rst">СБРОСИТЬ ПРОГРЕСС</button>'+
-'</div></div>';
-$('#scr-profile').innerHTML+='<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Общая статистика матчей — без рейтингов отдельных персонажей</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>'+state.bestWinStreak+'</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>'+state.currentWinStreak+'</b></div><div class="detailStat"><span class="mut">Самая быстрая победа</span><b>'+(state.fastestWinSeconds?Math.floor(state.fastestWinSeconds/60)+' мин '+(state.fastestWinSeconds%60)+' сек':'—')+'</b></div></div></div>'+'<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">'+state.matchHistory.length+' / 30</span></div>'+(state.matchHistory.length?state.matchHistory.slice(0,30).map(m=>'<div class="historyRow"><div><b>'+m.modeName+'</b><div class="mut">'+new Date(m.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div><span class="'+(m.result==='win'?'historyWin':'historyLoss')+'">'+(m.result==='win'?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span><b class="historyRating">'+(m.ratingDelta>0?'+'+m.ratingDelta:m.ratingDelta<0?m.ratingDelta:'—')+'</b></div>').join(''):'<div class="mut">Матчей пока нет. Заверши любой бой, чтобы здесь появилась запись.</div>')+'</div>';
-$('#segPc').onclick=()=>setControl('pc');
-$('#segT').onclick=()=>setControl('touch');
-$('#rM').oninput=e=>setSensM(e.target.value);
-$('#rT').oninput=e=>setSensT(e.target.value);
-$('#rMus').oninput=e=>{state.musicVol=+e.target.value;$('#vMus').textContent=Math.round(state.musicVol*100)+'%';SND.vols();save();};
-$('#rSfx').oninput=e=>{state.sfxVol=+e.target.value;$('#vSfx').textContent=Math.round(state.sfxVol*100)+'%';SND.vols();save();SND.sfx('click');};
-$('#sndOn').onclick=()=>{state.muted=false;SND.vols();save();renderProfile();};
-$('#sndOff').onclick=()=>{state.muted=true;SND.vols();save();renderProfile();};
-$('#invOff').onclick=()=>{state.invertY=false;save();renderProfile();};
-$('#invOn').onclick=()=>{state.invertY=true;save();renderProfile();};
-$('#camTac').onclick=()=>{state.camMode='tactical';save();renderProfile();};
-$('#cam3').onclick=()=>{state.camMode='third';save();renderProfile();};
-$('#unlockAll').onclick=()=>{state.owned=CHARS.map(c=>c.id);save();buildFeatured();renderProfile();say2('ВСЕ ПЕРСОНАЖИ РАЗБЛОКИРОВАНЫ');};
-$('#rst').onclick=resetAll;
+ const acc=window.__igwAccount||{},fav=Object.entries(state.heroStats||{}).sort((a,b)=>(b[1].matches||0)-(a[1].matches||0))[0],favDef=fav&&byId(fav[0]),favStats=fav?fav[1]:{matches:0,wins:0},winRate=state.onlineMatches?Math.round(state.onlineWins/state.onlineMatches*100):0,history=(state.matchHistory||[]).filter(m=>m.type!=='stage').slice(0,30);
+ refreshTitles();
+ $('#scr-profile').innerHTML=
+ '<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Профиль игрока и личные показатели</div></div></div>'+
+ '<div class="profileHero card glass"><div class="profileHeroAvatar">'+(acc.photoUrl?'<img src="'+socialEsc(acc.photoUrl)+'" alt="">':'✦')+'</div><div><h2>'+socialEsc(acc.firstName||acc.username||'Игрок')+'</h2><div class="mut">'+(acc.username?'@'+socialEsc(acc.username):'АККАУНТ TELEGRAM')+'</div><div class="profileRank">РАНГ · '+(state.rating>=2500?'ЛЕГЕНДА':state.rating>=2000?'МАСТЕР':state.rating>=1500?'ЭЛИТА':state.rating>=1200?'ЗОЛОТО':'НОВИЧОК')+' · '+state.rating+' ОЧКОВ</div><div class="mut" style="margin-top:8px">'+(state.activeTitle?socialEsc(TITLE_DEFS.find(t=>t.id===state.activeTitle)?.name||''):'ТИТУЛ НЕ ВЫБРАН')+'</div></div></div>'+
+ '<div class="detailStats"><div class="detailStat"><span class="mut">Победы</span><b>'+state.onlineWins+'</b></div><div class="detailStat"><span class="mut">Поражения</span><b>'+state.onlineLosses+'</b></div><div class="detailStat"><span class="mut">Онлайн-матчи</span><b>'+state.onlineMatches+'</b></div><div class="detailStat"><span class="mut">Процент побед</span><b>'+winRate+'%</b></div></div>'+
+ (favDef?'<div class="favoriteHero card glass"><img src="'+socialEsc(PORTRAIT[favDef.id]||BLANK)+'" alt=""><div><div class="mut">ЛЮБИМЫЙ ПЕРСОНАЖ</div><b>'+socialEsc(favDef.name)+'</b><div class="mut">Уровень '+heroLevel(favDef.id)+' · '+favStats.matches+' боёв · '+(favStats.matches?Math.round(favStats.wins/favStats.matches*100):0)+'% побед</div></div></div>':'<div class="favoriteHero card glass"><div class="mut">Любимый персонаж появится после первых матчей.</div></div>')+
+ '<div class="profGrid"><div class="card glass"><div class="taskSection" style="margin-top:0">СТАТИСТИКА ПО РЕЖИМАМ</div>'+
+ '<div class="kv"><span class="mut">Рейтинговые бои</span><b>'+(state.modeWins.ranked||0)+' / '+(state.modeStats.ranked||0)+'</b></div>'+
+ '<div class="kv"><span class="mut">Командные бои</span><b>'+(state.modeWins.team||0)+' / '+(state.modeStats.team||0)+'</b></div>'+
+ '<div class="kv"><span class="mut">Выживание</span><b>'+(state.modeWins.survival||0)+' / '+(state.modeStats.survival||0)+'</b></div>'+
+ '<div class="kv"><span class="mut">Королевская битва</span><b>'+(state.modeWins.royale||0)+' / '+(state.modeStats.royale||0)+'</b></div>'+
+ '<div class="kv"><span class="mut">Рейды</span><b>'+(state.modeWins.raid||0)+' / '+(state.modeStats.raid||0)+'</b></div>'+
+ '<div class="kv"><span class="mut">Турниры</span><b>'+(state.modeWins.tournament||0)+' / '+(state.modeStats.tournament||0)+'</b></div>'+
+ '<div class="kv"><span class="mut">Достижения</span><b>'+Object.keys(state.achievementClaimed||{}).filter(k=>/^a\d+$/.test(k)).length+'/30</b></div><div class="kv"><span class="mut">Титулы</span><b>'+state.unlockedTitles.length+'/10</b></div>'+
+ '</div><div class="card glass"><div class="taskSection" style="margin-top:0">НАСТРОЙКИ</div>'+
+ '<div class="setRow"><span class="lbl">Схема управления</span><div class="seg"><button id="segPc" class="'+(state.control==='pc'?'on':'')+'">ПК</button><button id="segT" class="'+(state.control==='touch'?'on':'')+'">СЕНСОР</button></div></div>'+
+ '<div class="setRow"><span class="lbl">Чувствительность мыши</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensM+'" id="rM"><b style="width:30px;text-align:right;font-size:12px" id="vM">'+state.sensM.toFixed(1)+'</b></div>'+
+ '<div class="setRow"><span class="lbl">Чувствительность обзора</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensT+'" id="rT"><b style="width:30px;text-align:right;font-size:12px" id="vT">'+state.sensT.toFixed(1)+'</b></div>'+
+ '<div class="setRow"><span class="lbl">Инверсия оси Y</span><div class="seg"><button id="invOff" class="'+(!state.invertY?'on':'')+'">ВЫКЛ</button><button id="invOn" class="'+(state.invertY?'on':'')+'">ВКЛ</button></div></div>'+
+ '<div class="setRow"><span class="lbl">Камера в бою</span><div class="seg"><button id="camTac" class="'+(state.camMode!=='third'?'on':'')+'">ТАКТИЧЕСКАЯ</button><button id="cam3" class="'+(state.camMode==='third'?'on':'')+'">ОТ 3 ЛИЦА</button></div></div>'+
+ '<div class="setRow"><span class="lbl">Громкость музыки</span><input type="range" min="0" max="1" step="0.05" value="'+state.musicVol+'" id="rMus"><b style="width:36px;text-align:right;font-size:12px" id="vMus">'+Math.round(state.musicVol*100)+'%</b></div>'+
+ '<div class="setRow"><span class="lbl">Громкость эффектов</span><input type="range" min="0" max="1" step="0.05" value="'+state.sfxVol+'" id="rSfx"><b style="width:36px;text-align:right;font-size:12px" id="vSfx">'+Math.round(state.sfxVol*100)+'%</b></div>'+
+ '<div class="setRow"><span class="lbl">Звук</span><div class="seg"><button id="sndOn" class="'+(!state.muted?'on':'')+'">ВКЛ</button><button id="sndOff" class="'+(state.muted?'on':'')+'">ВЫКЛ</button></div></div>'+
+ '<button class="btn primary big" style="margin-top:12px" id="unlockAll">РАЗБЛОКИРОВАТЬ ВСЕХ ПЕРСОНАЖЕЙ</button><button class="btn big" style="margin-top:12px;border-color:rgba(255,93,71,.5);color:#ffb3a8" id="rst">СБРОСИТЬ ПРОГРЕСС</button>'+
+ '</div></div>'+
+ '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Сводка результатов</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>'+state.bestWinStreak+'</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>'+state.currentWinStreak+'</b></div><div class="detailStat"><span class="mut">Время в боях</span><b>'+Math.floor((state.playSeconds||0)/3600)+' ч '+Math.floor(((state.playSeconds||0)%3600)/60)+' мин</b></div></div></div>'+
+ '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ ОНЛАЙН-МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">'+history.length+' / 30</span></div>'+(history.length?history.map(m=>'<div class="historyRow"><div><b>'+m.modeName+'</b><div class="mut">'+new Date(m.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div><span class="'+(m.result==='win'?'historyWin':'historyLoss')+'">'+(m.result==='win'?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span><b class="historyRating">'+(m.ratingDelta>0?'+'+m.ratingDelta:m.ratingDelta<0?m.ratingDelta:'—')+'</b></div>').join(''):'<div class="mut">Онлайн-матчей пока нет.</div>')+'</div>';
+ $('#segPc').onclick=()=>setControl('pc');$('#segT').onclick=()=>setControl('touch');
+ $('#rM').oninput=e=>setSensM(e.target.value);$('#rT').oninput=e=>setSensT(e.target.value);
+ $('#rMus').oninput=e=>{state.musicVol=+e.target.value;$('#vMus').textContent=Math.round(state.musicVol*100)+'%';SND.vols();save();};
+ $('#rSfx').oninput=e=>{state.sfxVol=+e.target.value;$('#vSfx').textContent=Math.round(state.sfxVol*100)+'%';SND.vols();save();SND.sfx('click');};
+ $('#sndOn').onclick=()=>{state.muted=false;SND.vols();save();renderProfile();};$('#sndOff').onclick=()=>{state.muted=true;SND.vols();save();renderProfile();};
+ $('#invOff').onclick=()=>{state.invertY=false;save();renderProfile();};$('#invOn').onclick=()=>{state.invertY=true;save();renderProfile();};
+ $('#camTac').onclick=()=>{state.camMode='tactical';save();renderProfile();};$('#cam3').onclick=()=>{state.camMode='third';save();renderProfile();};
+ $('#unlockAll').onclick=()=>{state.owned=CHARS.map(c=>c.id);save();buildFeatured();renderProfile();say2('ВСЕ ПЕРСОНАЖИ РАЗБЛОКИРОВАНЫ');};$('#rst').onclick=resetAll;
 }
+
 window.setControl=function(m){state.control=m;applyControl();save();renderProfile();};
 window.setSensM=function(v){state.sensM=+v;save();const el=$('#vM');if(el)el.textContent=(+v).toFixed(1);};
 window.setSensT=function(v){state.sensT=+v;save();const el=$('#vT');if(el)el.textContent=(+v).toFixed(1);};
@@ -3858,7 +3941,8 @@ if(def.pk==='speed')u.speed*=1.08;
 if(team==='player'){const lv=heroLevel(def.id),boost=1+(lv-1)*.012,up=heroUpgradeData(def.id);u.level=lv;u.max*=boost*(1+up.vitality*.025);u.hp=u.max;u.dmg*=boost*(1+up.power*.015);u.armor=Math.min(200,u.armor+(lv-1)*2+up.guard*2);u.speed*=1+(lv-1)*.002;}
 const bar=document.createElement('div');
 bar.className='ub '+(team!=='player'?'en':'');
-bar.innerHTML='<div class="n">'+def.name+'</div><div class="bar"><div class="fill" style="width:100%"></div></div>';
+const activeTitle=team==='player'&&state.activeTitle?TITLE_DEFS.find(t=>t.id===state.activeTitle)?.name:'';
+ bar.innerHTML=(activeTitle?'<div class="t">'+socialEsc(activeTitle)+'</div>':'')+'<div class="n">'+def.name+'</div><div class="bar"><div class="fill" style="width:100%"></div></div>';
 document.body.appendChild(bar);u.bar=bar;
 return u;
 }
@@ -4438,6 +4522,7 @@ units.forEach(u=>{if(u.bar)u.bar.remove();});
 marker.visible=false;hazardIndicator.visible=false;
 clearKeys();dragLook=false;
 if(document.pointerLockElement)document.exitPointerLock();
+const onlineBattle=!!battleCfg?.online;if(onlineBattle){state.onlineMatches++;if(win)state.onlineWins++;else state.onlineLosses++;}
 state.matches=(state.matches||0);updateTaskProgress('match');
 if(win){state.wins++;updateTaskProgress('win');}else state.losses++;
 const completedCfg=Object.assign({},battleCfg),type=completedCfg.type||'stage',n=completedCfg.idx;
@@ -4451,7 +4536,7 @@ if(type==='stage'){if(win&&!state.cleared[n])state.cleared[n]=1;if(win&&n===stat
 else{state.modeStats[type]=(state.modeStats[type]||0)+1;if(win)state.modeWins[type]=(state.modeWins[type]||0)+1;}
 if(type==='tournament'){if(win){state.tournamentPoints=Math.max(0,state.tournamentPoints+100);state.tournamentWins=(state.tournamentWins||0)+1;}else{state.tournamentPoints=Math.max(0,state.tournamentPoints-35);state.tournamentLosses=(state.tournamentLosses||0)+1;}}
 const xpBase={stage:90,team:100,survival:145,royale:120,raid:190,tournament:165,ranked:135}[type]||80,xpAward=win?xpBase:Math.round(xpBase*.35);
-const levels=[];units.filter(u=>u.team==='player'&&!u.netRemote).forEach(u=>{const gained=grantHeroXP(u.def.id,xpAward);if(gained)levels.push(u.def.name+' +'+gained+' ур.');});
+const levels=[];units.filter(u=>u.team==='player'&&!u.netRemote).forEach(u=>{const hs=state.heroStats[u.def.id]||(state.heroStats[u.def.id]={matches:0,wins:0});hs.matches=(hs.matches||0)+1;if(win)hs.wins=(hs.wins||0)+1;const gained=grantHeroXP(u.def.id,xpAward);if(gained)levels.push(u.def.name+' +'+gained+' ур.');});
 state.playSeconds=(state.playSeconds||0)+Math.max(0,QA.simT||0);
 const lines=win?('Монеты: +'+coins+'<br>Кристаллы: +'+cry+'<br>Опыт каждому бойцу: +'+xpAward+' XP'+(levels.length?'<br>Повышение уровня: '+levels.join(', '):'')):'Награды за победу не получены<br>Опыт каждому бойцу: +'+xpAward+' XP'+(levels.length?'<br>Повышение уровня: '+levels.join(', '):'');
 if(win){state.coins+=coins;state.crystals+=cry;}
