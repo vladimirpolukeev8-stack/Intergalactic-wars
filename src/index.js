@@ -686,7 +686,7 @@ export class AccountStore {
         const outgoing = this.ctx.storage.sql.exec("SELECT f.id,u.telegram_id,u.username,u.first_name,u.photo_url FROM friend_requests f JOIN users u ON u.telegram_id=f.to_id WHERE f.from_id=? AND f.status='pending' ORDER BY f.created_at DESC",me).toArray().map(r=>({requestId:r.id,user:userCard(r)}));
         const clanRow = this.ctx.storage.sql.exec("SELECT c.id,c.name,c.tag,c.owner_id,c.description,c.avatar_url,c.visibility,c.rating,m.role,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clan_members m JOIN clans c ON c.id=m.clan_id WHERE m.telegram_id=?",me).toArray()[0] || null;
         const clanRatings=clanRow?this.ctx.storage.sql.exec("SELECT p.data_json FROM clan_members m LEFT JOIN profiles p ON p.telegram_id=m.telegram_id WHERE m.clan_id=?",clanRow.id).toArray():[];
-        const clanRating=clanRatings.reduce((sum,x)=>{let n=1000;try{n=Number(JSON.parse(x.data_json||"{}").rating)||1000;}catch{}return sum+n;},0);
+        const clanRating=clanRatings.reduce((sum,x)=>{let n=0;try{const v=Number(JSON.parse(x.data_json||"{}").rating);n=Number.isFinite(v)?Math.max(0,v):0;}catch{}return sum+n;},0);
         const clan = clanRow ? {id:clanRow.id,name:clanRow.name,tag:clanRow.tag,description:clanRow.description,avatarUrl:clanRow.avatar_url,visibility:clanRow.visibility,rating:clanRating,ownerId:clanRow.owner_id,role:clanRow.role,members:clanRow.members} : null;
         const clanInvites = this.ctx.storage.sql.exec("SELECT i.id,c.name,c.tag,u.username,u.first_name FROM clan_invites i JOIN clans c ON c.id=i.clan_id JOIN users u ON u.telegram_id=i.from_id WHERE i.to_id=? AND i.status='pending' ORDER BY i.created_at DESC",me).toArray().map(r=>({id:r.id,clanName:r.name,tag:r.tag,from:r.username||r.first_name||"Игрок"}));
         const battleInvites=this.ctx.storage.sql.exec("SELECT i.id,i.mode,i.created_at,u.telegram_id,u.username,u.first_name FROM battle_invites i JOIN users u ON u.telegram_id=i.from_id WHERE i.to_id=? AND i.status='pending' AND i.created_at>? ORDER BY i.created_at DESC LIMIT 20",me,now-120000).toArray().map(r=>({id:r.id,mode:r.mode,createdAt:r.created_at,from:userCard(r)}));
@@ -710,7 +710,7 @@ export class AccountStore {
         const wins=profile.modeWins&&typeof profile.modeWins==="object"?profile.modeWins:{},stats=profile.modeStats&&typeof profile.modeStats==="object"?profile.modeStats:{};
         const totalWins=Object.values(wins).reduce((a,v)=>a+(Number(v)||0),0),battles=Object.values(stats).reduce((a,v)=>a+(Number(v)||0),0);
         const clanRow=this.ctx.storage.sql.exec("SELECT c.name,c.tag FROM clan_members m JOIN clans c ON c.id=m.clan_id WHERE m.telegram_id=?",target).toArray()[0]||null;
-        return Response.json({player:userCard(row),profile:{modeWins:wins,modeStats:stats,heroStats:profile.heroStats||{},unlockedTitles:Array.isArray(profile.unlockedTitles)?profile.unlockedTitles:[],activeTitle:profile.activeTitle||"",achievementClaimed:profile.achievementClaimed||{},playSeconds:Number(profile.playSeconds)||0,bestWinStreak:Number(profile.bestWinStreak)||0,matchHistory:Array.isArray(profile.matchHistory)?profile.matchHistory.slice(0,10):[],onlineMatches:Number(profile.onlineMatches)||battles,onlineWins:Number(profile.onlineWins)||totalWins,onlineLosses:Number(profile.onlineLosses)||Math.max(0,battles-totalWins)},clan:clanRow,rating:Number(profile.rating)||1000,wins:totalWins,losses:Math.max(0,battles-totalWins),battles,tournamentPoints:Number(profile.tournamentPoints)||0});
+        return Response.json({player:userCard(row),profile:{modeWins:wins,modeStats:stats,heroStats:profile.heroStats||{},unlockedTitles:Array.isArray(profile.unlockedTitles)?profile.unlockedTitles:[],activeTitle:profile.activeTitle||"",achievementClaimed:profile.achievementClaimed||{},playSeconds:Number(profile.playSeconds)||0,bestWinStreak:Number(profile.bestWinStreak)||0,matchHistory:Array.isArray(profile.matchHistory)?profile.matchHistory.slice(0,10):[],onlineMatches:Number(profile.onlineMatches)||battles,onlineWins:Number(profile.onlineWins)||totalWins,onlineLosses:Number(profile.onlineLosses)||Math.max(0,battles-totalWins)},clan:clanRow,rating:Number.isFinite(Number(profile.rating))?Math.max(0,Number(profile.rating)):0,wins:totalWins,losses:Math.max(0,battles-totalWins),battles,tournamentPoints:Number(profile.tournamentPoints)||0});
       }
       if (path === "/social/friends/profile" && request.method === "POST") {
         const target = String(body.target || "").trim().slice(0,24);
@@ -720,7 +720,7 @@ export class AccountStore {
         try { profile = JSON.parse(friend.data_json || "{}"); } catch {}
         const modeWins = profile.modeWins && typeof profile.modeWins === "object" ? profile.modeWins : {};
         const modeStats = profile.modeStats && typeof profile.modeStats === "object" ? profile.modeStats : {};
-        return Response.json({ player:userCard(friend), rating:Number(profile.rating)||1000, wins:Object.values(modeWins).reduce((a,v)=>a+(Number(v)||0),0), battles:Object.values(modeStats).reduce((a,v)=>a+(Number(v)||0),0), tournamentPoints:Number(profile.tournamentPoints)||0 });
+        return Response.json({ player:userCard(friend), rating:Number.isFinite(Number(profile.rating))?Math.max(0,Number(profile.rating)):0, wins:Object.values(modeWins).reduce((a,v)=>a+(Number(v)||0),0), battles:Object.values(modeStats).reduce((a,v)=>a+(Number(v)||0),0), tournamentPoints:Number(profile.tournamentPoints)||0 });
       }
       if (path === "/social/friends/request" && request.method === "POST") {
         const target = String(body.target || "").trim().replace(/^@/,"").slice(0,64);
@@ -775,7 +775,7 @@ export class AccountStore {
       if (path === "/social/clans" && request.method === "GET") {
         const q=String(url.searchParams.get("q")||"").trim().slice(0,40);
         const rows=this.ctx.storage.sql.exec("SELECT c.id,c.name,c.tag,c.owner_id,c.description,c.avatar_url,c.visibility,c.rating,COUNT(m.telegram_id) AS members FROM clans c LEFT JOIN clan_members m ON m.clan_id=c.id WHERE (?='' OR lower(c.name) LIKE lower(?) OR lower(c.tag) LIKE lower(?)) GROUP BY c.id ORDER BY c.rating DESC,members DESC,c.created_at ASC LIMIT 50",q,q+"%",q+"%").toArray();
-        const clans=rows.map(r=>{const ratings=this.ctx.storage.sql.exec("SELECT p.data_json FROM clan_members m LEFT JOIN profiles p ON p.telegram_id=m.telegram_id WHERE m.clan_id=?",r.id).toArray();const rating=ratings.reduce((sum,x)=>{let n=1000;try{n=Number(JSON.parse(x.data_json||"{}").rating)||1000;}catch{}return sum+n;},0);return {id:r.id,name:r.name,tag:r.tag,description:r.description,avatarUrl:r.avatar_url,visibility:r.visibility,rating,members:r.members,ownerId:r.owner_id};});
+        const clans=rows.map(r=>{const ratings=this.ctx.storage.sql.exec("SELECT p.data_json FROM clan_members m LEFT JOIN profiles p ON p.telegram_id=m.telegram_id WHERE m.clan_id=?",r.id).toArray();const rating=ratings.reduce((sum,x)=>{let n=0;try{const v=Number(JSON.parse(x.data_json||"{}").rating);n=Number.isFinite(v)?Math.max(0,v):0;}catch{}return sum+n;},0);return {id:r.id,name:r.name,tag:r.tag,description:r.description,avatarUrl:r.avatar_url,visibility:r.visibility,rating,members:r.members,ownerId:r.owner_id};});
         clans.sort((a,b)=>b.rating-a.rating||b.members-a.members);
         return Response.json({clans});
       }
@@ -785,7 +785,7 @@ export class AccountStore {
         const row=this.ctx.storage.sql.exec("SELECT c.id,c.name,c.tag,c.owner_id,c.description,c.avatar_url,c.visibility,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c WHERE c.id=?",id).toArray()[0];
         if(!row)return Response.json({error:"Клан не найден"},{status:404});
         const ratings=this.ctx.storage.sql.exec("SELECT p.data_json FROM clan_members m LEFT JOIN profiles p ON p.telegram_id=m.telegram_id WHERE m.clan_id=?",id).toArray();
-        const rating=ratings.reduce((sum,x)=>{let n=1000;try{n=Number(JSON.parse(x.data_json||"{}").rating)||1000;}catch{}return sum+n;},0);
+        const rating=ratings.reduce((sum,x)=>{let n=0;try{const v=Number(JSON.parse(x.data_json||"{}").rating);n=Number.isFinite(v)?Math.max(0,v):0;}catch{}return sum+n;},0);
         const members=this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.role FROM clan_members m JOIN users u ON u.telegram_id=m.telegram_id WHERE m.clan_id=? ORDER BY CASE m.role WHEN 'leader' THEN 0 WHEN 'coleader' THEN 1 ELSE 2 END,m.joined_at",id).toArray().map(r=>({...userCard(r),role:r.role}));
         const own=this.ctx.storage.sql.exec("SELECT clan_id FROM clan_members WHERE telegram_id=?",me).toArray()[0]||null;
         const pending=this.ctx.storage.sql.exec("SELECT id FROM clan_join_requests WHERE clan_id=? AND user_id=? AND status='pending'",id,me).toArray().length>0;
