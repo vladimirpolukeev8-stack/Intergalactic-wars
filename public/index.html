@@ -3259,10 +3259,25 @@ async function openPlayerProfile(target){
 }
 const partyQueueConnecting=new Set();
 async function joinPartyQueue(room){
- if(!room||room.status!=='queueing'||onlineSession.active||onlineSession.ws&&onlineSession.ws.readyState===WebSocket.OPEN)return;
- const key=String(room.id);if(partyQueueConnecting.has(key))return;partyQueueConnecting.add(key);
- try{const issued=await socialRequest('/rooms/ticket',{});if(!issued.ticket)throw new Error('Сервер не выдал билет для подбора');say2('ПОДКЛЮЧАЕМ ОТРЯД К ПОДБОРУ…');connectRankedOnline({ticket:issued.ticket,party:true,arenaType:issued.arenaType||room.mode});}
- catch(error){partyQueueConnecting.delete(key);say2(error.message||'НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ ОТРЯД');}
+ if(!room||room.status!=='queueing'||onlineSession.active)return;
+ const key=String(room.id);
+ if(onlineSession.ws&&onlineSession.ws.readyState===WebSocket.OPEN){
+  if(String(onlineSession.partyId||'')===key)return;
+  // A stale socket from another queue must not block this room's ticket.
+  try{onlineSession.ws.close(4001,'Switching matchmaking queue');}catch(e){}
+  onlineSession.ws=null;onlineSession.partyId=null;
+ }
+ if(partyQueueConnecting.has(key))return;
+ partyQueueConnecting.add(key);
+ try{
+  const issued=await socialRequest('/rooms/ticket',{});
+  if(!issued.ticket)throw new Error('Сервер не выдал билет для подбора');
+  say2('ПОДКЛЮЧАЕМ ОТРЯД К ПОДБОРУ…');
+  connectRankedOnline({ticket:issued.ticket,party:true,partyId:key,arenaType:issued.arenaType||room.mode});
+ }catch(error){
+  partyQueueConnecting.delete(key);
+  say2(error.message||'НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ ОТРЯД');
+ }
 }
 function lobbyMemberHtml(member,room){
  const leader=String(member.id)===String(room.leaderId),self=String(member.id)===String(window.__igwAccount?.id||'');
@@ -3864,7 +3879,7 @@ function connectRankedOnline(options={}){
  url.searchParams.set('playerId',playerId);url.searchParams.set('rating',String(Math.max(0,Number.isFinite(Number(state.rating))?Number(state.rating):0)));url.searchParams.set('roster',JSON.stringify(own));
  url.searchParams.set('mode',queueMode);url.searchParams.set('arenaType',arenaType);
  if(options.ticket){url.searchParams.set('ticket',options.ticket);if(!options.party)url.searchParams.set('arenaType','friend');}
- const ws=new WebSocket(url.toString());onlineSession.ws=ws;let everMatched=false;
+ const ws=new WebSocket(url.toString());onlineSession.ws=ws;onlineSession.partyId=options.partyId||null;let everMatched=false;
  ws.onmessage=(ev)=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}
   if(m.type==='waiting'){say2('ОЧЕРЕДЬ · '+(m.playersFound||1)+' / '+(m.playersNeeded||2)+' ИГРОКОВ');return;}
   if(m.type==='matched'){
@@ -3906,7 +3921,7 @@ function connectRankedOnline(options={}){
   if(m.type==='opponent-disconnected'){handleOnlineOpponentExit('ИГРОК ОТКЛЮЧИЛСЯ',m.teamIndex);}
  };
  ws.onerror=()=>say2('ОШИБКА ПОДКЛЮЧЕНИЯ К СЕРВЕРУ');
- ws.onclose=()=>{if(options.party)partyQueueConnecting.clear();if(!onlineSession.active){if(options.inviteId&&!everMatched)friendMatchStarting.delete(options.inviteId);say2('ПОИСК ПРЕРВАН · ПОДКЛЮЧЕНИЕ ЗАКРЫТО');}};
+ ws.onclose=()=>{if(options.party&&options.partyId)partyQueueConnecting.delete(String(options.partyId));if(onlineSession.ws===ws&&!onlineSession.active){if(options.inviteId&&!everMatched)friendMatchStarting.delete(options.inviteId);say2('ПОИСК ПРЕРВАН · ПОДКЛЮЧЕНИЕ ЗАКРЫТО');}};
 }
 function handleOnlineOpponentExit(message,teamIndex){
  if(!onlineSession.active)return;
