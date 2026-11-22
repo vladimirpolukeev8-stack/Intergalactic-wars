@@ -365,7 +365,7 @@ body.pc #hints{display:block}
 .titleList{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.titleItem{padding:15px;border:1px solid var(--line);border-radius:15px;background:var(--glassBg);display:flex;align-items:center;gap:12px}.titleItem.locked{opacity:.48;filter:grayscale(.7)}
 .profileHero{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;align-items:center;padding:22px;margin-bottom:16px}.profileHeroAvatar{width:112px;height:112px;border-radius:24px;overflow:hidden;border:1px solid rgba(255,160,80,.45);background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:34px}.profileHeroAvatar img{width:100%;height:100%;object-fit:cover}.profileHero h2{font-size:clamp(18px,2.5vw,27px);overflow-wrap:anywhere}.profileHero .profileRank{color:var(--acc2);font-size:11px;font-weight:800;letter-spacing:1.5px;margin-top:7px}.favoriteHero{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:15px;margin-top:14px}.favoriteHero img{width:72px;height:86px;object-fit:contain;background:rgba(255,255,255,.035);border-radius:11px}
 .clanIdentity{display:flex;align-items:center;gap:15px;padding:18px;border:1px solid var(--line);border-radius:17px;background:var(--glassBg);margin-bottom:14px}.clanCrest{width:68px;height:68px;border-radius:17px;overflow:hidden;background:linear-gradient(135deg,#39200f,#171014);display:grid;place-items:center;font:800 14px 'Unbounded';color:var(--acc2);flex:none}.clanCrest img{width:100%;height:100%;object-fit:cover}.clanListRow{display:flex;align-items:center;gap:12px;padding:13px;border-bottom:1px solid var(--line)}.clanListRow>div:nth-child(2){flex:1;min-width:0}.clanListRow small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.clanSettingsGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.clanSettingsGrid input,.clanSettingsGrid select,.clanSettingsGrid textarea{width:100%;min-width:0;padding:11px;border-radius:10px;border:1px solid var(--line);background:#121216;color:var(--text);font:inherit}.clanSettingsGrid textarea{grid-column:1/-1;min-height:72px;resize:vertical}
-.gRoot.gFullscreen{position:fixed;inset:0;width:100vw;height:100dvh;max-height:100dvh;z-index:120;background:radial-gradient(ellipse at 50% 45%,#202b52 0%,#090d20 46%,#020308 100%);border:0;border-radius:0;padding:clamp(18px,4vw,48px);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}.gRoot.gFullscreen h2{font-size:clamp(18px,4vw,30px);letter-spacing:2px;position:relative;z-index:5}.gRoot.gFullscreen .gStage{height:min(48vh,440px);width:min(100%,780px);flex:none}.gStars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 20%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 35% 65%,#d9e7ff 50%,transparent 70%),radial-gradient(2px 2px at 76% 28%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 88% 72%,#d9e7ff 50%,transparent 70%);background-size:240px 210px;animation:starDrift 12s linear infinite;overflow:hidden}.gStars:before{content:'';position:absolute;inset:-120% -40%;background:repeating-linear-gradient(112deg,transparent 0 48px,rgba(200,225,255,.62) 49px,transparent 51px 94px);opacity:.45;transform:translateY(-20%);animation:meteorFall 2.8s linear infinite}@keyframes meteorFall{to{transform:translateY(75%) translateX(-16%)}}@keyframes starDrift{to{background-position:240px 210px}}.gPlanet{position:absolute;top:50%;width:clamp(90px,19vw,190px);aspect-ratio:1;border-radius:50%;z-index:2;box-shadow:inset -22px -18px 38px rgba(0,0,0,.7),0 0 55px var(--pc);background:radial-gradient(circle at 32% 28%,#fff,var(--pc) 28%,#17213e 76%)}.gPlanet.one{left:8%;--pc:#5bc7ff;animation:planetHitA 2.1s cubic-bezier(.3,.6,.4,1) forwards}.gPlanet.two{right:8%;--pc:#ff8b4a;animation:planetHitB 2.1s cubic-bezier(.3,.6,.4,1) forwards}@keyframes planetHitA{0%{transform:translateX(-130%) rotate(-40deg)}65%{transform:translateX(95%) rotate(160deg)}100%{transform:translateX(105%) scale(.7);opacity:0}}@keyframes planetHitB{0%{transform:translateX(130%) rotate(40deg)}65%{transform:translateX(-95%) rotate(-160deg)}100%{transform:translateX(-105%) scale(.7);opacity:0}}.gStage.cosmic .gCrate{display:none}.gRoot.gFullscreen .sumRes{max-height:34vh;overflow:auto;position:relative;z-index:4}.gRoot.gFullscreen .gBtns{position:relative;z-index:5;width:min(420px,100%);margin-top:14px}
+.gRoot.gFullscreen{position:fixed;inset:0;width:100vw;height:100dvh;max-height:100dvh;z-index:120;background:radial-gradient(ellipse at 50% 45%,#202b52 0%,#090d20 46%,#020308 100%);border:0;border-radius:0;padding:clamp(18px,4vw,48px);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}.gRoot.gFullscreen h2{font-size:clamp(18px,4vw,30px);letter-spacing:2px;position:relative;z-index:5}.gRoot.gFullscreen .gStage{height:min(48vh,440px);width:min(100%,780px);flex:none}.crateRewardItem{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}.crateRewardItem .scard{width:100%}.crateRewardItem>.btn{width:100%;min-width:0;padding:10px 8px;font-size:10px}.gRoot.gFullscreen .sumRes{max-height:48vh;overflow:auto;align-items:start}.gStars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 20%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 35% 65%,#d9e7ff 50%,transparent 70%),radial-gradient(2px 2px at 76% 28%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 88% 72%,#d9e7ff 50%,transparent 70%);background-size:240px 210px;animation:starDrift 12s linear infinite;overflow:hidden}.gStars:before{content:'';position:absolute;inset:-120% -40%;background:repeating-linear-gradient(112deg,transparent 0 48px,rgba(200,225,255,.62) 49px,transparent 51px 94px);opacity:.45;transform:translateY(-20%);animation:meteorFall 2.8s linear infinite}@keyframes meteorFall{to{transform:translateY(75%) translateX(-16%)}}@keyframes starDrift{to{background-position:240px 210px}}.gPlanet{position:absolute;top:50%;width:clamp(90px,19vw,190px);aspect-ratio:1;border-radius:50%;z-index:2;box-shadow:inset -22px -18px 38px rgba(0,0,0,.7),0 0 55px var(--pc);background:radial-gradient(circle at 32% 28%,#fff,var(--pc) 28%,#17213e 76%)}.gPlanet.one{left:8%;--pc:#5bc7ff;animation:planetHitA 2.1s cubic-bezier(.3,.6,.4,1) forwards}.gPlanet.two{right:8%;--pc:#ff8b4a;animation:planetHitB 2.1s cubic-bezier(.3,.6,.4,1) forwards}@keyframes planetHitA{0%{transform:translateX(-130%) rotate(-40deg)}65%{transform:translateX(95%) rotate(160deg)}100%{transform:translateX(105%) scale(.7);opacity:0}}@keyframes planetHitB{0%{transform:translateX(130%) rotate(40deg)}65%{transform:translateX(-95%) rotate(-160deg)}100%{transform:translateX(-105%) scale(.7);opacity:0}}.gStage.cosmic .gCrate{display:none}.gRoot.gFullscreen .sumRes{max-height:34vh;overflow:auto;position:relative;z-index:4}.gRoot.gFullscreen .gBtns{position:relative;z-index:5;width:min(420px,100%);margin-top:14px}
 @media(max-width:600px){.profileHero{grid-template-columns:78px 1fr;padding:15px}.profileHeroAvatar{width:78px;height:78px;border-radius:18px}.clanSettingsGrid{grid-template-columns:1fr}.achievementGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.gRoot.gFullscreen{padding:16px}.gRoot.gFullscreen .gStage{height:42vh}}
 
 /* ---------- мобильная версия ---------- */
@@ -3378,67 +3378,79 @@ function gCardHtml(r,i,anim){
  return '<div class="scard '+(anim?'gIn ':'')+'r'+r.def.rar+'" style="--rc:'+rc+';'+(anim?'':'animation-delay:'+(i*.06)+'s;')+'border-color:'+rc+'66">'+sp+face(r.def)+'<b>'+r.def.name+'</b>'+pips(r.def.rar)+'<span class="tag '+(r.isNew?'new':'')+'">'+(r.isNew?'НОВЫЙ':'+5 КРИСТАЛЛОВ')+'</span></div>';
 }
 function openSkinCrate(){
- const cost=500;if(state.crystals<cost){say2('НЕДОСТАТОЧНО КРИСТАЛЛОВ');SND.sfx('error');return;}
- state.crystals-=cost;
- const roll=Math.random()*100,rar=roll<70?1:roll<95?2:3;
- const pool=SKINS.filter(x=>x.rar===rar),sk=pool[Math.floor(Math.random()*pool.length)],ch=byId(sk.charId);
- const isNew=!state.skinOwned.includes(sk.id);
- if(isNew)state.skinOwned.push(sk.id);else state.coins+=([0,80,180,400][sk.rar]||80);
- save();renderSummon();renderCur();
- const col=RC[[0,2,3,4][sk.rar]],sess=++gSess,box=$('#modalBox');gClear();
- const show=()=>{
-  gClear();SND.stopBuild();SND.sfx('gCard',sk.rar+1);
-  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>'+(isNew?'НОВЫЙ СКИН':'ДУБЛИКАТ СКИНА')+'</h2><div class="card glass gSkinIn" style="margin:14px 0;padding:20px;text-align:center;border-color:'+sk.primary+'88;box-shadow:0 0 34px '+col+'66"><div style="font-size:12px;letter-spacing:2px;color:'+sk.primary+';font-weight:800">'+['','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕНДАРНЫЙ'][sk.rar]+'</div><h3 style="margin:10px 0">'+sk.name+'</h3><div class="mut">Персонаж: '+ch.name+'</div><div class="skinRevealPreview" id="skinRevealPreview"><span class="mut">ЗАГРУЗКА 3D-МОДЕЛИ…</span></div></div>'+(isNew?'<button class="btn" id="skinEquipNow">ЭКИПИРОВАТЬ</button>':'<div class="mut">Дубликат обменян на монеты.</div>')+'<button class="btn primary big" id="mClose">'+(isNew?'ЗАБРАТЬ И ЭКИПИРОВАТЬ':'ЗАБРАТЬ')+'</button></div>';
-  try{const shot=renderModelPreviewImage(ch,sk,360,360);const pv=$('#skinRevealPreview');if(pv)pv.innerHTML='<img alt="'+sk.name+'" src="'+shot+'" style="width:100%;height:100%;object-fit:contain;display:block">';}catch(e){const pv=$('#skinRevealPreview');if(pv)pv.textContent='3D-предпросмотр недоступен';}
-  const eq=$('#skinEquipNow');if(eq)eq.onclick=()=>{gClose();state.skinEquipped[sk.charId]=sk.id;refreshPortrait(sk.charId);save();renderSummon();say2('СКИН ЭКИПИРОВАН');};
-  $('#mClose').onclick=()=>{if(isNew){state.skinEquipped[sk.charId]=sk.id;refreshPortrait(sk.charId);save();renderSummon();}gClose();};
- };
- box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>ДВЕ ПЛАНЕТЫ СБЛИЖАЮТСЯ…</h2>'+gStageHtml(col)+'<div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button><button class="btn primary big" id="mClose" style="display:none">ЗАБРАТЬ И ЭКИПИРОВАТЬ</button></div></div>';
- $('#modal').classList.add('on');
- $('#mClose').onclick=gClose;$('#gSkip').onclick=show;
- if(gReduced()){show();return;}
- SND.sfx('gBuild');
- gT(()=>gOpen(sess),1100,sess);gT(show,1850,sess);
+  const cost=500;if(state.crystals<cost){say2('НЕДОСТАТОЧНО КРИСТАЛЛОВ');SND.sfx('error');return;}
+  state.crystals-=cost;
+  const roll=Math.random()*100,rar=roll<70?1:roll<95?2:3;
+  const pool=SKINS.filter(x=>x.rar===rar),sk=pool[Math.floor(Math.random()*pool.length)],ch=byId(sk.charId);
+  const isNew=!state.skinOwned.includes(sk.id);
+  const col=RC[[0,2,3,4][sk.rar]],sess=++gSess,box=$('#modalBox');gClear();
+  save();renderCur();
+  const settle=(equip)=>{
+   if(isNew&&!state.skinOwned.includes(sk.id))state.skinOwned.push(sk.id);
+   else if(!isNew)state.coins+=([0,80,180,400][sk.rar]||80);
+   if(equip){state.skinEquipped[sk.charId]=sk.id;refreshPortrait(sk.charId);}
+   save();renderSummon();renderCur();gClose();
+   say2(equip?'ОБЛИК АВТОМАТИЧЕСКИ ЭКИПИРОВАН':(isNew?'ОБЛИК ДОБАВЛЕН В КОЛЛЕКЦИЮ':'ДУБЛИКАТ ОБМЕНЯН НА МОНЕТЫ'));
+  };
+  const show=()=>{
+   gClear();SND.stopBuild();SND.sfx('gCard',sk.rar+1);
+   box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>'+(isNew?'НОВЫЙ ОБЛИК':'ДУБЛИКАТ ОБЛИКА')+'</h2><div class="card glass gSkinIn" style="margin:14px 0;padding:20px;text-align:center;border-color:'+sk.primary+'88;box-shadow:0 0 34px '+col+'66"><div style="font-size:12px;letter-spacing:2px;color:'+sk.primary+';font-weight:800">'+['','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕНДАРНЫЙ'][sk.rar]+'</div><h3 style="margin:10px 0">'+sk.name+'</h3><div class="mut">Персонаж: '+ch.name+'</div><div class="skinRevealPreview" id="skinRevealPreview"><span class="mut">ЗАГРУЗКА 3D-МОДЕЛИ…</span></div></div><div class="gBtns"><button class="btn" id="skinClaim">ЗАБРАТЬ</button><button class="btn primary big" id="skinChoose">ВЫБРАТЬ</button></div></div>';
+   try{const shot=renderModelPreviewImage(ch,sk,360,360);const pv=$('#skinRevealPreview');if(pv)pv.innerHTML='<img alt="'+sk.name+'" src="'+shot+'" style="width:100%;height:100%;object-fit:contain;display:block">';}catch(e){const pv=$('#skinRevealPreview');if(pv)pv.textContent='3D-предпросмотр недоступен';}
+   $('#skinClaim').onclick=()=>settle(false);
+   $('#skinChoose').onclick=()=>settle(true);
+  };
+  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>ДВЕ ПЛАНЕТЫ СБЛИЖАЮТСЯ…</h2>'+gStageHtml(col)+'<div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button></div></div>';
+  $('#modal').classList.add('on');
+  $('#gSkip').onclick=show;
+  if(gReduced()){show();return;}
+  SND.sfx('gBuild');
+  gT(()=>gOpen(sess),9000,sess);gT(show,15000,sess);
 }
 function summon(n){
- const cost=n===1?100:900;
- if(state.coins<cost){say2('НЕДОСТАТОЧНО МОНЕТ');SND.sfx('error');return;}
- state.coins-=cost;state.summons+=n;
- const res=[];
- for(let i=0;i<n;i++){
-  state.sinceEpic++;state.sinceLeg++;
-  const roll=Math.random()*100;
-  let rar=roll<50?1:roll<85?2:roll<95?3:roll<99?4:5;
-  if(state.sinceLeg>=50)rar=4;
-  else if(state.sinceEpic>=15&&rar<3)rar=3;
-  if(rar>=3)state.sinceEpic=0;
-  if(rar>=4)state.sinceLeg=0;
-  const pool=CHARS.filter(c=>c.rar===rar);
-  const def=pool[Math.floor(Math.random()*pool.length)];
-  const isNew=!state.owned.includes(def.id);
-  if(isNew)state.owned.push(def.id);
-  else state.crystals+=5;
-  res.push({def:def,isNew:isNew});
- }
- save();renderSummon();renderCur();
- const box=$('#modalBox'),col=RC[Math.max.apply(null,res.map(r=>r.def.rar))],sess=++gSess;gClear();
- const showAll=()=>{
-  gClear();SND.stopBuild();SND.sfx('gCard',Math.max.apply(null,res.map(r=>r.def.rar)));
-  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>ЯЩИК ОТКРЫТ</h2><div class="mut">Получено бойцов: '+n+'</div><div class="sumRes">'+res.map((r,i)=>gCardHtml(r,i,false)).join('')+'</div><button class="btn primary big" id="mClose">ЗАБРАТЬ И ЭКИПИРОВАТЬ</button></div>';
-  $('#mClose').onclick=()=>{const fresh=res.filter(r=>r.isNew).map(r=>r.def.id).filter(id=>!state.team.includes(id));for(const id of fresh){const empty=state.team.indexOf(null);if(empty>=0)state.team[empty]=id;}save();buildFeatured();renderTeam();gClose();say2(fresh.length?'НОВЫЕ БОЙЦЫ ДОБАВЛЕНЫ В ОТРЯД':'НАГРАДЫ ДОБАВЛЕНЫ В КОЛЛЕКЦИЮ');};
- };
- box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2 id="gTitle">ДВЕ ПЛАНЕТЫ СБЛИЖАЮТСЯ…</h2>'+gStageHtml(col)+'<div class="sumRes" id="gRes"></div><div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button><button class="btn primary big" id="mClose" style="display:none">ЗАБРАТЬ И ЭКИПИРОВАТЬ</button></div></div>';
- $('#modal').classList.add('on');
- $('#mClose').onclick=gClose;$('#gSkip').onclick=showAll;
- if(gReduced()){showAll();return;}
- SND.sfx('gBuild');
- const step=n>1?350:0,t0=1500;
- gT(()=>gOpen(sess),1100,sess);
- res.forEach((r,i)=>gT(()=>{  const w=document.createElement('div');w.innerHTML=gCardHtml(r,i,true);
-  const el=w.firstChild,host=$('#gRes');host.appendChild(el);SND.sfx('gCard',r.def.rar);
-  if(el.scrollIntoView)el.scrollIntoView({block:'nearest',behavior:'smooth'});
- },t0+i*step,sess));
- gT(()=>{const t=$('#gTitle'),k=$('#gSkip'),claim=$('#mClose');if(t)t.textContent='НАГРАДА ПОЛУЧЕНА';if(k)k.style.display='none';if(claim)claim.style.display='flex';},t0+(n-1)*step+700,sess);
+  const cost=n===1?100:900;
+  if(state.coins<cost){say2('НЕДОСТАТОЧНО МОНЕТ');SND.sfx('error');return;}
+  state.coins-=cost;state.summons+=n;
+  const res=[];
+  for(let i=0;i<n;i++){
+   state.sinceEpic++;state.sinceLeg++;
+   const roll=Math.random()*100;
+   let rar=roll<50?1:roll<85?2:roll<95?3:roll<99?4:5;
+   if(state.sinceLeg>=50)rar=4;
+   else if(state.sinceEpic>=15&&rar<3)rar=3;
+   if(rar>=3)state.sinceEpic=0;
+   if(rar>=4)state.sinceLeg=0;
+   const pool=CHARS.filter(c=>c.rar===rar);
+   const def=pool[Math.floor(Math.random()*pool.length)];
+   const seenInRoll=new Set(res.map(r=>r.def.id));
+   const isNew=!state.owned.includes(def.id)&&!seenInRoll.has(def.id);
+   res.push({def:def,isNew:isNew});
+  }
+  save();renderSummon();renderCur();
+  const box=$('#modalBox'),col=RC[Math.max.apply(null,res.map(r=>r.def.rar))],sess=++gSess;gClear();
+  const settle=(teamId)=>{
+   res.forEach(r=>{if(r.isNew){if(!state.owned.includes(r.def.id))state.owned.push(r.def.id);}else state.crystals+=5;});
+   if(teamId){if(!state.owned.includes(teamId))state.owned.push(teamId);state.team[2]=teamId;}
+   save();buildFeatured();renderTeam();renderSummon();renderCur();gClose();
+   say2(teamId?'ПЕРСОНАЖ ДОБАВЛЕН В ТРЕТИЙ СЛОТ ОТРЯДА':'ПЕРСОНАЖИ ДОБАВЛЕНЫ В КОЛЛЕКЦИЮ');
+  };
+  const showAll=()=>{
+   gClear();SND.stopBuild();SND.sfx('gCard',Math.max.apply(null,res.map(r=>r.def.rar)));
+   box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>ЯЩИК ОТКРЫТ</h2><div class="mut">Получено бойцов: '+n+'</div><div class="sumRes">'+res.map((r,i)=>'<div class="crateRewardItem">'+gCardHtml(r,i,false)+'<button class="btn" data-crate-team="'+r.def.id+'">В ОТРЯД</button></div>').join('')+'</div><div class="gBtns"><button class="btn primary big" id="crateClaim">ЗАБРАТЬ</button></div></div>';
+   document.querySelectorAll('[data-crate-team]').forEach(b=>b.onclick=()=>settle(b.dataset.crateTeam));
+   $('#crateClaim').onclick=()=>settle(null);
+  };
+  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2 id="gTitle">ДВЕ ПЛАНЕТЫ СБЛИЖАЮТСЯ…</h2>'+gStageHtml(col)+'<div class="sumRes" id="gRes"></div><div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button></div></div>';
+  $('#modal').classList.add('on');
+  $('#gSkip').onclick=showAll;
+  if(gReduced()){showAll();return;}
+  SND.sfx('gBuild');
+  const step=n>1?350:0,t0=10000;
+  gT(()=>gOpen(sess),9000,sess);
+  res.forEach((r,i)=>gT(()=>{const w=document.createElement('div');w.innerHTML=gCardHtml(r,i,true);
+   const el=w.firstChild,host=$('#gRes');if(host)host.appendChild(el);SND.sfx('gCard',r.def.rar);
+   if(el.scrollIntoView)el.scrollIntoView({block:'nearest',behavior:'smooth'});
+  },t0+i*step,sess));
+  gT(showAll,15000,sess);
 }
 /* ---------- team ---------- */
 let teamFilter=0,teamRole='',teamQ='';
