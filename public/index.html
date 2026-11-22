@@ -3204,7 +3204,7 @@ async function renderTop(){
    }else{
     const sec=Math.max(0,Number(x.playSeconds)||0);detail='Общее время в мини-приложении';value=Math.floor(sec/3600)+' ч '+Math.floor(sec%3600/60)+' мин';
    }
-   const avatar=topBoard==='character'&&x.characterId&&byId(x.characterId)?'<div class="socialAvatar"><img data-pid="'+socialEsc(x.characterId)+'" src="'+socialEsc(PORTRAIT[x.characterId]||BLANK)+'" alt=""></div>':'<div class="socialAvatar '+profileFrameClass(p.frameId)+'">'+(p.photoUrl?'<img src="'+socialEsc(p.photoUrl)+'" alt="">':'✦')+'</div>';
+   detail='УР. '+(Number(p.level)||1)+' · '+detail;const avatar=topBoard==='character'&&x.characterId&&byId(x.characterId)?'<div class="socialAvatar"><img data-pid="'+socialEsc(x.characterId)+'" src="'+socialEsc(PORTRAIT[x.characterId]||BLANK)+'" alt=""></div>':'<div class="socialAvatar '+profileFrameClass(p.frameId)+'">'+(p.photoUrl?'<img src="'+socialEsc(p.photoUrl)+'" alt="">':'✦')+'</div>';
    return '<'+tag+' class="topBoardPerson"'+click+' '+(self?'aria-label="Твой рейтинг"':'')+'><span class="socialCount">#'+x.place+'</span>'+avatar+'<span class="socialPersonInfo"><b>'+socialEsc(p.firstName||p.username||'Игрок')+(self?' · ВЫ':'')+'</b><small>'+detail+'</small></span><b class="topBoardValue">'+value+'</b></'+tag+'>';
   }).join('')||'<div class="socialEmpty">Пока нет игроков в этом рейтинге.</div>';
   const title=topBoard==='mmr'?'РЕЙТИНГ ПО ММР · СЕЗОН '+seasonNumber:topBoard==='character'?'ММР ОСНОВНЫХ ПЕРСОНАЖЕЙ':'ВРЕМЯ В ИГРЕ';
@@ -3677,7 +3677,7 @@ function openSkinCrate(){
 function summon(n){
  const cost=n===1?100:900;
  if(state.coins<cost){say2('НЕДОСТАТОЧНО МОНЕТ');SND.sfx('error');return;}
- state.coins-=cost;state.summons+=n;
+ state.coins-=cost;state.summons+=n;grantAccountXP(n*25);
  const res=[];
  for(let i=0;i<n;i++){
   state.sinceEpic++;state.sinceLeg++;
