@@ -3288,7 +3288,7 @@ async function joinPartyQueue(room){
   connectRankedOnline({ticket:issued.ticket,party:true,partyId:key,arenaType:issued.arenaType||room.mode});
  }catch(error){
   partyQueueConnecting.delete(key);
-  say2(error.message||'НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ ОТРЯД');
+  if(!cancelledPartyQueues.has(key))say2(error.message||'НЕ УДАЛОСЬ ПОДКЛЮЧИТЬ ОТРЯД');
  }
 }
 function lobbyMemberHtml(member,room){
