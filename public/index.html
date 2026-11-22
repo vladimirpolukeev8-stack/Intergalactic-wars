@@ -550,6 +550,7 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 
 <div id="main">
 <header id="topbar">
+<button class="iconBtn" data-go="profile" title="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c2-4 6-5 8-5s6 1 8 5"/></svg></button>
 <div class="cur">
 <div class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span id="cCoins">0</span></div>
 <div class="chip gem"><svg viewBox="0 0 24 24"><path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12"/></svg><span id="cCry">0</span></div>
@@ -557,7 +558,7 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 </div>
 <button class="iconBtn" style="margin-right:auto" data-go="profile" title="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c2-4 6-5 8-5s6 1 8 5"/></svg></button>
 <div class="tbRight">
-<button class="iconBtn" data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c2-4 6-5 8-5s6 1 8 5"/></svg></button>
+
 </div>
 </header>
 <div id="content">
@@ -3540,7 +3541,18 @@ function renderCharacterDetail(id,keepSkins){
 
 /* ---------- profile ---------- */
 function renderProfile(){
-$('#scr-profile').innerHTML='<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Показатели и настройки управления</div></div></div>'+
+ const acc=window.__igwAccount||{},fav=Object.entries(state.heroStats||{}).sort((a,b)=>(b[1].matches||0)-(a[1].matches||0))[0],favDef=fav&&byId(fav[0]),favStats=fav?fav[1]:{matches:0,wins:0},winRate=state.matches?Math.round(state.wins/state.matches*100):0;
+ refreshTitles();
+ $('#scr-profile').innerHTML='<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Профиль игрока и личные показатели</div></div></div>'+
+ '<div class="profileHero card glass"><div class="profileHeroAvatar">'+(acc.photoUrl?'<img src="'+socialEsc(acc.photoUrl)+'" alt="">':'✦')+'</div><div><h2>'+socialEsc(acc.firstName||acc.username||'Игрок')+'</h2><div class="mut">'+(acc.username?'@'+socialEsc(acc.username):'АККАУНТ TELEGRAM')+'</div><div class="profileRank">РАНГ · '+(state.rating>=2500?'ЛЕГЕНДА':state.rating>=2000?'МАСТЕР':state.rating>=1500?'ЭЛИТА':state.rating>=1200?'ЗОЛОТО':'НОВИЧОК')+' · '+state.rating+' ОЧКОВ</div><div class="mut" style="margin-top:8px">'+(state.activeTitle?socialEsc(TITLE_DEFS.find(t=>t.id===state.activeTitle)?.name||''):'ТИТУЛ НЕ ВЫБРАН')+'</div></div></div>'+
+ '<div class="profGrid"><div class="card glass"><div class="taskSection" style="margin-top:0">ОНЛАЙН-СТАТИСТИКА</div><div class="kv"><span class="mut">Победы</span><b>'+state.wins+'</b></div><div class="kv"><span class="mut">Поражения</span><b>'+state.losses+'</b></div><div class="kv"><span class="mut">Матчи</span><b>'+state.matches+'</b></div><div class="kv"><span class="mut">Процент побед</span><b>'+winRate+'%</b></div><div class="kv"><span class="mut">Убийства</span><b>'+state.kills+'</b></div><div class="kv"><span class="mut">Достижения</span><b>'+Object.keys(state.achievementClaimed||{}).filter(k=>/^a\d+$/.test(k)).length+'/30</b></div><div class="kv"><span class="mut">Титулы</span><b>'+state.unlockedTitles.length+'/10</b></div>'+
+ (favDef?'<div class="favoriteHero"><img src="'+socialEsc(PORTRAIT[favDef.id]||BLANK)+'" alt=""><div><div class="mut">ЛЮБИМЫЙ ПЕРСОНАЖ</div><b>'+socialEsc(favDef.name)+'</b><div class="mut">Уровень '+heroLevel(favDef.id)+' · '+favStats.matches+' боёв · '+(favStats.matches?Math.round(favStats.wins/favStats.matches*100):0)+'% побед</div></div></div>':'<div class="favoriteHero"><div class="mut">Любимый персонаж появится после первых матчей.</div></div>')+'</div><div class="card glass">'+
+ '<div class="taskSection" style="margin-top:0">СТАТИСТИКА РЕЖИМОВ</div>'+
+ '<div class="kv"><span class="mut">Командные бои</span><b>'+(state.modeWins.team||0)+' / '+(state.modeStats.team||0)+'</b></div>'+
+ '<div class="kv"><span class="mut">Выживание</span><b>'+(state.modeWins.survival||0)+' / '+(state.modeStats.survival||0)+'</b></div>'+
+ '<div class="kv"><span class="mut">Королевская битва</span><b>'+(state.modeWins.royale||0)+' / '+(state.modeStats.royale||0)+'</b></div>'+
+ '<div class="kv"><span class="mut">Рейды</span><b>'+(state.modeWins.raid||0)+' / '+(state.modeStats.raid||0)+'</b></div>'+
+ '<div class="kv"><span class="mut">Турниры</span><b>'+(state.modeWins.tournament||0)+' / '+(state.modeStats.tournament||0)+'</b></div>'+'<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Показатели и настройки управления</div></div></div>'+
 '<div class="profGrid"><div class="card glass">'+
 '<div class="kv"><span class="mut">Побед</span><b>'+state.wins+'</b></div>'+
 '<div class="kv"><span class="mut">Поражений</span><b>'+state.losses+'</b></div>'+
