@@ -3275,7 +3275,7 @@ function renderTasks(){
 }
 document.addEventListener('click',e=>{
  const tab=e.target.closest('[data-task-tab]');if(tab){taskTab=tab.dataset.taskTab;renderTasks();return;}
- const ach=e.target.closest('[data-achievement]');if(ach){const a=ACHIEVEMENTS.find(x=>x.id===ach.dataset.achievement);if(a){openModal('<h2>'+a.icon+' '+socialEsc(a.title)+'</h2><p class="mut">'+socialEsc(a.desc)+'</p><div class="taskMeta"><span>Прогресс</span><b>'+Math.min(taskValue(a.type),a.goal)+' / '+a.goal+'</b></div><div class="taskBar"><i style="width:'+Math.min(100,taskValue(a.type)/a.goal*100)+'%"></i></div><button class="btn primary big" id="achClose">ЗАКРЫТЬ</button>');const b=document.getElementById('achClose');if(b)b.onclick=()=>$('#modal').classList.remove('on');}return;}
+ const ach=e.target.closest('[data-achievement]');if(ach){const a=ACHIEVEMENTS.find(x=>x.id===ach.dataset.achievement);if(a){const progressBlock=a.id==='a11'?'':'<div class="taskMeta"><span>Прогресс</span><b>'+Math.min(taskValue(a.type),a.goal)+' / '+a.goal+'</b></div><div class="taskBar"><i style="width:'+Math.min(100,taskValue(a.type)/a.goal*100)+'%"></i></div>';openModal('<h2>'+a.icon+' '+socialEsc(a.title)+'</h2><p class="mut">'+socialEsc(a.desc)+'</p>'+progressBlock+'<button class="btn primary big" id="achClose">ЗАКРЫТЬ</button>');const b=document.getElementById('achClose');if(b)b.onclick=()=>$('#modal').classList.remove('on');}return;}
  const title=e.target.closest('[data-title-equip]');if(title&&state.unlockedTitles?.includes(title.dataset.titleEquip)){state.activeTitle=title.dataset.titleEquip;save();renderTasks();say2('ТИТУЛ ЭКИПИРОВАН');}
 });
 
@@ -5055,9 +5055,9 @@ const cp3=Math.cos(camPitch),R=camRight(),T=act.mesh.position;
 const E=focusEnemy&&focusEnemy.mesh.position;
 const tp=new THREE.Vector3(T.x+R.x*.9+(E?(E.x-T.x)*.28:0),T.y+1.5+(E?Math.min(.35,(E.y-T.y)*.15):0),T.z+R.z*.9+(E?(E.z-T.z)*.28:0));
 // Slightly wider framing, with a fixed and bounded third-person camera arm.
-const thirdDistance=6.6;
+const thirdDistance=13.2;
 const wp=new THREE.Vector3(tp.x+thirdDistance*cp3*Math.sin(camYaw),T.y+1.5+thirdDistance*Math.sin(camPitch)+1.0,tp.z+thirdDistance*cp3*Math.cos(camYaw));
-const rr=Math.hypot(wp.x,wp.z);if(rr>21){wp.x*=21/rr;wp.z*=21/rr;}
+const rr=Math.hypot(wp.x,wp.z);if(rr>40){wp.x*=40/rr;wp.z*=40/rr;}
 wp.y=Math.max(.6,wp.y);
 camera.position.lerp(wp,.18);
 camera.lookAt(tp);
