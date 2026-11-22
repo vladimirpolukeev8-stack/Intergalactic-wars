@@ -235,43 +235,7 @@ input[type=range]{width:44%;accent-color:var(--acc)}
 .heroProgress{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}
 .heroProgressTop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px}.heroProgressTop b{color:var(--acc2);letter-spacing:1px}
 @media(max-width:520px){.modeGrid{grid-template-columns:1fr}.modeCard{min-height:205px}}
-/* ---------- запуск фонового видео и одноразовой заставки ---------- */
-(()=>{
- const ambient=document.getElementById('igwAmbientVideo');
- if(ambient){const p=ambient.play();if(p&&p.catch)p.catch(()=>{});}
- const intro=document.getElementById('igwIntro');
- const introVideo=document.getElementById('igwIntroVideo');
- if(!intro||!introVideo)return;
- let alreadyShown=false,closed=false,closeTimer=0;
- try{alreadyShown=sessionStorage.getItem('igwIntroShown')==='1';}catch(e){}
- const closeIntro=()=>{
-  if(closed)return;
-  closed=true;
-  if(closeTimer)clearTimeout(closeTimer);
-  intro.classList.add('igwIntroHidden');
-  introVideo.pause();
-  introVideo.removeAttribute('src');
-  introVideo.load();
-  try{sessionStorage.setItem('igwIntroShown','1');}catch(e){}
- };
- if(alreadyShown){closeIntro();return;}
- // Close on the real end event, and also when playback reaches its duration.
- introVideo.addEventListener('ended',closeIntro,{once:true});
- introVideo.addEventListener('error',closeIntro,{once:true});
- introVideo.addEventListener('timeupdate',()=>{
-  if(Number.isFinite(introVideo.duration)&&introVideo.duration>0&&introVideo.currentTime>=introVideo.duration-.18)closeIntro();
- });
- introVideo.addEventListener('loadedmetadata',()=>{
-  if(Number.isFinite(introVideo.duration)&&introVideo.duration>0){
-   if(closeTimer)clearTimeout(closeTimer);
-   closeTimer=setTimeout(closeIntro,Math.ceil(introVideo.duration*1000)+2500);
-  }
- },{once:true});
- const introPlay=introVideo.play();
- if(introPlay&&introPlay.catch)introPlay.catch(()=>closeIntro());
- // Absolute fallback for mobile browsers that fail to dispatch ended/metadata events.
- closeTimer=setTimeout(closeIntro,22000);
-})();
+
 /* ---------- boot ---------- */
 #scr-boot{position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(6,6,7,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #scr-boot.on{display:flex}
@@ -690,6 +654,49 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 <body class="pc">
 <video id="igwAmbientVideo" autoplay muted loop playsinline preload="auto" aria-hidden="true" src="/_ken0psia__2026-11-23-02-48-49_1795384129973.mp4"></video>
 <div id="igwIntro" aria-label="Заставка Intergalactic Wars"><video id="igwIntroVideo" autoplay muted playsinline webkit-playsinline preload="auto" src="/wallpaperiadefundos_2026-11-23-02-49-25_1795384165269.mp4"></video></div>
+<script>
+/* ---------- запуск фонового видео и одноразовой заставки ---------- */
+(()=>{
+ const ambient=document.getElementById('igwAmbientVideo');
+ if(ambient){const ambientPlay=ambient.play();if(ambientPlay&&ambientPlay.catch)ambientPlay.catch(()=>{});}
+ const intro=document.getElementById('igwIntro');
+ const introVideo=document.getElementById('igwIntroVideo');
+ if(!intro||!introVideo)return;
+ let closed=false,closeTimer=0,stopAt=NaN;
+ const closeIntro=()=>{
+  if(closed)return;
+  closed=true;
+  if(closeTimer)clearTimeout(closeTimer);
+  intro.classList.add('igwIntroHidden');
+  introVideo.pause();
+  introVideo.removeAttribute('src');
+  introVideo.load();
+  try{sessionStorage.setItem('igwIntroShown','1');}catch(e){}
+ };
+ let alreadyShown=false;
+ try{alreadyShown=sessionStorage.getItem('igwIntroShown')==='1';}catch(e){}
+ if(alreadyShown){closeIntro();return;}
+ const stopAtCutoff=()=>{
+  if(Number.isFinite(stopAt)&&introVideo.currentTime>=stopAt-.08)closeIntro();
+ };
+ introVideo.addEventListener('loadedmetadata',()=>{
+  if(!Number.isFinite(introVideo.duration)||introVideo.duration<=0)return;
+  // Play only up to five seconds before the source video's natural end.
+  stopAt=Math.max(0,introVideo.duration-5);
+  const remaining=Math.max(0,stopAt-introVideo.currentTime);
+  if(closeTimer)clearTimeout(closeTimer);
+  closeTimer=setTimeout(closeIntro,Math.ceil(remaining*1000/Math.max(.1,introVideo.playbackRate))+3000);
+  stopAtCutoff();
+ },{once:true});
+ introVideo.addEventListener('timeupdate',stopAtCutoff);
+ introVideo.addEventListener('ended',closeIntro,{once:true});
+ introVideo.addEventListener('error',closeIntro,{once:true});
+ const playPromise=introVideo.play();
+ if(playPromise&&playPromise.catch)playPromise.catch(closeIntro);
+ // Last-resort failsafe in case a mobile WebView never sends media events.
+ closeTimer=setTimeout(closeIntro,30000);
+})();
+</script>
 
 <aside id="sidebar">
 <div class="brand">
