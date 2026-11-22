@@ -3453,7 +3453,7 @@ function gStageHtml(col){
 }
 function gOpen(sess){
  const st=$('#gStage');if(!st)return;SND.stopBuild();st.classList.add('open');SND.sfx('gOpen');
- gT(()=>{const e=$('#gStage');if(e)e.classList.add('done');},6100,sess);
+ gT(()=>{const e=$('#gStage');if(e)e.classList.add('done');},8200,sess);
 }
 function gCardHtml(r,i,anim){
  const rc=RC[r.def.rar];let sp='';
@@ -3754,7 +3754,7 @@ function renderProfile(){
 if(cloudToken){socialRequest('/').then(data=>{const el=$('#profileClanLine');if(el)el.textContent='КЛАН: '+(data.clan?data.clan.name+' ['+data.clan.tag+']':'НЕ СОСТОИТ В КЛАНЕ');}).catch(()=>{const el=$('#profileClanLine');if(el)el.textContent='КЛАН: НЕДОСТУПЕН';});}else{const el=$('#profileClanLine');if(el)el.textContent='КЛАН: НЕ ПОДКЛЮЧЁН';}
 function renderSettings(){
  const root=$('#scr-settings');
- root.innerHTML='<div class="hRow"><div><h1>НАСТРО<em>ЙКИ</em></h1><div class="sub">Управление, камера и звук</div></div></div>'+
+ root.innerHTML='<div class="hRow"><div><h1>НАСТРО<em>ЙКИ</em></h1><div class="sub">Камера и звук</div></div></div>'+
  '<div class="card glass"><div class="taskSection" style="margin-top:0">КАМЕРА</div>'+
  '<div class="setRow"><span class="lbl">Камера в бою</span><div class="seg"><button id="camTac" class="'+(state.camMode!=='third'?'on':'')+'">ТАКТИЧЕСКАЯ</button><button id="cam3" class="'+(state.camMode==='third'?'on':'')+'">ОТ 3 ЛИЦА</button></div></div>'+
  '<div class="taskSection">ЗВУК</div>'+
@@ -3765,7 +3765,6 @@ function renderSettings(){
   $('#rMus').oninput=e=>{state.musicVol=+e.target.value;$('#vMus').textContent=Math.round(state.musicVol*100)+'%';SND.vols();save();};
  $('#rSfx').oninput=e=>{state.sfxVol=+e.target.value;$('#vSfx').textContent=Math.round(state.sfxVol*100)+'%';SND.vols();save();SND.sfx('click');};
  $('#sndOn').onclick=()=>{state.muted=false;SND.vols();save();renderSettings();};$('#sndOff').onclick=()=>{state.muted=true;SND.vols();save();renderSettings();};
- $('#invOff').onclick=()=>{state.invertY=false;save();renderSettings();};$('#invOn').onclick=()=>{state.invertY=true;save();renderSettings();};
  $('#camTac').onclick=()=>{state.camMode='tactical';save();renderSettings();};$('#cam3').onclick=()=>{state.camMode='third';save();renderSettings();};
  }
 
@@ -4670,7 +4669,7 @@ let rw=type==='stage'?stageReward(n,!state.cleared[n],levelInfo(n).boss):({team:
 const ratingBefore=Math.max(0,Number.isFinite(Number(state.rating))?Number(state.rating):0);let ratingDelta=0;if(type==='ranked'){
  const rr=rankForRating(ratingBefore),gain=rr.group==='Bronze'?30:rr.group==='Silver'?25:rr.group==='Gold'?20:rr.group==='Phoenix'?16:rr.group==='Ranger'?13:rr.group==='Champion'?10:rr.group==='Master'?8:rr.group==='Elite'?6:4;
  const loss=Math.min(30,4+Math.floor(ratingBefore/100)*2);
- const opponent=Number(completedCfg.rankedOpponentRating)||ratingBefore,matchup=THREE.MathUtils.clamp(1+(opponent-ratingBefore)/1800,.75,1.25);
+ const opponent=Number.isFinite(Number(completedCfg.rankedOpponentRating))?Number(completedCfg.rankedOpponentRating):ratingBefore,matchup=THREE.MathUtils.clamp(1+(opponent-ratingBefore)/1800,.75,1.25);
  ratingDelta=win?Math.max(2,Math.round(gain*matchup)):-Math.min(ratingBefore,Math.max(0,Math.round(loss/Math.max(.8,matchup))));
  state.rating=Math.max(0,ratingBefore+ratingDelta);
 }
