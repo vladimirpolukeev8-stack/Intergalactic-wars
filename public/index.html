@@ -3742,8 +3742,10 @@ function openSkinCrate(){
   $('#skinClaim').onclick=()=>{gClose();say2(isNew?'СКИН ДОБАВЛЕН В КОЛЛЕКЦИЮ':'ДУБЛИКАТ ОБМЕНЯН НА МОНЕТЫ');};
   $('#skinChoose').onclick=()=>{state.skinEquipped[sk.charId]=sk.id;refreshPortrait(sk.charId);save();renderSummon();renderCur();gClose();say2('ОБЛИК ВЫБРАН И НАДЕТ');};
  };
- // Редкие и эпические, а также легендарные облики используют ролик 1–3★.
- const revealVideo='/_ken0psia__2026-11-23-02-48-49_1795384129973.mp4';
+ // Редкий и эпический облик использует то же видео, что и персонажи 1–3★.
+ const revealVideo=sk.rar===3
+  ?'/chouu4445_2026-11-23-02-51-31_1795384291870.mp4'
+  :'/dark_majestic_castles_2026-11-23-02-49-47_1795384187200.mp4';
  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
  $('#modal').classList.add('on','gachaVideoModal');
  $('#modalBox').classList.add('gachaVideoBox');
@@ -3800,11 +3802,11 @@ function summon(n){
   };
  };
  const rareDrop=res.some(r=>r.def.rar>=4);
- // Для 1–3★ используется ролик с чёрно-фиолетовой жидкостью.
- // Для 4–5★ — ролик, который ранее использовался для редких и эпических обликов.
+ // Для 1–3★ используется прежний ролик выпадения персонажа.
+// Для 4–5★ сохраняется текущий правильный ролик.
  const revealVideo=rareDrop
   ?'/chouu4445_2026-11-23-02-51-31_1795384291870.mp4'
-  :'/_ken0psia__2026-11-23-02-48-49_1795384129973.mp4';
+  :'/dark_majestic_castles_2026-11-23-02-49-47_1795384187200.mp4';
  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
  $('#modal').classList.add('on','gachaVideoModal');
  $('#modalBox').classList.add('gachaVideoBox');
