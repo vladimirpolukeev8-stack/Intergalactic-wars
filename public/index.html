@@ -3894,12 +3894,17 @@ let mode='menu',units=[],projectiles=[],effects=[],summons=[],activeIdx=0,battle
 let onlineSession={active:false,ws:null,playerId:null,roomId:null,remoteUnits:[],lastSend:0,peerId:null};
 function netSend(packet){try{if(onlineSession.ws&&onlineSession.ws.readyState===WebSocket.OPEN)onlineSession.ws.send(JSON.stringify(packet));}catch(e){}}
 function onlineRoster(){return Array.from(new Set((state.team||[]).filter(id=>id&&byId(id)))).slice(0,3);}
-function connectRankedOnline(options={}){
+async function connectRankedOnline(options={}){
  const arenaType=options.arenaType||'ranked',single=['survival','raid','royale'].includes(arenaType);
  const own=single?[onlineRoster()[0]||state.owned.find(id=>byId(id))].filter(Boolean):onlineRoster();
  if(!own.length){say2('СНАЧАЛА СОБЕРИ ОТРЯД');show('team');return;}
  if(!single&&own.length<3){const extra=state.owned.filter(id=>byId(id)&&!own.includes(id));while(own.length<3&&extra.length)own.push(extra.shift());}
  if(!window.WebSocket||!window.crypto||!crypto.randomUUID){say2('БРАУЗЕР НЕ ПОДДЕРЖИВАЕТ ОНЛАЙН');return;}
+ if(arenaType==='ranked'&&!options.ticket){
+  if(!cloudToken){say2('ДЛЯ РЕЙТИНГОВОГО ПОДБОРА НУЖНА АВТОРИЗАЦИЯ TELEGRAM');return;}
+  try{const issued=await fetch(CLOUD_API+'/api/ranked/ticket',{method:'POST',headers:{'authorization':'Bearer '+cloudToken,'content-type':'application/json'},body:'{}'});const data=await issued.json().catch(()=>({}));if(!issued.ok||!data.ticket)throw new Error(data.error||'Не удалось подтвердить аккаунт для рейтинга');options=Object.assign({},options,{ticket:data.ticket,rankedTicket:true});}
+  catch(error){say2(error.message||'ОШИБКА АВТОРИЗАЦИИ РЕЙТИНГА');return;}
+ }
  if(onlineSession.ws){try{onlineSession.ws.close();}catch(e){}}
  const queueMode=arenaType==='royale'?'battle_royale':(['survival','raid'].includes(arenaType)?'boss_coop':'ranked_duel');
  const playerId=crypto.randomUUID().replace(/-/g,'');onlineSession={active:false,ws:null,playerId,roomId:null,remoteUnits:[],remoteUnitsByTeam:{},lastSend:0,peerId:null,inviteId:options.inviteId||null,teamIndex:0,arenaType};
@@ -3907,7 +3912,7 @@ function connectRankedOnline(options={}){
  const url=new URL('wss://intergalactic-wars-online.vladimirpolukeev8.workers.dev/ws');
  url.searchParams.set('playerId',playerId);url.searchParams.set('rating',String(Math.max(0,Number.isFinite(Number(state.rating))?Number(state.rating):0)));url.searchParams.set('roster',JSON.stringify(own));
  url.searchParams.set('mode',queueMode);url.searchParams.set('arenaType',arenaType);
- if(options.ticket){url.searchParams.set('ticket',options.ticket);if(!options.party)url.searchParams.set('arenaType','friend');}
+ if(options.ticket){url.searchParams.set('ticket',options.ticket);if(!options.party&&!options.rankedTicket)url.searchParams.set('arenaType','friend');}
  const ws=new WebSocket(url.toString());onlineSession.ws=ws;onlineSession.partyId=options.partyId||null;let everMatched=false;
  ws.onmessage=(ev)=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}
   if(m.type==='waiting'){say2('ОЧЕРЕДЬ · '+(m.playersFound||1)+' / '+(m.playersNeeded||2)+' ИГРОКОВ');return;}
