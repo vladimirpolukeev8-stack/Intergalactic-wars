@@ -1778,65 +1778,80 @@ return g;
 }
 function ch_patrick(){
  const g=new THREE.Group();
- const skin=M(0xf39bb5,.78,.015),skinHi=M(0xffb4c7,.82,.01),skinShade=M(0xd87998,.8,.01),
-       shorts=M(0x4d9f45,.86,.015),shortsDark=M(0x347d38,.9,.01),
-       flower=M(0xf6e34b,.72,.01),ink=MB(0x29202a),white=MB(0xfffaf2);
- // A soft, rounded five-lobed starfish silhouette. The spline removes the
- // sharp polygon corners of the old extruded-star placeholder.
- const outline=[
-  [0,2.12],[.29,1.76],[.77,1.62],[.48,1.28],[.43,.91],
-  [.29,.18],[0,.57],[-.29,.18],[-.43,.91],[-.48,1.28],
-  [-.77,1.62],[-.29,1.76]
- ];
- const curve=new THREE.SplineCurve(outline.map(p=>new THREE.Vector2(p[0],p[1])));
- const shape=new THREE.Shape(curve.getPoints(100));
- const geo=new THREE.ExtrudeGeometry(shape,{depth:.38,bevelEnabled:true,bevelSegments:8,steps:2,bevelSize:.105,bevelThickness:.11,curveSegments:12});
- geo.translate(0,0,-.19);
- const body=new THREE.Mesh(geo,skin);body.castShadow=true;body.receiveShadow=true;g.add(body);
- // Softly shaded belly and limb highlights give the body a fleshy cartoon look.
- const ell=(mat,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o;};
- ell(skinHi,0,1.22,.205,.43,.39,.045);
+ const skin=M(0xf39bb5,.76,.01),skinLight=M(0xffb4c8,.78,.01),
+       skinShade=M(0xd9829e,.82,.01),shorts=M(0x4c9d43,.82,.01),
+       shortsDark=M(0x327638,.88,.01),flower=M(0xf4df49,.72,.01),
+       ink=MB(0x29212a),white=MB(0xfffaf3),iris=MB(0x33252c);
+ const ell=(parent,mat,x,y,z,sx,sy,sz)=>{
+  const o=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),mat);
+  o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+ };
+ const tube=(parent,pts,r,mat)=>{
+  const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
+  const o=new THREE.Mesh(new THREE.TubeGeometry(c,28,r,8,false),mat);parent.add(o);return o;
+ };
+ // Main body: a soft, pear-shaped cartoon torso, not a flat/extruded star.
+ const torsoPivot=new THREE.Group();torsoPivot.position.set(0,1.15,0);g.add(torsoPivot);
+ const torso=ell(torsoPivot,skin,0,.02,0,.51,.78,.37);
+ ell(torsoPivot,skinLight,0,-.04,.275,.34,.48,.115);
+ // Broad upper chest blends into a distinct, rounded head.
+ ell(torsoPivot,skin,0,.52,0,.445,.43,.355);
+ const headPivot=new THREE.Group();headPivot.position.set(0,.77,0);torsoPivot.add(headPivot);
+ ell(headPivot,skin,0,.19,0,.405,.43,.35);
+ ell(headPivot,skinLight,0,.13,.245,.27,.20,.115);
+ // Face: large close-set eyes, dark pupils, tiny highlights and a curved smile.
+ for(const x of [-.105,.105]){
+  ell(headPivot,skinShade,x,.29,.293,.09,.205,.055);
+  ell(headPivot,white,x,.30,.333,.071,.165,.045);
+  ell(headPivot,iris,x+.008,.275,.373,.029,.09,.018);
+  ell(headPivot,MB(0xffffff),x-.008,.34,.389,.012,.032,.009);
+ }
+ tube(headPivot,[[-.17,.045,.328],[-.09,-.005,.365],[0,-.018,.372],[.09,-.005,.365],[.17,.045,.328]],.013,ink);
+ for(const x of [-.245,.245])ell(headPivot,skinShade,x,.105,.265,.032,.024,.014);
+ // Arms are independent shoulder pivots with upper arms, forearms and hands.
+ const arms=[];
  for(const side of [-1,1]){
-  ell(skinHi,side*.43,1.48,.105,.19,.16,.075);
-  ell(skinShade,side*.22,.52,.12,.11,.22,.055);
+  const pivot=new THREE.Group();pivot.position.set(side*.43,.48,0);torsoPivot.add(pivot);
+  const upper=ell(pivot,skin,side*.12,-.22,0,.155,.31,.16);
+  upper.rotation.z=-side*.18;
+  const elbow=ell(pivot,skinShade,side*.20,-.43,.012,.125,.13,.13);
+  const fore=ell(pivot,skin,side*.25,-.59,.018,.12,.25,.125);fore.rotation.z=-side*.12;
+  const hand=ell(pivot,skin,side*.28,-.80,.04,.16,.14,.14);
+  for(let k=0;k<3;k++)ell(pivot,skin,side*(.18+k*.095),-.88-(k===1?.015:0),.045,.052,.105,.055);
+  ell(pivot,skinLight,side*.24,-.78,.15,.075,.045,.025);
+  arms.push({pivot,side});
  }
- // Green swim trunks: curved waistband and two softly rounded leg openings.
- const trunks=new THREE.Shape();
- trunks.moveTo(-.43,.91);trunks.quadraticCurveTo(0,.98,.43,.91);
- trunks.lineTo(.37,.48);trunks.quadraticCurveTo(.34,.39,.23,.39);
- trunks.lineTo(.08,.42);trunks.quadraticCurveTo(0,.44,-.08,.42);
- trunks.lineTo(-.23,.39);trunks.quadraticCurveTo(-.34,.39,-.37,.48);trunks.closePath();
- const tg=new THREE.ExtrudeGeometry(trunks,{depth:.035,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.025,bevelThickness:.025});
- const tm=new THREE.Mesh(tg,shorts);tm.position.z=.265;g.add(tm);
- const waist=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-.42,.91,.30),new THREE.Vector3(-.22,.94,.315),
-  new THREE.Vector3(0,.95,.32),new THREE.Vector3(.22,.94,.315),new THREE.Vector3(.42,.91,.30)
- ]),24,.018,8,false),shortsDark);g.add(waist);
- // Three recognizable pale-yellow flower motifs on the shorts.
- function flowerMark(x,y,s){
-  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ell(flower,x+Math.cos(a)*s*.52,y+Math.sin(a)*s*.52,.319,s*.32,s*.32,.012);}
-  ell(shortsDark,x,y,.326,s*.18,s*.18,.012);
+ // Green swim shorts sit around the hips, with two separate rounded leg openings.
+ const shortsPivot=new THREE.Group();shortsPivot.position.set(0,-.37,.015);torsoPivot.add(shortsPivot);
+ const waist=ell(shortsPivot,shorts,0,.02,0,.49,.34,.375);
+ const band=ell(shortsPivot,shortsDark,0,.245,.005,.485,.075,.37);
+ for(const side of [-1,1]){
+  const legOpening=ell(shortsPivot,shorts,side*.235,-.19,.005,.245,.24,.355);
+  ell(shortsPivot,shortsDark,side*.235,-.30,.015,.19,.045,.30);
  }
- flowerMark(-.19,.72,.085);flowerMark(.17,.72,.085);flowerMark(0,.54,.07);
- // Two close-set oval eyes, dark pupils and raised pink eyelids.
- for(const x of [-.075,.075]){
-  ell(skinShade,x,1.64,.255,.073,.19,.045);
-  ell(white,x,1.65,.292,.057,.155,.035);
-  ell(ink,x+.009,1.625,.325,.024,.075,.018);
-  ell(MB(0xffffff),x-.002,1.68,.341,.009,.025,.008);
+ function flowerMark(x,y,z,size){
+  for(let k=0;k<5;k++){const a=k*Math.PI*2/5;ell(shortsPivot,flower,x+Math.cos(a)*size*.52,y+Math.sin(a)*size*.52,z,size*.31,size*.31,.018);}
+  ell(shortsPivot,shortsDark,x,y,z+.014,size*.16,size*.16,.012);
  }
- // A simple friendly curved smile with subtle cheek dimples.
- const smileCurve=new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-.16,1.31,.294),new THREE.Vector3(-.08,1.245,.322),
-  new THREE.Vector3(0,1.23,.33),new THREE.Vector3(.08,1.245,.322),
-  new THREE.Vector3(.16,1.31,.294)
- ]);
- g.add(new THREE.Mesh(new THREE.TubeGeometry(smileCurve,24,.012,8,false),ink));
- for(const x of [-.22,.22])ell(skinShade,x,1.39,.255,.025,.018,.012);
- // Small belly-button detail and soft surface speckles.
- ell(skinShade,0,1.03,.258,.018,.025,.012);
- for(const p of [[-.32,1.12],[.31,1.17],[-.38,1.38],[.37,1.34]])ell(skinShade,p[0],p[1],.22,.012,.012,.008);
- const wg=wgAt(g,.48,.86,.02);g.userData.wg=wg;
+ flowerMark(-.22,.04,.365,.09);flowerMark(.21,.04,.365,.09);flowerMark(0,-.17,.355,.075);
+ // Two independently animated legs with rounded bare feet.
+ const legs=[];
+ for(const side of [-1,1]){
+  const pivot=new THREE.Group();pivot.position.set(side*.22,-.98,.015);torsoPivot.add(pivot);
+  ell(pivot,skin,0,-.20,0,.145,.29,.15);
+  ell(pivot,skinShade,0,-.43,.015,.12,.12,.13);
+  const foot=ell(pivot,skin,0,-.55,.13,.19,.13,.29);
+  foot.rotation.x=-.08;
+  for(let k=0;k<3;k++)ell(pivot,skin,side*(k-1)*.075,-.60,.32,.055,.075,.09);
+  legs.push({pivot,side});
+ }
+ // Subtle freckles and soft highlights on the shoulders and belly.
+ for(const p of [[-.28,.22,.29],[.29,.18,.29],[-.22,-.24,.31],[.24,-.29,.31]])
+  ell(torsoPivot,skinShade,p[0],p[1],p[2],.014,.014,.009);
+ ell(torsoPivot,skinLight,-.12,-.22,.34,.075,.12,.025);
+ const wg=wgAt(g,.66,.72,.02);
+ g.userData.motionRig={legs,arms,heads:[{pivot:headPivot,side:1}],torsos:[{pivot:torsoPivot,side:1}],time:0};
+ g.userData.manualMotionRig=true;
  return g;
 }
 function ch_generic(){
@@ -2597,6 +2612,7 @@ function addSkinForm(g,def,sk){
  }
 }
 function buildMotionRig(g){
+ if(g&&g.userData.manualMotionRig&&g.userData.motionRig)return;
  const rig={legs:[],arms:[],heads:[],torsos:[],time:0};g.updateMatrixWorld(true);
  const meshes=[];g.traverse(o=>{if(o.isMesh&&!o.userData.skinDecor)meshes.push(o);});
  const pivots={};
