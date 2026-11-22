@@ -3089,7 +3089,7 @@ async function refreshFriendPresence(){
  }catch(e){}
 }
 function startSocialPresence(){if(socialPresenceTimer)return;heartbeatPresence();lastPresenceHeartbeat=Date.now();socialPresenceTimer=setInterval(()=>{if(document.visibilityState!=='visible')return;if(Date.now()-lastPresenceHeartbeat>=20000){lastPresenceHeartbeat=Date.now();heartbeatPresence();}refreshFriendPresence();},5000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){lastPresenceHeartbeat=Date.now();heartbeatPresence();refreshFriendPresence();}});}
-let socialTab='friends',selectedFriendId=null,selectedFriendStats=null;
+let socialTab='friends',clanTab='ranking',selectedFriendId=null,selectedFriendStats=null;
 let socialSnapshot=null,clanSnapshot=null,roomSnapshot=null;
 async function renderSocial(){
  const root=$('#scr-social');
@@ -3164,6 +3164,7 @@ async function renderLobby(){
 }
 document.addEventListener('click',async e=>{
  const tab=e.target.closest('[data-social-tab]');if(tab){socialTab=tab.dataset.socialTab;selectedFriendStats=null;renderSocial();return;}
+  const clanTabButton=e.target.closest('[data-clan-tab]');if(clanTabButton){clanTab=clanTabButton.dataset.clanTab;renderSocial();return;}
  const select=e.target.closest('[data-friend-select]');if(select){selectedFriendId=select.dataset.friendSelect;selectedFriendStats=null;renderSocial();return;}
  const play=e.target.closest('[data-lobby-play]');if(play){
   if(!roomSnapshot?.room){say2('СОЗДАЙ ЛОББИ ИЛИ НАЧНИ ПОИСК ИЗ АРЕНЫ');return;}
@@ -3195,11 +3196,15 @@ document.addEventListener('click',async e=>{
   else if(action==='room-leave'){await socialRequest('/rooms/leave',{});say2('ТЫ ПОКИНУЛ ЛОББИ');await renderLobby();return;}
   else if(action==='room-visibility'){await socialRequest('/rooms/settings',{visibility:b.dataset.value});$('#modal').classList.remove('on');say2('ТИП ЛОББИ ИЗМЕНЁН');await renderLobby();return;}
   else if(action==='room-ready'){await socialRequest('/rooms/ready',{ready:b.dataset.value==='1'});say2(b.dataset.value==='1'?'ТЫ ГОТОВ':'ГОТОВНОСТЬ СНЯТА');await renderLobby();return;}
-  else if(action==='clan-create'){await socialRequest('/clans/create',{name:val('clanName'),tag:val('clanTag')});say2('КЛАН СОЗДАН');}
-  else if(action==='clan-join'){await socialRequest('/clans/join',{clanId:id});say2('ТЫ ВСТУПИЛ В КЛАН');}
-  else if(action==='clan-leave'){await socialRequest('/clans/leave',{});say2('ТЫ ПОКИНУЛ КЛАН');}
+  else if(action==='clan-create'){await socialRequest('/clans/create',{name:val('clanName'),tag:val('clanTag'),avatarUrl:val('clanAvatar'),description:val('clanDescription'),visibility:val('clanVisibility')});clanTab='mine';say2('КЛАН СОЗДАН');}
+  else if(action==='clan-join'){const result=await socialRequest('/clans/join',{clanId:id});say2(result.requested?'ЗАЯВКА ОТПРАВЛЕНА':'ТЫ ВСТУПИЛ В КЛАН');}
+  else if(action==='clan-leave'){await socialRequest('/clans/leave',{});clanTab='ranking';say2('ТЫ ПОКИНУЛ КЛАН');}
   else if(action==='clan-invite'){await socialRequest('/clans/invite',{target:val('clanInviteTarget')});say2('ПРИГЛАШЕНИЕ ОТПРАВЛЕНО');}
   else if(action==='clan-invite-friend'){await socialRequest('/clans/invite',{target:id});say2('ДРУГ ПРИГЛАШЁН В КЛАН');}
+  else if(action==='clan-settings'){await socialRequest('/clans/settings',{name:val('clanEditName'),tag:val('clanEditTag'),avatarUrl:val('clanEditAvatar'),description:val('clanEditDescription'),visibility:val('clanEditVisibility')});say2('НАСТРОЙКИ КЛАНА СОХРАНЕНЫ');}
+  else if(action==='clan-role'){await socialRequest('/clans/role',{target:id,role:b.dataset.role});say2('ДОЛЖНОСТЬ ОБНОВЛЕНА');}
+  else if(action==='clan-kick'){await socialRequest('/clans/kick',{target:id});say2('УЧАСТНИК ИСКЛЮЧЁН');}
+  else if(action==='clan-request-accept'||action==='clan-request-decline'){await socialRequest('/clans/requests/respond',{requestId:id,accept:action==='clan-request-accept'});say2(action==='clan-request-accept'?'ЗАЯВКА ПРИНЯТА':'ЗАЯВКА ОТКЛОНЕНА');}
   else if(action==='clan-invite-accept'||action==='clan-invite-decline'){await socialRequest('/clans/invite/respond',{inviteId:id,accept:action==='clan-invite-accept'});say2(action==='clan-invite-accept'?'ТЫ ВСТУПИЛ В КЛАН':'ПРИГЛАШЕНИЕ ОТКЛОНЕНО');}
   await renderSocial();
  }catch(error){say2(error.message||'ОШИБКА');b.disabled=false;}
