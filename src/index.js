@@ -454,7 +454,7 @@ export class AccountStore {
         const changed=this.ctx.storage.sql.exec("UPDATE party_match_tickets SET consumed_at=? WHERE token_hash=? AND consumed_at=0 AND expires_at>?",now,tokenHash,now);
         if(changed.rowsWritten!==1)return Response.json({error:"Party ticket expired or already used"},{status:401});
         const used=this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM party_match_tickets WHERE room_id=? AND consumed_at>0",partyTicket.room_id).toArray()[0]?.n||0;
-        if(used>=partyTicket.party_size)this.ctx.storage.sql.exec("UPDATE party_rooms SET status='open',updated_at=? WHERE id=? AND status='queueing'",now,partyTicket.room_id);
+        if(used>=partyTicket.party_size)this.ctx.storage.sql.exec("UPDATE party_rooms SET status='connecting',updated_at=? WHERE id=? AND status='queueing'",now,partyTicket.room_id);
         return Response.json({ok:true,kind:"party",partyId:partyTicket.room_id,partySize:partyTicket.party_size,userId:partyTicket.user_id,mode:partyTicket.mode,arenaType:partyTicket.arena_type});
       }
       const now=Date.now();
@@ -498,7 +498,7 @@ export class AccountStore {
       const body = request.method === "GET" ? {} : await request.json().catch(() => ({}));
       const userCard = (row) => ({ id: row.telegram_id, username: row.username || "", firstName: row.first_name || "", photoUrl: row.photo_url || "", online: Number(row.presence_at || 0) > now - 45000 });
       const roomCard = (roomId) => {
-        const room = this.ctx.storage.sql.exec("SELECT id,leader_id,visibility,status,mode,created_at FROM party_rooms WHERE id=? AND status IN ('open','queueing')", roomId).toArray()[0];
+        const room = this.ctx.storage.sql.exec("SELECT id,leader_id,visibility,status,mode,created_at FROM party_rooms WHERE id=? AND status IN ('open','queueing','connecting')", roomId).toArray()[0];
         if (!room) return null;
         const members = this.ctx.storage.sql.exec(
           "SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.ready,m.joined_at,p.data_json FROM party_members m JOIN users u ON u.telegram_id=m.telegram_id LEFT JOIN profiles p ON p.telegram_id=u.telegram_id WHERE m.room_id=? ORDER BY CASE WHEN m.telegram_id=? THEN 0 ELSE 1 END,m.joined_at",
@@ -663,6 +663,16 @@ export class AccountStore {
         if(!room||room.leader_id!==me)return Response.json({error:"Отменить подбор может только лидер"},{status:403});
         this.ctx.storage.sql.exec("UPDATE party_rooms SET status='open',updated_at=? WHERE id=?",now,membership.room_id);
         this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=?",membership.room_id);
+        return Response.json({ok:true});
+      }
+      if (path === "/social/rooms/finish" && request.method === "POST") {
+        const membership=this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        if(!membership)return Response.json({error:"Ты не состоишь в лобби"},{status:404});
+        const room=this.ctx.storage.sql.exec("SELECT status FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        if(room?.status==="connecting"){
+          this.ctx.storage.sql.exec("UPDATE party_rooms SET status='open',updated_at=? WHERE id=? AND status='connecting'",now,membership.room_id);
+          this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=?",membership.room_id);
+        }
         return Response.json({ok:true});
       }
       if (path === "/social/rooms/ready" && request.method === "POST") {
