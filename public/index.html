@@ -583,7 +583,7 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 <div><b>INTERGALACTIC WARS</b><small>HELIOS OUTPOST · SECTOR 7</small></div>
 </div>
 <nav class="snav" id="snav"></nav>
-<div class="sbFoot">BLACK / ORANGE / GLASS<br>SEASON 1 · TELEGRAM MINI APP</div>
+<div class="sbFoot">BLACK / ORANGE / GLASS<br><span id="seasonFooterLabel">SEASON 1</span> · TELEGRAM MINI APP</div>
 </aside>
 
 <div id="main">
@@ -3147,6 +3147,7 @@ async function renderTop(){
  try{
   const data=await socialRequest('/top'),board=data.boards?.[topBoard]||[],seasonNumber=Number(data.seasonNumber)||1;
   root.querySelector('.sub').textContent='Рейтинги игроков · сезон '+seasonNumber;
+  const seasonFooter=document.getElementById('seasonFooterLabel');if(seasonFooter)seasonFooter.textContent='SEASON '+seasonNumber;
   const rows=board.map(x=>{
    const p=x.player||{},self=String(p.id)===String(window.__igwAccount?.id||''),tag=self?'div':'button',click=self?'':' data-player-profile="'+socialEsc(p.id)+'"';
    let detail='',value='';
