@@ -3250,8 +3250,8 @@ document.addEventListener('click',async e=>{
 });
 /* ---------- menu ---------- */
 let taskTab='tasks';
-const TITLE_DEFS=[
 const BETA_TESTER_CUTOFF=Date.UTC(2027,11,31);
+const TITLE_DEFS=[
 {id:'beta',name:'Бета-тестер',icon:'🧪',test:()=>{const d=Number(window.__igwAccount?.createdAt)||0;return d>0&&d<BETA_TESTER_CUTOFF;}},
 {id:'pioneer',name:'Первопроходец',icon:'🧭',test:()=>state.onlineMatches>=1},{id:'legend',name:'Легенда',icon:'👑',test:()=>state.rating>=2000},{id:'champion',name:'Чемпион',icon:'🏆',test:()=>state.onlineWins>=100},{id:'conqueror',name:'Завоеватель',icon:'⚔️',test:()=>state.kills>=1000},{id:'arena',name:'Мастер арены',icon:'🔥',test:()=>state.onlineMatches>=500},{id:'boss',name:'Гроза боссов',icon:'🐉',test:()=>(state.modeWins.raid||0)+(state.modeWins.survival||0)>=100},{id:'veteran',name:'Ветеран',icon:'🛡️',test:()=>state.playSeconds>=36000},{id:'chosen',name:'Избранный',icon:'🌟',test:()=>state.owned.length>=CHARS.length},{id:'absolute',name:'Абсолют',icon:'💠',test:()=>ACHIEVEMENTS.every(a=>state.achievementClaimed[a.id])}];
 function refreshTitles(){if(!Array.isArray(state.unlockedTitles))state.unlockedTitles=[];let changed=false;TITLE_DEFS.forEach(t=>{if(t.test()&&!state.unlockedTitles.includes(t.id)){state.unlockedTitles.push(t.id);changed=true;}});if(state.activeTitle&&!state.unlockedTitles.includes(state.activeTitle)){state.activeTitle='';changed=true;}if(changed)save();}
