@@ -124,7 +124,7 @@ export default {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const suffix = url.pathname.slice("/api/social".length).replace(/\/$/, "");
       const raw = request.method === "GET" ? undefined : await request.text();
-      if (raw && raw.length > 16384) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      if (raw && raw.length > 524288) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
       let body;
       if (raw) { try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); } }
       const result = await accountRequest(env, "/social" + suffix + (url.search || ""), request.method, body, token);
@@ -762,9 +762,9 @@ export class AccountStore {
       }
       if (path === "/social/clans/create" && request.method === "POST") {
         const name=String(body.name||"").trim().slice(0,24),tag=String(body.tag||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,5);
-        const description=String(body.description||"").trim().slice(0,240),avatarUrl=String(body.avatarUrl||"").trim().slice(0,512),visibility=body.visibility==="closed"?"closed":"open";
+        const description=String(body.description||"").trim().slice(0,240),avatarUrl=String(body.avatarUrl||"").trim().slice(0,400000),visibility=body.visibility==="closed"?"closed":"open";
         if(name.length<3||tag.length<2)return Response.json({error:"Название: 3–24 символа, тег: 2–5 латинских букв/цифр"},{status:400});
-        if(avatarUrl&&!/^https:\/\//i.test(avatarUrl))return Response.json({error:"Аватар должен иметь HTTPS-ссылку"},{status:400});
+        if(avatarUrl&&!(/^https:\/\//i.test(avatarUrl)||/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(avatarUrl)))return Response.json({error:"Нужен HTTPS-адрес или изображение PNG/JPEG/WebP"},{status:400});
         const member=this.ctx.storage.sql.exec("SELECT clan_id FROM clan_members WHERE telegram_id=?",me).toArray()[0];
         if(member)return Response.json({error:"Сначала покинь текущий клан"},{status:409});
         const id=crypto.randomUUID();
@@ -780,6 +780,7 @@ export class AccountStore {
         const size=this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM clan_members WHERE clan_id=?",id).toArray()[0]?.n||0;
         if(size>=50)return Response.json({error:"В клане уже 50 участников"},{status:409});
         if(clan.visibility==="closed"){
+          this.ctx.storage.sql.exec("DELETE FROM clan_join_requests WHERE clan_id=? AND user_id=? AND status<>'pending'",id,me);
           try{this.ctx.storage.sql.exec("INSERT INTO clan_join_requests (id,clan_id,user_id,status,created_at) VALUES (?,?,?,'pending',?)",crypto.randomUUID(),id,me,now);}
           catch{return Response.json({error:"Заявка уже отправлена"},{status:409});}
           return Response.json({ok:true,requested:true,message:"Заявка отправлена руководству клана"});
@@ -791,9 +792,9 @@ export class AccountStore {
         const membership=this.ctx.storage.sql.exec("SELECT clan_id,role FROM clan_members WHERE telegram_id=?",me).toArray()[0];
         if(!membership||!["leader","coleader"].includes(membership.role))return Response.json({error:"Недостаточно прав"},{status:403});
         const name=String(body.name||"").trim().slice(0,24),tag=String(body.tag||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,5);
-        const description=String(body.description||"").trim().slice(0,240),avatarUrl=String(body.avatarUrl||"").trim().slice(0,512),visibility=body.visibility==="closed"?"closed":"open";
+        const description=String(body.description||"").trim().slice(0,240),avatarUrl=String(body.avatarUrl||"").trim().slice(0,400000),visibility=body.visibility==="closed"?"closed":"open";
         if(name.length<3||tag.length<2)return Response.json({error:"Проверь название и тег клана"},{status:400});
-        if(avatarUrl&&!/^https:\/\//i.test(avatarUrl))return Response.json({error:"Аватар должен иметь HTTPS-ссылку"},{status:400});
+        if(avatarUrl&&!(/^https:\/\//i.test(avatarUrl)||/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(avatarUrl)))return Response.json({error:"Нужен HTTPS-адрес или изображение PNG/JPEG/WebP"},{status:400});
         try{this.ctx.storage.sql.exec("UPDATE clans SET name=?,tag=?,description=?,avatar_url=?,visibility=? WHERE id=?",name,tag,description,avatarUrl,visibility,membership.clan_id);}
         catch{return Response.json({error:"Тег уже занят"},{status:409});}
         return Response.json({ok:true});
