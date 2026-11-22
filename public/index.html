@@ -157,6 +157,31 @@ body.in-battle #content,body.in-battle #scr-battle{background:transparent!import
 .detailViewer::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.9) 50%,transparent 70%),radial-gradient(1px 1px at 76% 22%,rgba(190,220,255,.9) 50%,transparent 70%),radial-gradient(1.5px 1.5px at 35% 62%,rgba(255,255,255,.8) 50%,transparent 70%),radial-gradient(1px 1px at 88% 76%,rgba(255,255,255,.8) 50%,transparent 70%),radial-gradient(1px 1px at 58% 11%,rgba(190,210,255,.8) 50%,transparent 70%);opacity:.8}
 .detailViewer canvas{position:relative;z-index:1;display:block;width:100%;height:430px;touch-action:none;cursor:grab}
 .detailViewer canvas:active{cursor:grabbing}
+/* Universal arcane character showcase stage */
+.detailViewer{isolation:isolate;background:radial-gradient(ellipse at 50% 34%,rgba(104,65,190,.2),transparent 42%),radial-gradient(ellipse at 50% 90%,rgba(90,56,170,.2),transparent 38%),#070611}
+.detailViewer::before{display:none}
+.detailViewer #characterPreview{position:absolute;inset:0;z-index:2}
+.detailViewer #characterPreview canvas{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:2;touch-action:pan-y}
+.detailMagicStage{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 37%,rgba(89,57,159,.16),transparent 34%),radial-gradient(ellipse at 50% 84%,rgba(92,53,163,.14),transparent 27%),linear-gradient(180deg,#080614 0%,#080817 58%,#070611 100%)}
+.detailMagicStage .magicBack{position:absolute;width:min(78%,440px);height:auto;left:50%;top:34%;transform:translate(-50%,-50%);overflow:visible;filter:drop-shadow(0 0 9px rgba(179,133,255,.85)) drop-shadow(0 0 24px rgba(121,75,255,.5))}
+.detailMagicStage .magicOuter{transform-origin:180px 180px;animation:magicSpin 42s linear infinite}
+.detailMagicStage .magicInner{transform-origin:180px 180px;animation:magicSpinReverse 34s linear infinite}
+.detailMagicStage .magicPulse{transform-origin:180px 180px;animation:magicPulse 3.6s ease-in-out infinite}
+.detailMagicStage .magicFloor{position:absolute;width:88%;height:28%;left:50%;bottom:5%;transform:translateX(-50%);overflow:visible;filter:drop-shadow(0 0 8px rgba(181,145,255,.8)) drop-shadow(0 0 22px rgba(109,73,255,.4))}
+.detailMagicStage .magicFloorSpin{transform-origin:180px 90px;animation:magicSpin 55s linear infinite}
+.detailMagicStage .magicShard{position:absolute;width:7px;height:17px;border:1px solid rgba(213,190,255,.8);background:linear-gradient(180deg,rgba(232,213,255,.3),rgba(118,81,211,.08));box-shadow:0 0 12px rgba(174,130,255,.9);transform:rotate(35deg);animation:magicFloat 4.5s ease-in-out infinite}
+.detailMagicStage .magicShard:nth-of-type(1){left:14%;top:23%;animation-delay:-1.8s;transform:rotate(-24deg) scale(.7)}
+.detailMagicStage .magicShard:nth-of-type(2){right:13%;top:28%;animation-delay:-.8s;transform:rotate(48deg) scale(.85)}
+.detailMagicStage .magicShard:nth-of-type(3){left:22%;top:54%;animation-delay:-2.4s;transform:rotate(18deg) scale(.6)}
+.detailMagicStage .magicShard:nth-of-type(4){right:20%;top:51%;animation-delay:-3.1s;transform:rotate(-40deg) scale(.65)}
+.detailMagicStage .magicSpark{position:absolute;width:4px;height:4px;border-radius:50%;background:#f0e6ff;box-shadow:0 0 7px 2px rgba(191,154,255,.95);animation:magicSpark 3.2s ease-in-out infinite}
+.detailMagicStage .magicSpark:nth-of-type(5){left:18%;top:41%;animation-delay:-.7s}
+.detailMagicStage .magicSpark:nth-of-type(6){left:77%;top:46%;animation-delay:-1.6s}
+.detailMagicStage .magicSpark:nth-of-type(7){left:31%;top:68%;animation-delay:-2.1s}
+.detailMagicStage .magicSpark:nth-of-type(8){left:69%;top:19%;animation-delay:-1.1s}
+.detailMagicStage .magicSpark:nth-of-type(9){left:52%;top:13%;animation-delay:-2.6s}
+@keyframes magicSpin{to{transform:rotate(360deg)}}@keyframes magicSpinReverse{to{transform:rotate(-360deg)}}@keyframes magicPulse{0%,100%{opacity:.68;transform:scale(.97)}50%{opacity:1;transform:scale(1.035)}}@keyframes magicFloat{0%,100%{translate:0 0;opacity:.4}50%{translate:0 -16px;opacity:1}}@keyframes magicSpark{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.5)}}
+@media(max-width:760px){.detailMagicStage .magicBack{width:84%;top:34%}.detailMagicStage .magicFloor{width:96%;bottom:5%}}
 .detailViewer .viewHint{position:absolute;bottom:12px;left:0;right:0;text-align:center;pointer-events:none}
 .detailStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
 .detailStat{padding:12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}
@@ -3824,26 +3849,10 @@ function startCharacterPreview(id){
   mount.innerHTML='';mount.appendChild(detailPreviewRenderer.domElement);
   const cv=detailPreviewRenderer.domElement;cv.style.width='100%';cv.style.touchAction='none';
   detailPreviewScene=new THREE.Scene();
-  detailPreviewScene.background=new THREE.Color(0x070b18);
-  const starGeo=new THREE.BufferGeometry(),starPos=[];
-  for(let i=0;i<190;i++)starPos.push((Math.random()-.5)*18,Math.random()*8-.5,(Math.random()-.5)*10-2);
-  starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
-  const starField=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xdceaff,size:.035,transparent:true,opacity:.82}));
-  detailPreviewScene.add(starField);
-  const comets=[];
-  for(let i=0;i<3;i++){
-   const comet=new THREE.Group();
-   const head=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshBasicMaterial({color:0xb9e7ff}));
-   const tail=new THREE.Mesh(new THREE.CylinderGeometry(.008,.035,.72,6),new THREE.MeshBasicMaterial({color:0x6dbdff,transparent:true,opacity:.48}));
-   tail.rotation.z=Math.PI/2;tail.position.x=-.36;comet.add(head,tail);
-   comet.position.set(-4+i*4,2.5+i*.8,-1.8-i*.3);comet.userData.speed=.65+i*.22;detailPreviewScene.add(comet);comets.push(comet);
-  }
-  detailPreviewScene.userData.spaceStars=starField;detailPreviewScene.userData.comets=comets;
+  detailPreviewScene.background=null;
   detailPreviewScene.add(new THREE.HemisphereLight(0xc9ddf0,0x252027,1.65));
   const key=new THREE.DirectionalLight(0xffe0be,2.15);key.position.set(3,6,5);detailPreviewScene.add(key);
   const rim=new THREE.DirectionalLight(0x7faeff,1.05);rim.position.set(-4,3,-3);detailPreviewScene.add(rim);
-  const floor=new THREE.Mesh(new THREE.CircleGeometry(1.45,48),new THREE.MeshStandardMaterial({color:0x24242b,roughness:.9,metalness:.2}));floor.rotation.x=-Math.PI/2;floor.position.y=.015;detailPreviewScene.add(floor);
-  const platform=new THREE.Mesh(new THREE.TorusGeometry(1.2,.025,8,48),new THREE.MeshBasicMaterial({color:0xff8737,transparent:true,opacity:.75}));platform.rotation.x=Math.PI/2;platform.position.y=.035;detailPreviewScene.add(platform);
   detailPreviewModel=buildChar(def);detailPreviewScene.add(detailPreviewModel);
   const bounds=new THREE.Box3().setFromObject(detailPreviewModel),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   detailPreviewModel.position.y-=bounds.min.y;
@@ -3859,8 +3868,6 @@ function startCharacterPreview(id){
   addEventListener('resize',detailPreviewResize);
   let prev=performance.now();
   const draw=t=>{if(!detailPreviewRenderer||curScreen!=='char')return;const dt=Math.min((t-prev)/1000,.04);prev=t;if(!down){if(t>manualUntil)detailPreviewModel.rotation.x*=.96;detailPreviewModel.rotation.y+=dt*.11;}
-  comets.forEach((c,i)=>{c.position.x+=dt*c.userData.speed;c.position.y-=dt*.22;if(c.position.x>5.5){c.position.x=-5.5-i*.8;c.position.y=3.8+i*.6;}});
-  if(detailPreviewScene.userData.spaceStars)detailPreviewScene.userData.spaceStars.rotation.y+=dt*.003;
   animateCharacterModel(detailPreviewModel,dt,false,0);detailPreviewRenderer.render(detailPreviewScene,cam);detailPreviewRAF=requestAnimationFrame(draw);};
   detailPreviewRAF=requestAnimationFrame(draw);
  }catch(err){mount.innerHTML='<div class="mut" style="padding:30px;text-align:center">Не удалось загрузить 3D-просмотр на этом устройстве.</div>';stopCharacterPreview();}
@@ -3874,7 +3881,7 @@ function renderCharacterDetail(id,keepSkins){
  const cards=allSkins.map(x=>{const has=state.skinOwned.includes(x.id),on=state.skinEquipped[id]===x.id,rar=skinRarityName(x.rar);return '<div class="detailSkin" style="border-color:'+x.primary+'66"><div class="detailSkinPreview" id="skinPreview-'+x.id+'"><span class="mut">ЗАГРУЗКА 3D-МОДЕЛИ…</span></div><div style="display:none;background:radial-gradient(circle at 35% 25%,'+x.accent+','+x.primary+' 62%,#09090b)"></div><h4>'+x.name+'</h4><div class="mut" style="color:'+x.primary+'">'+rar+' · '+skinEffectName(x.rar)+'</div><div class="mut">'+(on?'СЕЙЧАС ИСПОЛЬЗУЕТСЯ':has?'ПОЛУЧЕН':'ЕЩЁ НЕ ПОЛУЧЕН')+'</div>'+(has?'<button class="btn '+(on?'':'primary')+'" data-detail-equip-skin="'+x.id+'" '+(on?'disabled':'')+'>'+(on?'НАДЕТО':'ВЫБРАТЬ')+'</button>':'<button class="btn" disabled>НУЖНО ПОЛУЧИТЬ</button>')+'</div>';}).join('');
  const inTeam=state.team.includes(id);
  $('#scr-char').innerHTML='<div class="hRow"><div><h1>'+d.name+'</h1><div class="sub">'+d.title+'</div></div><button class="btn" data-go="team">← НАЗАД К ОТРЯДУ</button></div>'+
- '<div class="detailHero"><div class="detailViewer"><div id="characterPreview"></div><div class="viewHint mut">Проведите пальцем или мышью, чтобы вращать персонажа</div></div>'+
+ '<div class="detailHero"><div class="detailViewer"><div class="detailMagicStage" aria-hidden="true"><svg class="magicBack" viewBox="0 0 360 360"><defs><radialGradient id="magicGlow"><stop offset="0" stop-color="#e4d3ff" stop-opacity=".85"/><stop offset=".25" stop-color="#a985ff" stop-opacity=".42"/><stop offset="1" stop-color="#8155e8" stop-opacity="0"/></radialGradient><linearGradient id="magicStroke" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0e4ff"/><stop offset=".5" stop-color="#9b78ff"/><stop offset="1" stop-color="#d8c4ff"/></linearGradient></defs><circle cx="180" cy="180" r="174" fill="url(#magicGlow)" opacity=".35"/><g class="magicOuter" fill="none" stroke="url(#magicStroke)"><circle cx="180" cy="180" r="150" stroke-width="2.4"/><circle cx="180" cy="180" r="163" stroke-width="1.2" stroke-dasharray="3 7"/><circle cx="180" cy="180" r="137" stroke-width="1.4"/><path d="M180 5 204 48 252 25 260 75 310 80 286 126 335 160 292 190 323 238 272 248 265 300 218 282 180 355 142 282 95 300 88 248 37 238 68 190 25 160 74 126 50 80 100 75 108 25 156 48Z" stroke-width="2.2"/><path d="M180 31V329M31 180H329M65 65 295 295M295 65 65 295" opacity=".5" stroke-width="1.2"/><path d="M180 31 210 150 329 180 210 210 180 329 150 210 31 180 150 150Z" stroke-width="1.8"/></g><g class="magicInner" fill="none" stroke="#d9c6ff"><circle cx="180" cy="180" r="112" stroke-width="2"/><circle cx="180" cy="180" r="91" stroke-width="1.4" stroke-dasharray="5 4"/><path d="M180 78 268 231 92 231Z M180 282 92 129 268 129Z" stroke-width="2.2"/><path d="M180 93 258 180 180 267 102 180Z" stroke-width="1.5"/><circle cx="180" cy="180" r="55" stroke-width="2.4"/></g><g class="magicPulse"><circle cx="180" cy="180" r="28" fill="url(#magicGlow)"/><circle cx="180" cy="180" r="19" fill="none" stroke="#f0e4ff" stroke-width="2.2"/><circle cx="180" cy="180" r="8" fill="#eadfff"/></g></svg><svg class="magicFloor" viewBox="0 0 360 150"><defs><linearGradient id="floorLine"><stop stop-color="#f2e8ff"/><stop offset=".5" stop-color="#a17bff"/><stop offset="1" stop-color="#eee2ff"/></linearGradient></defs><g class="magicFloorSpin" fill="none" stroke="url(#floorLine)"><ellipse cx="180" cy="83" rx="169" ry="53" stroke-width="3"/><ellipse cx="180" cy="83" rx="151" ry="43" stroke-width="1.5" stroke-dasharray="4 5"/><ellipse cx="180" cy="83" rx="111" ry="30" stroke-width="2"/><ellipse cx="180" cy="83" rx="89" ry="23" stroke-width="1" stroke-dasharray="3 4"/><path d="M180 24 198 65 244 46 222 83 244 120 198 101 180 142 162 101 116 120 138 83 116 46 162 65Z" stroke-width="1.8"/><path d="M18 83H342M180 28V138M70 47 290 119M290 47 70 119" stroke-width="1" opacity=".65"/></g></svg><i class="magicShard"></i><i class="magicShard"></i><i class="magicShard"></i><i class="magicShard"></i><i class="magicSpark"></i><i class="magicSpark"></i><i class="magicSpark"></i><i class="magicSpark"></i><i class="magicSpark"></i></div><div id="characterPreview"></div><div class="viewHint mut">Проведите пальцем или мышью, чтобы вращать персонажа</div></div>'+
  '<div class="card glass"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="tag">'+RARN[d.rar]+'</span><span class="mut">'+ROLE_RU[roleKey(d)]+' · '+(d.type==='melee'?'БЛИЖНИЙ БОЙ':'ДАЛЬНИЙ БОЙ')+(CANON_H[id]?' · РОСТ: '+CANON_H[id].toFixed(2)+' м':'')+'</span></div><h2 style=\"margin-top:15px\">'+d.name+'</h2><div class="mut" style="margin-top:7px">'+(CHAR_DESC[id]||d.title)+'</div>'+
  '<div class="heroProgress"><div class="heroProgressTop"><b>УРОВЕНЬ '+hpv.level+'</b><span class="mut">'+(hpv.max?'МАКСИМУМ':hpv.xp+' / '+hpv.next+' XP')+'</span></div><div class="taskBar"><i style="width:'+(hpv.max?100:Math.min(100,hpv.xp/hpv.next*100))+'%"></i></div><div class="mut" style="margin-top:6px">За каждый бой боец получает опыт. Уровень повышает здоровье, урон и защиту.</div></div>'+
  '<div class="detailStats"><div class="detailStat"><span class="mut">Здоровье</span><b>'+eff.hp+'</b></div><div class="detailStat"><span class="mut">Урон базовой атаки</span><b>'+eff.dmg+'</b></div><div class="detailStat"><span class="mut">Скорость</span><b>'+eff.speed.toFixed(1)+'</b></div><div class="detailStat"><span class="mut">Дальность</span><b>'+eff.range.toFixed(1)+'</b></div><div class="detailStat"><span class="mut">ЗАЩИТА</span><b>'+eff.armor+'</b><div class="mut" style="font-size:11px">−'+Math.round(eff.armor/(eff.armor+100)*100)+'% урона</div><div class="bar" style="height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:'+Math.min(100,eff.armor)+'%;background:var(--accent,#ff7a1a)"></i></div></div></div>'+
