@@ -167,8 +167,9 @@ body.in-battle #content,body.in-battle #scr-battle{background:transparent!import
 .detailMagicStage .magicOuter{transform-origin:180px 180px;animation:magicSpin 42s linear infinite}
 .detailMagicStage .magicInner{transform-origin:180px 180px;animation:magicSpinReverse 34s linear infinite}
 .detailMagicStage .magicPulse{transform-origin:180px 180px;animation:magicPulse 3.6s ease-in-out infinite}
-.detailMagicStage .magicFloor{position:absolute;width:88%;height:28%;left:50%;bottom:5%;transform:translateX(-50%);overflow:visible;filter:drop-shadow(0 0 8px rgba(181,145,255,.8)) drop-shadow(0 0 22px rgba(109,73,255,.4))}
-.detailMagicStage .magicFloorSpin{transform-origin:180px 90px;animation:magicSpin 55s linear infinite}
+.detailMagicStage .magicFloor{position:absolute;width:94%;height:auto;left:50%;bottom:2%;transform:translateX(-50%);overflow:visible;filter:drop-shadow(0 0 5px rgba(181,145,255,.65)) drop-shadow(0 0 12px rgba(109,73,255,.3));animation:floorGlow 4.5s ease-in-out infinite}
+.detailMagicStage .magicFloorSpin{transform:none!important;animation:none!important}
+@keyframes floorGlow{0%,100%{opacity:.78}50%{opacity:1}}
 .detailMagicStage .magicShard{position:absolute;width:7px;height:17px;border:1px solid rgba(213,190,255,.8);background:linear-gradient(180deg,rgba(232,213,255,.3),rgba(118,81,211,.08));box-shadow:0 0 12px rgba(174,130,255,.9);transform:rotate(35deg);animation:magicFloat 4.5s ease-in-out infinite}
 .detailMagicStage .magicShard:nth-of-type(1){left:14%;top:23%;animation-delay:-1.8s;transform:rotate(-24deg) scale(.7)}
 .detailMagicStage .magicShard:nth-of-type(2){right:13%;top:28%;animation-delay:-.8s;transform:rotate(48deg) scale(.85)}
@@ -3844,8 +3845,8 @@ function startCharacterPreview(id){
  stopCharacterPreview();const mount=$('#characterPreview');if(!mount)return;
  const def=byId(id);if(!def)return;
  try{
-  detailPreviewRenderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
-  detailPreviewRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));detailPreviewRenderer.setClearColor(0x000000,0);
+  detailPreviewRenderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:'low-power'});
+  detailPreviewRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.15));detailPreviewRenderer.setClearColor(0x000000,0);
   mount.innerHTML='';mount.appendChild(detailPreviewRenderer.domElement);
   const cv=detailPreviewRenderer.domElement;cv.style.width='100%';cv.style.touchAction='none';
   detailPreviewScene=new THREE.Scene();
@@ -3866,9 +3867,9 @@ function startCharacterPreview(id){
   const end=()=>{down=false;};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   detailPreviewResize=()=>{if(!detailPreviewRenderer||!mount.isConnected)return;const ww=Math.max(260,mount.clientWidth||360),hh=mount.parentElement.clientHeight||430;detailPreviewRenderer.setSize(ww,hh,false);cam.aspect=ww/hh;cam.updateProjectionMatrix();};
   addEventListener('resize',detailPreviewResize);
-  let prev=performance.now();
-  const draw=t=>{if(!detailPreviewRenderer||curScreen!=='char')return;const dt=Math.min((t-prev)/1000,.04);prev=t;if(!down){if(t>manualUntil)detailPreviewModel.rotation.x*=.96;detailPreviewModel.rotation.y+=dt*.11;}
-  animateCharacterModel(detailPreviewModel,dt,false,0);detailPreviewRenderer.render(detailPreviewScene,cam);detailPreviewRAF=requestAnimationFrame(draw);};
+  let prev=performance.now(),lastFrame=0;
+  const draw=t=>{if(!detailPreviewRenderer||curScreen!=='char')return;detailPreviewRAF=requestAnimationFrame(draw);if(t-lastFrame<33)return;lastFrame=t;const dt=Math.min((t-prev)/1000,.05);prev=t;if(!down){if(t>manualUntil)detailPreviewModel.rotation.x*=.96;detailPreviewModel.rotation.y+=dt*.045;}
+  animateCharacterModel(detailPreviewModel,dt,false,0);detailPreviewRenderer.render(detailPreviewScene,cam);};
   detailPreviewRAF=requestAnimationFrame(draw);
  }catch(err){mount.innerHTML='<div class="mut" style="padding:30px;text-align:center">Не удалось загрузить 3D-просмотр на этом устройстве.</div>';stopCharacterPreview();}
 }
