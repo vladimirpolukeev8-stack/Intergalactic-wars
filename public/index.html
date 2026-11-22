@@ -4075,7 +4075,7 @@ u.armor=Math.min(140,(def.armor||0)*(1+((mult||1)-1)*.5));
 u.role=def.role||(def.type==='ranged'?'mage':(def.type==='melee'&&hp>=450?'tank':'fighter'));
 if(u.role==='tank')u.speed*=.9;else if(u.role==='fighter')u.speed*=1.05;
 if(def.pk==='speed')u.speed*=1.08;
-if(team==='player'){const lv=heroLevel(def.id),boost=1+(lv-1)*.025,up=heroUpgradeData(def.id);u.level=lv;u.max*=boost*(1+up.vitality*.05);u.hp=u.max;u.dmg*=boost*(1+up.power*.04);u.armor=Math.min(200,u.armor+(lv-1)*2+up.guard*4);u.speed*=1+(lv-1)*.005;}
+if(team==='player'){const lv=heroLevel(def.id),boost=1+(lv-1)*.025,up=heroUpgradeData(def.id);u.level=lv;u.max*=boost*(1+up.vitality*.05);u.hp=u.max;u.dmg*=boost*(1+up.power*.04);u.skillPowerRatio=(1+up.power*.025)/(1+up.power*.04);u.armor=Math.min(200,u.armor+(lv-1)*2+up.guard*4);u.speed*=1+(lv-1)*.005;}
 const bar=document.createElement('div');
 bar.className='ub '+(team!=='player'?'en':'');
 const activeTitle=team==='player'&&state.activeTitle?TITLE_DEFS.find(t=>t.id===state.activeTitle)?.name:'';
@@ -4177,6 +4177,8 @@ opts=opts||{};
 if(!tgt.alive)return;
 if(tgt.ifr>0&&!opts.trueDmg){spawnDmg(tgt.mesh.position,'УКЛОН','heal');return;}
 let dmg=amount;
+// Power upgrades boost ultimates too, at 2.5% per level vs 4% for basic damage.
+if(src&&src.team==='player'&&src.skillActive)dmg*=src.skillPowerRatio||1;
 if(src&&src.def.id==='dorn'&&src.hp<src.max*.4)dmg*=1.3;
 if(src&&src.def.id==='lyra'&&Math.random()<.15&&!opts.crit){dmg*=1.5;opts.crit=true;}
 if(src&&src.def.id==='nyx'&&src.first){dmg*=2;src.first=false;}
