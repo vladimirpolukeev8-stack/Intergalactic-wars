@@ -862,15 +862,15 @@ export class AccountStore {
       }
       if (path === "/social/leaderboard" && request.method === "GET") {
         const rows=this.ctx.storage.sql.exec(
-          "SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,p.data_json FROM users u JOIN profiles p ON p.telegram_id=u.telegram_id ORDER BY p.updated_at DESC LIMIT 5000"
+          "SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,p.data_json,r.rating AS ledger_rating,r.wins AS ledger_wins,r.matches AS ledger_matches FROM users u LEFT JOIN profiles p ON p.telegram_id=u.telegram_id LEFT JOIN ranked_ratings r ON r.user_id=u.telegram_id ORDER BY COALESCE(r.updated_at,p.updated_at,0) DESC LIMIT 5000"
         ).toArray();
         const players=rows.map(row=>{
           let profile={};try{profile=JSON.parse(row.data_json||"{}");}catch{}
-          const rating=Number(profile.rating);
-          const wins=Number.isFinite(Number(profile.onlineWins))?Math.max(0,Number(profile.onlineWins)):0;
-          const battles=Number.isFinite(Number(profile.onlineMatches))?Math.max(0,Number(profile.onlineMatches)):0;
+          const rating=Number(row.ledger_rating??profile.rating);
+          const wins=Number.isFinite(Number(row.ledger_wins))?Math.max(0,Number(row.ledger_wins)):Math.max(0,Number(profile.onlineWins)||0);
+          const battles=Number.isFinite(Number(row.ledger_matches))?Math.max(0,Number(row.ledger_matches)):Math.max(0,Number(profile.onlineMatches)||0);
           return {player:userCard(row),rating:Number.isFinite(rating)?Math.max(0,Math.min(100000,Math.floor(rating))):0,wins,battles};
-        }).sort((a,b)=>b.rating-a.rating||b.wins-a.wins||a.player.id.localeCompare(b.player.id)).slice(0,100)
+        }).filter(x=>x.battles>0).sort((a,b)=>b.rating-a.rating||b.wins-a.wins||a.player.id.localeCompare(b.player.id)).slice(0,100)
           .map((entry,index)=>({...entry,place:index+1}));
         return Response.json({players,updatedAt:now});
       }
@@ -880,6 +880,8 @@ export class AccountStore {
         const row=this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,p.data_json FROM users u LEFT JOIN profiles p ON p.telegram_id=u.telegram_id WHERE u.telegram_id=?",target).toArray()[0];
         if(!row)return Response.json({error:"Игрок не найден"},{status:404});
         let profile={};try{profile=JSON.parse(row.data_json||"{}");}catch{}
+        const ledger=this.ctx.storage.sql.exec("SELECT rating,wins,losses,matches FROM ranked_ratings WHERE user_id=?",target).toArray()[0];
+        if(ledger)profile.rating=Number(ledger.rating)||0;
         const wins=profile.modeWins&&typeof profile.modeWins==="object"?profile.modeWins:{},stats=profile.modeStats&&typeof profile.modeStats==="object"?profile.modeStats:{};
         const totalWins=Object.values(wins).reduce((a,v)=>a+(Number(v)||0),0),battles=Object.values(stats).reduce((a,v)=>a+(Number(v)||0),0);
         const clanRow=this.ctx.storage.sql.exec("SELECT c.name,c.tag FROM clan_members m JOIN clans c ON c.id=m.clan_id WHERE m.telegram_id=?",target).toArray()[0]||null;
