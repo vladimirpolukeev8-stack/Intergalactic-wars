@@ -287,7 +287,7 @@ export class Matchmaker {
       connectedAt: Date.now(),
     });
 
-    const waiting = this.ctx.getWebSockets()
+    const eligibleWaiting = this.ctx.getWebSockets()
       .filter((socket) => {
         const data = socket.deserializeAttachment() || {};
         return socket !== server &&
@@ -299,19 +299,36 @@ export class Matchmaker {
           socket.readyState === WebSocket.READY_STATE_OPEN &&
           (privateMode
             ? data.inviteId === inviteId && data.userId === peerUserId && data.peerUserId === userId
-            : !data.inviteId && (rankedMode ? (data.rankedUserId && data.rankedUserId !== rankedUserId) : !data.rankedUserId) && Math.abs(data.rating - Math.round(rating)) <=
-              Math.max(ratingWindow(data.rating), ratingWindow(rating)));
-      })
-      .sort((a, b) => {
-        const aa = a.deserializeAttachment() || {};
-        const bb = b.deserializeAttachment() || {};
-        return (aa.connectedAt || 0) - (bb.connectedAt || 0);
+            : !data.inviteId && (rankedMode ? (data.rankedUserId && data.rankedUserId !== rankedUserId) : !data.rankedUserId));
       });
+
+    // Ranked matchmaking prefers a close MMR opponent, but never leaves a player
+    // waiting solely because the queue currently has no one inside the rating window.
+    const waiting = rankedMode
+      ? (() => {
+          const closeMatches = eligibleWaiting.filter((socket) => {
+            const data = socket.deserializeAttachment() || {};
+            return Math.abs(data.rating - Math.round(rating)) <=
+              Math.max(ratingWindow(data.rating), ratingWindow(rating));
+          });
+          const pool = closeMatches.length ? closeMatches : eligibleWaiting;
+          return pool.sort((a, b) => {
+            const aa = a.deserializeAttachment() || {};
+            const bb = b.deserializeAttachment() || {};
+            const ratingDifference = Math.abs(aa.rating - Math.round(rating)) - Math.abs(bb.rating - Math.round(rating));
+            return ratingDifference || (aa.connectedAt || 0) - (bb.connectedAt || 0);
+          });
+        })()
+      : eligibleWaiting.sort((a, b) => {
+          const aa = a.deserializeAttachment() || {};
+          const bb = b.deserializeAttachment() || {};
+          return (aa.connectedAt || 0) - (bb.connectedAt || 0);
+        });
 
     const participants = [server, ...waiting.slice(0, teamSize - 1)];
     if (participants.length === teamSize) {
       const roomId = crypto.randomUUID();
-      const players = participants.map((socket) => {
+      let players = participants.map((socket) => {
         const data = socket.deserializeAttachment() || {};
         return {
           playerId: data.playerId,
@@ -320,6 +337,23 @@ export class Matchmaker {
           accountId: data.rankedUserId || null,
         };
       });
+      if (rankedMode) {
+        const store = this.env?.ACCOUNT_STORE;
+        if (store) {
+          const identityResponse = await store.get(store.idFromName("global-account-store")).fetch("https://account.internal/ranked/identities", {
+            method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ userIds: players.map(p => p.accountId).filter(Boolean) })
+          });
+          if (identityResponse.ok) {
+            const identityBody = await identityResponse.json().catch(() => ({}));
+            const byUserId = new Map((identityBody.identities || []).map(x => [String(x.userId), x]));
+            players = players.map(p => {
+              const identity = byUserId.get(String(p.accountId)) || {};
+              return { ...p, username: identity.username || "", firstName: identity.firstName || "", lastName: identity.lastName || "" };
+            });
+          }
+        }
+      }
       if (rankedMode) {
         participants.forEach((socket,index)=>{
           const data=socket.deserializeAttachment()||{};
@@ -522,6 +556,16 @@ export class AccountStore {
     const url = new URL(request.url);
     if (url.pathname === "/_internal/health" && request.method === "GET") {
       return Response.json({ ok: true, class: "AccountStore", sessionCreateRoute: true });
+    }
+    if (url.pathname === "/ranked/identities" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const ids = Array.isArray(body.userIds) ? [...new Set(body.userIds.map(x => String(x || "")).filter(x => /^[0-9]{1,24}$/.test(x)))].slice(0, 8) : [];
+      if (!ids.length) return Response.json({ identities: [] });
+      const identities = ids.map(userId => {
+        const row = this.ctx.storage.sql.exec("SELECT username,first_name,last_name FROM users WHERE telegram_id=?", userId).toArray()[0] || {};
+        return { userId, username: String(row.username || ""), firstName: String(row.first_name || ""), lastName: String(row.last_name || "") };
+      });
+      return Response.json({ identities });
     }
     if (url.pathname === "/ranked/register" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
