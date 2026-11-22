@@ -3690,18 +3690,18 @@ function renderCharacterDetail(id,keepSkins){
 }
 
 const RANK_LADDER=[
- {name:'Bronze I',min:0,max:299,group:'Bronze',color:'#b8794f',symbol:'bars'},
- {name:'Bronze II',min:300,max:399,group:'Bronze',color:'#b8794f',symbol:'bars'},
- {name:'Bronze III',min:400,max:499,group:'Bronze',color:'#b8794f',symbol:'bars'},
- {name:'Bronze IV',min:500,max:599,group:'Bronze',color:'#b8794f',symbol:'bars'},
- {name:'Silver I',min:600,max:699,group:'Silver',color:'#c4d0e3',symbol:'bars'},
- {name:'Silver II',min:700,max:799,group:'Silver',color:'#c4d0e3',symbol:'bars'},
- {name:'Silver III',min:800,max:899,group:'Silver',color:'#c4d0e3',symbol:'bars'},
- {name:'Silver IV',min:900,max:999,group:'Silver',color:'#c4d0e3',symbol:'bars'},
- {name:'Gold I',min:1000,max:1099,group:'Gold',color:'#ffd36b',symbol:'stars'},
- {name:'Gold II',min:1100,max:1199,group:'Gold',color:'#ffd36b',symbol:'stars'},
- {name:'Gold III',min:1200,max:1299,group:'Gold',color:'#ffd36b',symbol:'stars'},
- {name:'Gold IV',min:1300,max:1399,group:'Gold',color:'#ffd36b',symbol:'stars'},
+ {name:'Bronze I',min:0,max:299,group:'Bronze',color:'#b8794f',symbol:'bars',div:1},
+ {name:'Bronze II',min:300,max:399,group:'Bronze',color:'#b8794f',symbol:'bars',div:2},
+ {name:'Bronze III',min:400,max:499,group:'Bronze',color:'#b8794f',symbol:'bars',div:3},
+ {name:'Bronze IV',min:500,max:599,group:'Bronze',color:'#b8794f',symbol:'bars',div:4},
+ {name:'Silver I',min:600,max:699,group:'Silver',color:'#c4d0e3',symbol:'bars',div:1},
+ {name:'Silver II',min:700,max:799,group:'Silver',color:'#c4d0e3',symbol:'bars',div:2},
+ {name:'Silver III',min:800,max:899,group:'Silver',color:'#c4d0e3',symbol:'bars',div:3},
+ {name:'Silver IV',min:900,max:999,group:'Silver',color:'#c4d0e3',symbol:'bars',div:4},
+ {name:'Gold I',min:1000,max:1099,group:'Gold',color:'#ffd36b',symbol:'stars',div:1},
+ {name:'Gold II',min:1100,max:1199,group:'Gold',color:'#ffd36b',symbol:'stars',div:2},
+ {name:'Gold III',min:1200,max:1299,group:'Gold',color:'#ffd36b',symbol:'stars',div:3},
+ {name:'Gold IV',min:1300,max:1399,group:'Gold',color:'#ffd36b',symbol:'stars',div:4},
  {name:'Phoenix',min:1400,max:1499,group:'Phoenix',color:'#ff9b55',symbol:'phoenix'},
  {name:'Ranger',min:1500,max:1599,group:'Ranger',color:'#8ee9c6',symbol:'cross'},
  {name:'Champion',min:1600,max:1699,group:'Champion',color:'#ffe18b',symbol:'cup'},
@@ -3712,8 +3712,10 @@ const RANK_LADDER=[
 function rankForRating(value){const n=Math.max(0,Number(value)||0);return RANK_LADDER.find(r=>n>=r.min&&n<=r.max)||RANK_LADDER[RANK_LADDER.length-1];}
 function rankEmblem(rank){
  const r=rank||rankForRating(state.rating),c=r.color;
- const core=r.symbol==='bars'?'<path d="M31 50h8v20h-8zM46 41h8v29h-8zM61 32h8v38h-8zM76 23h8v47h-8z"/>':
- r.symbol==='stars'?'<path d="m55 18 7 16 18 2-13 12 4 18-16-9-16 9 4-18-13-12 18-2z"/>':
+ const barCount=Number(r.div)||4,barIcons=Array.from({length:barCount},(_,i)=>'<path d="M'+(39+i*11)+' '+(70-i*11)+'h8v'+(i*11+12)+'h-8z"/>').join('');
+ const starCount=Number(r.div)||4,starIcons=Array.from({length:starCount},(_,i)=>'<path d="m'+(60+(i-(starCount-1)/2)*18)+' 29 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/>').join('');
+ const core=r.symbol==='bars'?barIcons:
+ r.symbol==='stars'?starIcons:
  r.symbol==='phoenix'?'<path d="M60 17c-3 12-16 18-12 32 4-4 8-7 11-8-8 17-3 31 9 36 18-10 19-28 3-43 1 9-2 12-5 15 2-14-1-23-6-32z"/>':
  r.symbol==='cross'?'<path d="M57 17h8v18h18v8H65v28h-8V43H39v-8h18z"/>':
  r.symbol==='cup'?'<path d="M43 20h34v12c0 18-8 28-17 28S43 50 43 32zM43 28H29v8c0 10 7 15 17 15M77 28h14v8c0 10-7 15-17 15M60 60v12M45 77h30"/>':
