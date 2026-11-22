@@ -104,6 +104,16 @@ export default {
         return Response.json({ error: error.message || "Telegram authentication failed" }, { status: 401, headers: JSON_HEADERS });
       }
     }
+    if (url.pathname === "/api/profile/promotion" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const raw = await request.text();
+      if (raw.length > 524288) return Response.json({ error: "Profile payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body;
+      try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const result = await accountRequest(env, "/profile/promotion", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+
     if (url.pathname === "/api/me" || url.pathname === "/api/profile") {
       if (!["GET", "PUT"].includes(request.method)) return Response.json({ error: "Method not allowed" }, { status: 405, headers: JSON_HEADERS });
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -400,6 +410,8 @@ export class AccountStore {
     this.ctx = ctx;
     this.ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS users (telegram_id TEXT PRIMARY KEY, username TEXT NOT NULL DEFAULT '', first_name TEXT NOT NULL DEFAULT '', last_name TEXT NOT NULL DEFAULT '', photo_url TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS account_promotions (telegram_id TEXT PRIMARY KEY, granted_at INTEGER NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, expires_at INTEGER NOT NULL);" +
       "CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);" +
       "CREATE TABLE IF NOT EXISTS profiles (telegram_id TEXT PRIMARY KEY, data_json TEXT NOT NULL, updated_at INTEGER NOT NULL);" +
@@ -420,6 +432,7 @@ export class AccountStore {
       "CREATE INDEX IF NOT EXISTS party_invites_to_status_idx ON party_invites(to_id,status,created_at);" +
       "CREATE TABLE IF NOT EXISTS party_match_tickets (token_hash TEXT PRIMARY KEY, ticket TEXT NOT NULL, room_id TEXT NOT NULL, user_id TEXT NOT NULL, mode TEXT NOT NULL, party_size INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER NOT NULL DEFAULT 0, UNIQUE(room_id,user_id));"
     );
+    this.ctx.storage.sql.exec("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?,?)", "existing_player_gift_cutoff", String(Date.now()));
     try { this.ctx.storage.sql.exec("ALTER TABLE users ADD COLUMN presence_at INTEGER NOT NULL DEFAULT 0"); } catch {}
     for (const sql of ["ALTER TABLE clans ADD COLUMN description TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN visibility TEXT NOT NULL DEFAULT 'open'","ALTER TABLE clans ADD COLUMN rating INTEGER NOT NULL DEFAULT 0"]) { try { this.ctx.storage.sql.exec(sql); } catch {} }
   }
@@ -755,6 +768,18 @@ export class AccountStore {
         clans.sort((a,b)=>b.rating-a.rating||b.members-a.members);
         return Response.json({clans});
       }
+      if (path === "/social/clans/detail" && request.method === "GET") {
+        const id=String(url.searchParams.get("clanId")||"").slice(0,64);
+        if(!id)return Response.json({error:"Не указан клан"},{status:400});
+        const row=this.ctx.storage.sql.exec("SELECT c.id,c.name,c.tag,c.owner_id,c.description,c.avatar_url,c.visibility,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c WHERE c.id=?",id).toArray()[0];
+        if(!row)return Response.json({error:"Клан не найден"},{status:404});
+        const ratings=this.ctx.storage.sql.exec("SELECT p.data_json FROM clan_members m LEFT JOIN profiles p ON p.telegram_id=m.telegram_id WHERE m.clan_id=?",id).toArray();
+        const rating=ratings.reduce((sum,x)=>{let n=1000;try{n=Number(JSON.parse(x.data_json||"{}").rating)||1000;}catch{}return sum+n;},0);
+        const members=this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.role FROM clan_members m JOIN users u ON u.telegram_id=m.telegram_id WHERE m.clan_id=? ORDER BY CASE m.role WHEN 'leader' THEN 0 WHEN 'coleader' THEN 1 ELSE 2 END,m.joined_at",id).toArray().map(r=>({...userCard(r),role:r.role}));
+        const own=this.ctx.storage.sql.exec("SELECT clan_id FROM clan_members WHERE telegram_id=?",me).toArray()[0]||null;
+        const pending=this.ctx.storage.sql.exec("SELECT id FROM clan_join_requests WHERE clan_id=? AND user_id=? AND status='pending'",id,me).toArray().length>0;
+        return Response.json({clan:{id:row.id,name:row.name,tag:row.tag,ownerId:row.owner_id,description:row.description,avatarUrl:row.avatar_url,visibility:row.visibility,rating,members:Number(row.members)||0},members,isMember:own?.clan_id===id,currentClanId:own?.clan_id||"",requestPending:pending});
+      }
       if (path === "/social/clans/members" && request.method === "GET") {
         const membership=this.ctx.storage.sql.exec("SELECT clan_id FROM clan_members WHERE telegram_id=?",me).toArray()[0];
         if(!membership)return Response.json({error:"Ты не состоишь в клане"},{status:404});
@@ -886,6 +911,32 @@ export class AccountStore {
     if (url.pathname === "/me" && request.method === "GET") {
       const user = this.ctx.storage.sql.exec("SELECT telegram_id, username, first_name, last_name, photo_url, created_at, updated_at FROM users WHERE telegram_id = ?", session.telegram_id).toArray()[0];
       return Response.json({ user: user ? { id: user.telegram_id, username: user.username, firstName: user.first_name, lastName: user.last_name, photoUrl: user.photo_url, createdAt: user.created_at, updatedAt: user.updated_at } : null });
+    }
+    if (url.pathname === "/profile/promotion" && request.method === "POST") {
+      const user = this.ctx.storage.sql.exec("SELECT created_at FROM users WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      const cutoffRow = this.ctx.storage.sql.exec("SELECT value FROM app_meta WHERE key='existing_player_gift_cutoff'").toArray()[0];
+      const cutoff = Number(cutoffRow?.value) || 0;
+      if (!user || Number(user.created_at) >= cutoff) return Response.json({ ok:true, eligible:false });
+      const prior = this.ctx.storage.sql.exec("SELECT granted_at FROM account_promotions WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      const existing = this.ctx.storage.sql.exec("SELECT data_json,updated_at FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      const body = await request.json().catch(()=>({}));
+      let profile = existing ? JSON.parse(existing.data_json || "{}") : (body.state && typeof body.state === "object" && !Array.isArray(body.state) ? body.state : {});
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) profile = {};
+      const skinIds = Array.isArray(body.skinIds) ? body.skinIds.filter(x=>typeof x==="string"&&x.length<=100).slice(0,2000) : [];
+      const titleIds = Array.isArray(body.titleIds) ? body.titleIds.filter(x=>typeof x==="string"&&x.length<=100).slice(0,100) : [];
+      const needsRepair = !prior || profile._existingPlayerGift !== 1;
+      if (needsRepair) {
+        profile.coins = Math.max(0,Number(profile.coins)||0) + 100000;
+        profile.crystals = Math.max(0,Number(profile.crystals)||0) + 100000;
+        profile.skinOwned = [...new Set([...(Array.isArray(profile.skinOwned)?profile.skinOwned:[]),...skinIds])];
+        profile.unlockedTitles = [...new Set([...(Array.isArray(profile.unlockedTitles)?profile.unlockedTitles:[]),...titleIds])];
+        profile._existingPlayerGift = 1;
+        const now = Date.now(), data = JSON.stringify(profile);
+        this.ctx.storage.sql.exec("INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at", session.telegram_id, data, now);
+        if (!prior) this.ctx.storage.sql.exec("INSERT INTO account_promotions (telegram_id,granted_at) VALUES (?,?)", session.telegram_id, now);
+        return Response.json({ ok:true, eligible:true, granted:!prior, profile, updatedAt:now });
+      }
+      return Response.json({ ok:true, eligible:true, granted:false, profile, updatedAt:existing?.updated_at||0 });
     }
     if (url.pathname === "/profile" && request.method === "GET") {
       const row = this.ctx.storage.sql.exec("SELECT data_json, updated_at FROM profiles WHERE telegram_id = ?", session.telegram_id).toArray()[0];

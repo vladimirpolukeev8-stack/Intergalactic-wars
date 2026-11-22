@@ -365,8 +365,40 @@ body.pc #hints{display:block}
 .titleList{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.titleItem{padding:15px;border:1px solid var(--line);border-radius:15px;background:var(--glassBg);display:flex;align-items:center;gap:12px}.titleItem.locked{opacity:.48;filter:grayscale(.7)}
 .profileHero{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;align-items:center;padding:22px;margin-bottom:16px}.profileHeroAvatar{width:112px;height:112px;border-radius:24px;overflow:hidden;border:1px solid rgba(255,160,80,.45);background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:34px}.profileHeroAvatar img{width:100%;height:100%;object-fit:cover}.profileHero h2{font-size:clamp(18px,2.5vw,27px);overflow-wrap:anywhere}.profileHero .profileRank{color:var(--acc2);font-size:11px;font-weight:800;letter-spacing:1.5px;margin-top:7px}.favoriteHero{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:15px;margin-top:14px}.favoriteHero img{width:72px;height:86px;object-fit:contain;background:rgba(255,255,255,.035);border-radius:11px}
 .clanIdentity{display:flex;align-items:center;gap:15px;padding:18px;border:1px solid var(--line);border-radius:17px;background:var(--glassBg);margin-bottom:14px}.clanCrest{width:68px;height:68px;border-radius:17px;overflow:hidden;background:linear-gradient(135deg,#39200f,#171014);display:grid;place-items:center;font:800 14px 'Unbounded';color:var(--acc2);flex:none}.clanCrest img{width:100%;height:100%;object-fit:cover}.clanListRow{display:flex;align-items:center;gap:12px;padding:13px;border-bottom:1px solid var(--line)}.clanListRow>div:nth-child(2){flex:1;min-width:0}.clanListRow small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.clanSettingsGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.clanSettingsGrid input,.clanSettingsGrid select,.clanSettingsGrid textarea{width:100%;min-width:0;padding:11px;border-radius:10px;border:1px solid var(--line);background:#121216;color:var(--text);font:inherit}.clanSettingsGrid textarea{grid-column:1/-1;min-height:72px;resize:vertical}
-.gRoot.gFullscreen{position:fixed;inset:0;width:100vw;height:100dvh;max-height:100dvh;z-index:120;background:radial-gradient(ellipse at 50% 45%,#202b52 0%,#090d20 46%,#020308 100%);border:0;border-radius:0;padding:clamp(18px,4vw,48px);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}.gRoot.gFullscreen h2{font-size:clamp(18px,4vw,30px);letter-spacing:2px;position:relative;z-index:5}.gRoot.gFullscreen .gStage{height:min(48vh,440px);width:min(100%,780px);flex:none}.gStars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 20%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 35% 65%,#d9e7ff 50%,transparent 70%),radial-gradient(2px 2px at 76% 28%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 88% 72%,#d9e7ff 50%,transparent 70%);background-size:240px 210px;animation:starDrift 12s linear infinite;overflow:hidden}.gStars:before{content:'';position:absolute;inset:-120% -40%;background:repeating-linear-gradient(112deg,transparent 0 48px,rgba(200,225,255,.62) 49px,transparent 51px 94px);opacity:.45;transform:translateY(-20%);animation:meteorFall 2.8s linear infinite}@keyframes meteorFall{to{transform:translateY(75%) translateX(-16%)}}@keyframes starDrift{to{background-position:240px 210px}}.gPlanet{position:absolute;top:50%;width:clamp(90px,19vw,190px);aspect-ratio:1;border-radius:50%;z-index:2;box-shadow:inset -22px -18px 38px rgba(0,0,0,.7),0 0 55px var(--pc);background:radial-gradient(circle at 32% 28%,#fff,var(--pc) 28%,#17213e 76%)}.gPlanet.one{left:8%;--pc:#5bc7ff;animation:planetHitA 2.1s cubic-bezier(.3,.6,.4,1) forwards}.gPlanet.two{right:8%;--pc:#ff8b4a;animation:planetHitB 2.1s cubic-bezier(.3,.6,.4,1) forwards}@keyframes planetHitA{0%{transform:translateX(-130%) rotate(-40deg)}65%{transform:translateX(95%) rotate(160deg)}100%{transform:translateX(105%) scale(.7);opacity:0}}@keyframes planetHitB{0%{transform:translateX(130%) rotate(40deg)}65%{transform:translateX(-95%) rotate(-160deg)}100%{transform:translateX(-105%) scale(.7);opacity:0}}.gStage.cosmic .gCrate{display:none}.gRoot.gFullscreen .sumRes{max-height:34vh;overflow:auto;position:relative;z-index:4}.gRoot.gFullscreen .gBtns{position:relative;z-index:5;width:min(420px,100%);margin-top:14px}
+.gRoot.gFullscreen{position:fixed;inset:0;width:100vw;height:100dvh;max-height:100dvh;z-index:120;background:radial-gradient(ellipse at 50% 45%,#202b52 0%,#090d20 46%,#020308 100%);border:0;border-radius:0;padding:clamp(18px,4vw,48px);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}.gRoot.gFullscreen h2{font-size:clamp(18px,4vw,30px);letter-spacing:2px;position:relative;z-index:5}.gRoot.gFullscreen .gStage{height:min(48vh,440px);width:min(100%,780px);flex:none}.gStars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 20%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 35% 65%,#d9e7ff 50%,transparent 70%),radial-gradient(2px 2px at 76% 28%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 88% 72%,#d9e7ff 50%,transparent 70%);background-size:240px 210px;animation:starDrift 12s linear infinite;overflow:hidden}.gStars:before{content:'';position:absolute;inset:-120% -40%;background:repeating-linear-gradient(112deg,transparent 0 48px,rgba(200,225,255,.62) 49px,transparent 51px 94px);opacity:.45;transform:translateY(-20%);animation:meteorFall 2.8s linear infinite}@keyframes meteorFall{to{transform:translateY(75%) translateX(-16%)}}@keyframes starDrift{to{background-position:240px 210px}}.gPlanet{position:absolute;top:50%;width:clamp(90px,19vw,190px);aspect-ratio:1;border-radius:50%;z-index:2;box-shadow:inset -22px -18px 38px rgba(0,0,0,.7),0 0 55px var(--pc);background:radial-gradient(circle at 32% 28%,#fff,var(--pc) 28%,#17213e 76%)}.gPlanet.one{left:8%;--pc:#5bc7ff;animation:planetHitA 5.8s cubic-bezier(.2,.68,.25,1) forwards}.gPlanet.two{right:8%;--pc:#ff8b4a;animation:planetHitB 5.8s cubic-bezier(.2,.68,.25,1) forwards}.gPlanet:before{content:'';position:absolute;inset:-7%;border-radius:50%;border:1px solid rgba(150,200,255,.45);box-shadow:0 0 22px rgba(100,180,255,.45),inset 0 0 18px rgba(100,180,255,.25)}.gPlanet:after{content:'';position:absolute;inset:12% -9%;border-radius:50%;background:repeating-linear-gradient(155deg,transparent 0 13px,rgba(180,220,255,.22) 14px 17px,transparent 18px 29px);opacity:.45;transform:rotate(-18deg);mask-image:radial-gradient(ellipse,black 20%,transparent 72%)}@keyframes planetHitA{0%{transform:translate(-145%,-92%) rotate(-65deg) scale(.82);opacity:.15}18%{opacity:1}70%{transform:translate(76%,30%) rotate(155deg) scale(1.04);opacity:1}86%{transform:translate(91%,37%) rotate(205deg) scale(1.14);opacity:1}100%{transform:translate(103%,43%) rotate(240deg) scale(1.24);opacity:0}}@keyframes planetHitB{0%{transform:translate(145%,92%) rotate(65deg) scale(.82);opacity:.15}18%{opacity:1}70%{transform:translate(-76%,-30%) rotate(-155deg) scale(1.04);opacity:1}86%{transform:translate(-91%,-37%) rotate(-205deg) scale(1.14);opacity:1}100%{transform:translate(-103%,-43%) rotate(-240deg) scale(1.24);opacity:0}}.gStage.cosmic .gCrate{display:none}.gRoot.gFullscreen .sumRes{max-height:34vh;overflow:auto;position:relative;z-index:4}.gRoot.gFullscreen .gBtns{position:relative;z-index:5;width:min(420px,100%);margin-top:14px}
 @media(max-width:600px){.profileHero{grid-template-columns:78px 1fr;padding:15px}.profileHeroAvatar{width:78px;height:78px;border-radius:18px}.clanSettingsGrid{grid-template-columns:1fr}.achievementGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.gRoot.gFullscreen{padding:16px}.gRoot.gFullscreen .gStage{height:42vh}}
+
+/* Cosmic navigation panels and clan detail dialogs */
+#tabbar button{position:relative;isolation:isolate;border:1px solid rgba(132,164,255,.24);border-radius:13px 5px 13px 5px;background:linear-gradient(145deg,rgba(28,43,83,.78),rgba(8,13,31,.92));box-shadow:inset 0 1px rgba(255,255,255,.1),0 5px 16px rgba(0,0,0,.22);overflow:hidden}
+#tabbar button:before{content:'';position:absolute;inset:2px;border:1px solid rgba(148,188,255,.12);border-radius:10px 4px 10px 4px;pointer-events:none;z-index:-1}
+#tabbar button:after{content:'✦';position:absolute;right:6px;top:3px;font-size:8px;color:rgba(177,211,255,.52);pointer-events:none}
+#tabbar button span{background:linear-gradient(90deg,#86e9ff 0%,#b8a8ff 52%,#ff9cdd 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 14px rgba(128,165,255,.18)}
+#tabbar button svg{filter:drop-shadow(0 0 5px rgba(123,184,255,.42));color:#b9d5ff}
+#tabbar button.on{border-color:rgba(143,196,255,.72);background:linear-gradient(145deg,rgba(47,72,135,.88),rgba(22,22,61,.95));box-shadow:inset 0 0 16px rgba(105,157,255,.18),0 0 18px rgba(97,147,255,.22)}
+#snav button{border:1px solid rgba(132,164,255,.18);border-radius:13px 5px 13px 5px;background:linear-gradient(120deg,rgba(30,43,82,.58),rgba(9,13,30,.78))}
+#snav button span{background:linear-gradient(90deg,#86e9ff,#b8a8ff,#ff9cdd);-webkit-background-clip:text;background-clip:text;color:transparent}
+#snav button.on{border-color:rgba(143,196,255,.62);box-shadow:0 0 16px rgba(97,147,255,.2)}
+.settingsGear{border-color:rgba(144,174,255,.42)!important;background:linear-gradient(145deg,rgba(42,58,110,.8),rgba(11,16,38,.92))!important;box-shadow:0 0 16px rgba(109,151,255,.2)}
+.settingsGear svg{color:#c6d9ff;filter:drop-shadow(0 0 5px #789fff)}
+#modal .box.clanDetailBox{width:min(640px,94vw);max-height:90vh;padding:20px;background:radial-gradient(ellipse at 8% 0,rgba(91,133,255,.16),transparent 55%),linear-gradient(180deg,rgba(16,22,46,.98),rgba(8,11,25,.98));border-color:rgba(139,169,255,.3)}
+.clanDetailModal{position:relative}
+.clanModalHead{display:flex;align-items:center;gap:13px;padding-right:36px}
+.clanModalHead .clanCrest{width:64px;height:64px}
+.clanModalTitle{min-width:0;flex:1}
+.clanModalTitle h2{overflow-wrap:anywhere}
+.clanModalClose{position:absolute;right:0;top:0;width:34px;height:34px;border:1px solid rgba(186,204,255,.28);border-radius:10px;background:rgba(120,145,220,.12);color:#e8edff;font-size:25px;line-height:1;cursor:pointer}
+.clanModalDescription{margin:15px 0;color:#c1cce9;line-height:1.55;font-size:13px}
+.clanModalMembers{display:grid;gap:7px;max-height:34vh;overflow:auto;margin-top:9px}
+.clanModalMember{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:1px solid rgba(145,170,255,.13);border-radius:12px;background:rgba(255,255,255,.025);color:inherit;text-align:left;cursor:pointer}
+.clanModalMember>div:nth-child(2){flex:1;min-width:0}
+.clanModalMember small{display:block;color:#9eafd9;font-size:9px;margin-top:3px}
+.clanModalJoin{margin-top:16px}
+.socialMemberOpen{display:flex;align-items:center;gap:11px;min-width:0;flex:1;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.socialMemberOpen .socialPersonInfo{min-width:0}
+.clanRankClickable{cursor:pointer;transition:background .18s,border-color .18s}
+.clanRankClickable:hover{background:rgba(116,147,255,.1);border-color:rgba(142,171,255,.32)}
+.clanMemberAvatar{width:60px;height:60px;flex:none}
+@media(max-width:520px){#modal .box.clanDetailBox{padding:15px}.clanModalHead .clanCrest{width:54px;height:54px}.clanModalMembers{max-height:30vh}}
 
 /* ---------- мобильная версия ---------- */
 @media (max-width:900px){
@@ -558,9 +590,7 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 <div class="chip rate"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-4 8-7 9-3-1-7-4-7-9V6z"/></svg><span id="cRate">1000</span></div>
 </div>
 
-<div class="tbRight">
-
-</div>
+<div class="tbRight"><button class="iconBtn settingsGear" data-go="settings" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z"/></svg></button></div>
 </header>
 <div id="content">
 <section class="screen" id="scr-menu"></section>
@@ -570,6 +600,7 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 <section class="screen" id="scr-team"></section>
 <section class="screen" id="scr-char"></section>
 <section class="screen" id="scr-profile"></section>
+<section class="screen" id="scr-settings"></section>
         <section class="screen" id="scr-social"></section>
 <section class="screen" id="scr-tasks"></section>
 </div>
@@ -1204,6 +1235,15 @@ async function initializeTelegramAccount(){
     if(sessionStorage.getItem(marker)!==String(cloudTime)){sessionStorage.setItem(marker,String(cloudTime));location.reload();return;}
    }else{await putCloudProfile();}
   }else{await putCloudProfile();}
+  const promoResponse=await fetch(CLOUD_API+'/api/profile/promotion',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+cloudToken},body:JSON.stringify({state,skinIds:SKINS.map(x=>x.id),titleIds:TITLE_DEFS.map(x=>x.id)})});
+  if(promoResponse.ok){
+   const promo=await promoResponse.json();
+   if(promo.profile&&typeof promo.profile==='object'){
+    state=Object.assign({},DEF,promo.profile);state._cloudUpdatedAt=Number(promo.updatedAt)||Date.now();
+    localStorage.setItem('igw4',JSON.stringify(state));renderCur();
+    if(curScreen==='menu')renderLobby();else if(curScreen==='summon')renderSummon();else if(curScreen==='team')renderTeam();else if(curScreen==='profile')renderProfile();
+   }
+  }else{console.warn('Existing-player promotion check failed:',promoResponse.status);}
   cloudSyncReady=true;startSocialPresence();
   window.__igwAccount=authData.user;window.__igwAccountStatus='connected';window.__igwAuthError='';
   if(curScreen==='social')renderSocial();else if(curScreen==='menu')renderLobby();
@@ -3002,7 +3042,7 @@ if(prev==='battle'&&name!=='battle'){
 clearKeys();dragLook=false;
 if(document.pointerLockElement)document.exitPointerLock();
 }
-const inMenu=['menu','stages','arena','social','summon','team','char','profile','tasks'].includes(name);
+const inMenu=['menu','stages','arena','social','summon','team','char','profile','settings','tasks'].includes(name);
  document.body.classList.toggle('cosmic-screen',inMenu);
 if(inMenu){
 // Keep the menu transition independent from optional 3D showcase refresh.
@@ -3019,6 +3059,7 @@ if(name==='team')renderTeam();
 if(name==='char')renderCharacterDetail(activeDetailId);
 if(name==='summon')renderSummon();
 if(name==='profile')renderProfile();
+if(name==='settings')renderSettings();
  if(name==='tasks')renderTasks();
 renderCur();
 }
@@ -3137,13 +3178,13 @@ async function renderSocial(){
   }else{
    const subTabs='<div class="clanTabs"><button class="btn '+(clanTab==='ranking'?'active':'')+'" data-clan-tab="ranking">РЕЙТИНГ КЛАНОВ</button><button class="btn '+(clanTab==='mine'?'active':'')+'" data-clan-tab="mine">МОЙ КЛАН</button></div>';
    if(clanTab==='ranking'){
-    const rows=(clans.clans||[]).map((x,i)=>'<div class="clanListRow"><div class="clanCrest">'+(x.avatarUrl?'<img src="'+socialEsc(x.avatarUrl)+'" alt="">':'['+socialEsc(x.tag)+']')+'</div><div><b>#'+(i+1)+' · '+socialEsc(x.name)+' ['+socialEsc(x.tag)+']</b><small>'+socialEsc(x.description||'Без описания')+' · '+x.members+'/50 · рейтинг '+(x.rating||0)+' · '+(x.visibility==='closed'?'ПО ЗАЯВКАМ':'ОТКРЫТЫЙ')+'</small></div>'+(data.clan?'':'<button class="btn '+(x.visibility==='open'?'primary':'')+'" data-social-action="clan-join" data-id="'+socialEsc(x.id)+'">'+(x.visibility==='closed'?'ПОДАТЬ ЗАЯВКУ':'ВСТУПИТЬ')+'</button>')+'</div>').join('')||'<div class="socialEmpty">Кланов пока нет.</div>';
+    const rows=(clans.clans||[]).map((x,i)=>'<div class="clanListRow clanRankClickable" data-clan-open="'+socialEsc(x.id)+'"><div class="clanCrest">'+(x.avatarUrl?'<img src="'+socialEsc(x.avatarUrl)+'" alt="">':'['+socialEsc(x.tag)+']')+'</div><div><b>#'+(i+1)+' · '+socialEsc(x.name)+' ['+socialEsc(x.tag)+']</b><small>'+socialEsc(x.description||'Без описания')+' · '+x.members+'/50 · рейтинг '+(x.rating||0)+' · '+(x.visibility==='closed'?'ПО ЗАЯВКАМ':'ОТКРЫТЫЙ')+'</small></div>'+(data.clan?'':'<button class="btn '+(x.visibility==='open'?'primary':'')+'" data-social-action="clan-join" data-id="'+socialEsc(x.id)+'">'+(x.visibility==='closed'?'ПОДАТЬ ЗАЯВКУ':'ВСТУПИТЬ')+'</button>')+'</div>').join('')||'<div class="socialEmpty">Кланов пока нет.</div>';
     body=subTabs+'<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><h2>РЕЙТИНГ КЛАНОВ</h2><span class="socialCount">'+(clans.clans||[]).length+'</span></div><div class="socialList">'+rows+'</div></section>';
    }else if(!data.clan){
     body=subTabs+'<section class="card glass socialPanelCosmic"><h2>СОЗДАТЬ КЛАН</h2><p class="mut">Создай собственное сообщество. Открытый клан принимает игроков сразу, закрытый — по заявкам.</p><div class="clanSettingsGrid"><input id="clanName" maxlength="24" placeholder="Название (3–24)"><input id="clanTag" maxlength="5" placeholder="ТЕГ"><label class="mut">Аватар клана<input id="clanAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="clanAvatar" type="hidden"></label><select id="clanVisibility"><option value="open">Открытый</option><option value="closed">Закрытый · по заявкам</option></select><textarea id="clanDescription" maxlength="240" placeholder="Описание клана"></textarea></div><button class="btn primary big" data-social-action="clan-create">СОЗДАТЬ КЛАН</button></section>';
    }else{
     const cl=data.clan;
-    const memberRows=(clanMembers.members||[]).map(m=>{const roleName=m.role==='leader'?'ЛИДЕР':m.role==='coleader'?'СО-ЛИДЕР':'УЧАСТНИК';const controls=cl.role==='leader'&&m.role!=='leader'?'<button class="btn" data-social-action="clan-role" data-id="'+socialEsc(m.id)+'" data-role="'+(m.role==='coleader'?'member':'coleader')+'">'+(m.role==='coleader'?'СНЯТЬ СО-ЛИДЕРА':'СДЕЛАТЬ СО-ЛИДЕРОМ')+'</button>':'';const kick=canManage&&m.role!=='leader'&&(cl.role==='leader'||m.role!=='coleader')?'<button class="btn" data-social-action="clan-kick" data-id="'+socialEsc(m.id)+'">ИСКЛЮЧИТЬ</button>':'';return '<div class="socialPerson"><div class="socialAvatar">'+(m.photoUrl?'<img src="'+socialEsc(m.photoUrl)+'" alt="">':'✦')+'</div><div class="socialPersonInfo"><b>'+socialEsc(m.firstName||m.username||'Игрок')+'</b><small>'+roleName+'</small></div><div class="socialActions">'+controls+kick+'</div></div>';}).join('');
+    const memberRows=(clanMembers.members||[]).map(m=>{const roleName=m.role==='leader'?'ЛИДЕР':m.role==='coleader'?'СО-ЛИДЕР':'УЧАСТНИК';const controls=cl.role==='leader'&&m.role!=='leader'?'<button class="btn" data-social-action="clan-role" data-id="'+socialEsc(m.id)+'" data-role="'+(m.role==='coleader'?'member':'coleader')+'">'+(m.role==='coleader'?'СНЯТЬ СО-ЛИДЕРА':'СДЕЛАТЬ СО-ЛИДЕРОМ')+'</button>':'';const kick=canManage&&m.role!=='leader'&&(cl.role==='leader'||m.role!=='coleader')?'<button class="btn" data-social-action="clan-kick" data-id="'+socialEsc(m.id)+'">ИСКЛЮЧИТЬ</button>':'';return '<div class="socialPerson"><button class="socialMemberOpen" data-clan-member="'+socialEsc(m.id)+'" data-member-name="'+socialEsc(m.firstName||m.username||'Игрок')+'" data-member-username="'+socialEsc(m.username||'')+'" data-member-photo="'+socialEsc(m.photoUrl||'')+'" data-member-role="'+roleName+'"><div class="socialAvatar">'+(m.photoUrl?'<img src="'+socialEsc(m.photoUrl)+'" alt="">':'✦')+'</div><div class="socialPersonInfo"><b>'+socialEsc(m.firstName||m.username||'Игрок')+'</b><small>'+roleName+'</small></div></button><div class="socialActions">'+controls+kick+'</div></div>';}).join('');
     const reqRows=(requests.requests||[]).map(r=>'<div class="socialPerson"><b>'+socialEsc(r.user.firstName||r.user.username||'Игрок')+'</b><button class="btn primary" data-social-action="clan-request-accept" data-id="'+socialEsc(r.id)+'">ПРИНЯТЬ</button><button class="btn" data-social-action="clan-request-decline" data-id="'+socialEsc(r.id)+'">ОТКЛОНИТЬ</button></div>').join('')||'<div class="socialEmpty">Новых заявок нет.</div>';
     body=subTabs+'<section class="card glass socialPanelCosmic"><div class="clanIdentity"><div class="clanCrest">'+(cl.avatarUrl?'<img src="'+socialEsc(cl.avatarUrl)+'" alt="">':'['+socialEsc(cl.tag)+']')+'</div><div style="flex:1;min-width:0"><h2>'+socialEsc(cl.name)+'</h2><div class="mut">['+socialEsc(cl.tag)+'] · '+cl.members+'/50 · '+(cl.visibility==='closed'?'ЗАКРЫТЫЙ':'ОТКРЫТЫЙ')+'</div><div class="mut">'+socialEsc(cl.description||'Описание не добавлено')+'</div></div></div>'+
     (canManage?'<div class="clanSettingsGrid"><input id="clanEditName" maxlength="24" value="'+socialEsc(cl.name)+'" placeholder="Название"><input id="clanEditTag" maxlength="5" value="'+socialEsc(cl.tag)+'" placeholder="Тег"><label class="mut">Изменить аватар<input id="clanEditAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="clanEditAvatar" type="hidden" value="'+socialEsc(cl.avatarUrl||'')+'"></label><select id="clanEditVisibility"><option value="open" '+(cl.visibility==='open'?'selected':'')+'>Открытый</option><option value="closed" '+(cl.visibility==='closed'?'selected':'')+'>Закрытый · по заявкам</option></select><textarea id="clanEditDescription" maxlength="240" placeholder="Описание">'+socialEsc(cl.description||'')+'</textarea></div><button class="btn primary" data-social-action="clan-settings">СОХРАНИТЬ НАСТРОЙКИ</button><div class="socialForm" style="margin-top:12px"><input id="clanInviteTarget" placeholder="@username или Telegram ID"><button class="btn" data-social-action="clan-invite">ПРИГЛАСИТЬ</button></div>':'')+
@@ -3193,6 +3234,25 @@ async function renderLobby(){
 document.addEventListener('click',async e=>{
  const tab=e.target.closest('[data-social-tab]');if(tab){socialTab=tab.dataset.socialTab;selectedFriendStats=null;renderSocial();return;}
   const clanTabButton=e.target.closest('[data-clan-tab]');if(clanTabButton){clanTab=clanTabButton.dataset.clanTab;renderSocial();return;}
+ if(e.target.closest('[data-modal-close]')){$('#modal').classList.remove('on');$('#modalBox').classList.remove('clanDetailBox');return;}
+ const clanOpen=e.target.closest('[data-clan-open]');
+ if(clanOpen&&!e.target.closest('[data-social-action]')){
+  try{
+   const detail=await socialRequest('/clans/detail?clanId='+encodeURIComponent(clanOpen.dataset.clanOpen)),c=detail.clan;
+   const members=(detail.members||[]).map(m=>'<button type="button" class="clanModalMember" data-clan-member="'+socialEsc(m.id)+'" data-member-name="'+socialEsc(m.firstName||m.username||'Игрок')+'" data-member-username="'+socialEsc(m.username||'')+'" data-member-photo="'+socialEsc(m.photoUrl||'')+'" data-member-role="'+(m.role==='leader'?'ЛИДЕР':m.role==='coleader'?'СО-ЛИДЕР':'УЧАСТНИК')+'"><div class="socialAvatar">'+(m.photoUrl?'<img src="'+socialEsc(m.photoUrl)+'" alt="">':'✦')+'</div><div><b>'+socialEsc(m.firstName||m.username||'Игрок')+'</b><small>'+(m.role==='leader'?'ЛИДЕР':m.role==='coleader'?'СО-ЛИДЕР':'УЧАСТНИК')+'</small></div><span class="socialOnline '+(m.online?'':'offline')+'">'+(m.online?'В СЕТИ':'НЕ В СЕТИ')+'</span></button>').join('')||'<div class="socialEmpty">Участников пока нет.</div>';
+   const join=detail.isMember?'<button class="btn" disabled>ТЫ УЖЕ В ЭТОМ КЛАНЕ</button>':detail.currentClanId?'<button class="btn" disabled>СНАЧАЛА ПОКИНЬ ТЕКУЩИЙ КЛАН</button>':detail.requestPending?'<button class="btn" disabled>ЗАЯВКА УЖЕ ОТПРАВЛЕНА</button>':'<button class="btn primary big" data-social-action="clan-join" data-id="'+socialEsc(c.id)+'">'+(c.visibility==='closed'?'ПОДАТЬ ЗАЯВКУ':'ВСТУПИТЬ В КЛАН')+'</button>';
+   openModal('<div class="clanDetailModal"><div class="clanModalHead"><div><div class="clanCrest">'+(c.avatarUrl?'<img src="'+socialEsc(c.avatarUrl)+'" alt="">':'['+socialEsc(c.tag)+']')+'</div></div><div class="clanModalTitle"><h2>'+socialEsc(c.name)+'</h2><div class="mut">['+socialEsc(c.tag)+'] · '+(c.visibility==='closed'?'ЗАКРЫТЫЙ КЛАН':'ОТКРЫТЫЙ КЛАН')+'</div></div><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">'+socialEsc(c.description||'Описание не добавлено')+'</p><div class="detailStats"><div class="detailStat"><span class="mut">Рейтинг</span><b>'+Number(c.rating||0)+'</b></div><div class="detailStat"><span class="mut">Участники</span><b>'+Number(c.members||0)+'/50</b></div></div><div class="socialSubhead">СОСТАВ КЛАНА</div><div class="clanModalMembers">'+members+'</div><div class="clanModalJoin">'+join+'</div></div>');
+  }catch(err){say2(err.message||'НЕ УДАЛОСЬ ОТКРЫТЬ КЛАН');}
+  return;
+ }
+ const memberOpen=e.target.closest('[data-clan-member]');
+ if(memberOpen){
+  const id=memberOpen.dataset.clanMember,friend=(socialSnapshot?.friends||[]).some(u=>String(u.id)===String(id)),pending=(socialSnapshot?.outgoing||[]).some(x=>String(x.user?.id)===String(id));
+  const name=memberOpen.dataset.memberName||'Игрок',username=memberOpen.dataset.memberUsername||'',photo=memberOpen.dataset.memberPhoto||'',role=memberOpen.dataset.memberRole||'УЧАСТНИК';
+  const actions=friend?'<button class="btn primary" data-social-action="room-invite" data-id="'+socialEsc(id)+'">ПРИГЛАСИТЬ В ЛОББИ</button><button class="btn" data-social-action="friend-stats" data-id="'+socialEsc(id)+'">СТАТИСТИКА ИГРОКА</button><button class="btn" data-social-action="message" data-id="'+socialEsc(id)+'" data-username="'+socialEsc(username)+'">НАПИСАТЬ</button><button class="btn" data-social-action="friend-remove" data-id="'+socialEsc(id)+'">УДАЛИТЬ ИЗ ДРУЗЕЙ</button>':'<button class="btn" data-social-action="message" data-id="'+socialEsc(id)+'" data-username="'+socialEsc(username)+'">НАПИСАТЬ</button>'+(pending?'<button class="btn" disabled>ЗАЯВКА УЖЕ ОТПРАВЛЕНА</button>':'<button class="btn primary" data-social-action="friend-add" data-id="'+socialEsc(id)+'">ОТПРАВИТЬ ЗАЯВКУ В ДРУЗЬЯ</button>');
+  openModal('<div class="clanDetailModal"><div class="clanModalHead"><div class="socialAvatar clanMemberAvatar">'+(photo?'<img src="'+socialEsc(photo)+'" alt="">':'✦')+'</div><div class="clanModalTitle"><h2>'+socialEsc(name)+'</h2><div class="mut">'+role+' · '+(friend?'УЖЕ В ДРУЗЬЯХ':pending?'ЗАЯВКА ОТПРАВЛЕНА':'УЧАСТНИК КЛАНА')+'</div></div><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><div class="friendDetailActions">'+actions+'</div></div>');
+  return;
+ }
  const select=e.target.closest('[data-friend-select]');if(select){selectedFriendId=select.dataset.friendSelect;selectedFriendStats=null;renderSocial();return;}
  const play=e.target.closest('[data-lobby-play]');if(play){
   if(!roomSnapshot?.room){say2('СОЗДАЙ ЛОББИ ИЛИ НАЧНИ ПОИСК ИЗ АРЕНЫ');return;}
@@ -3223,7 +3283,7 @@ document.addEventListener('click',async e=>{
  try{
   if(action==='refresh'){await renderSocial();return;}
   if(action==='lobby-refresh'){await renderLobby();return;}
-  if(action==='friend-add'){await socialRequest('/friends/request',{target:val('friendTarget')});say2('ЗАЯВКА ОТПРАВЛЕНА');}
+  if(action==='friend-add'){await socialRequest('/friends/request',{target:id||val('friendTarget')});if(id)$('#modal').classList.remove('on');say2('ЗАЯВКА ОТПРАВЛЕНА');}
   else if(action==='friend-accept'||action==='friend-decline'){await socialRequest('/friends/respond',{requestId:id,accept:action==='friend-accept'});say2(action==='friend-accept'?'ДРУГ ДОБАВЛЕН':'ЗАЯВКА ОТКЛОНЕНА');}
   else if(action==='friend-remove'){await socialRequest('/friends/remove',{target:id});selectedFriendId=null;selectedFriendStats=null;say2('ДРУГ УДАЛЁН');}
   else if(action==='friend-stats'){selectedFriendId=id;selectedFriendStats=await socialRequest('/friends/profile',{target:id});}
@@ -3236,7 +3296,7 @@ document.addEventListener('click',async e=>{
   else if(action==='room-visibility'){await socialRequest('/rooms/settings',{visibility:b.dataset.value});$('#modal').classList.remove('on');say2('ТИП ЛОББИ ИЗМЕНЁН');await renderLobby();return;}
   else if(action==='room-ready'){await socialRequest('/rooms/ready',{ready:b.dataset.value==='1'});say2(b.dataset.value==='1'?'ТЫ ГОТОВ':'ГОТОВНОСТЬ СНЯТА');await renderLobby();return;}
   else if(action==='clan-create'){await socialRequest('/clans/create',{name:val('clanName'),tag:val('clanTag'),avatarUrl:val('clanAvatar'),description:val('clanDescription'),visibility:val('clanVisibility')});clanTab='mine';say2('КЛАН СОЗДАН');}
-  else if(action==='clan-join'){const result=await socialRequest('/clans/join',{clanId:id});say2(result.requested?'ЗАЯВКА ОТПРАВЛЕНА':'ТЫ ВСТУПИЛ В КЛАН');}
+  else if(action==='clan-join'){const result=await socialRequest('/clans/join',{clanId:id});$('#modal').classList.remove('on');$('#modalBox').classList.remove('clanDetailBox');say2(result.requested?'ЗАЯВКА ОТПРАВЛЕНА':'ТЫ ВСТУПИЛ В КЛАН');}
   else if(action==='clan-leave'){await socialRequest('/clans/leave',{});clanTab='ranking';say2('ТЫ ПОКИНУЛ КЛАН');}
   else if(action==='clan-invite'){await socialRequest('/clans/invite',{target:val('clanInviteTarget')});say2('ПРИГЛАШЕНИЕ ОТПРАВЛЕНО');}
   else if(action==='clan-invite-friend'){await socialRequest('/clans/invite',{target:id});say2('ДРУГ ПРИГЛАШЁН В КЛАН');}
@@ -3346,17 +3406,15 @@ function startArenaMode(arenaType){
 
 /* ---------- summon ---------- */
 function renderSummon(){
- const skinCards=state.skinOwned.map(sid=>{const sk=skinById(sid);if(!sk)return '';const ch=byId(sk.charId),isOn=state.skinEquipped[sk.charId]===sid;return '<div class="taskCard" style="border-color:'+sk.primary+'66"><h3>'+ch.name+'</h3><div style="font-weight:800;color:'+sk.primary+'">'+sk.name+'</div><div class="mut">'+skinRarityName(sk.rar)+' · '+skinEffectName(sk.rar)+' · '+(isOn?'ЭКИПИРОВАН':'В КОЛЛЕКЦИИ')+'</div><button class="btn '+(isOn?'':'primary')+'" data-equip-skin="'+sid+'" '+(isOn?'disabled':'')+'>'+(isOn?'ИСПОЛЬЗУЕТСЯ':'ЭКИПИРОВАТЬ')+'</button></div>';}).join('');
+ 
  $('#scr-summon').innerHTML='<div class="hRow"><div><h1>ПРИЗ<em>ЫВ</em></h1><div class="sub">Монет: '+state.coins+' · Кристаллов: '+state.crystals+'</div></div></div>'+ 
  '<div class="summonWrap"><div class="gate"><h2>ЯЩИК ПЕРСОНАЖЕЙ</h2><div class="mut">Открывается за монеты. Гарантии и шансы выпадения персонажей сохранены. Повторный персонаж приносит +5 кристаллов.</div>'+ 
  '<div class="chance">'+[[1,'Обычная',50],[2,'Редкая',35],[3,'Эпическая',10],[4,'Легендарная',4],[5,'Мифическая',1]].map(x=>'<div class="chRow"><span style="color:'+RC[x[0]]+'">'+x[1]+'</span><div class="bar"><i style="width:'+(x[2]/50*100)+'%;background:'+RC[x[0]]+';color:'+RC[x[0]]+'"></i></div><b>'+x[2]+'%</b></div>').join('')+'</div>'+ 
  '<div class="sumBtns"><button class="btn" id="sum1">ЯЩИК x1 · 100 МОНЕТ</button><button class="btn primary" id="sum10">ЯЩИК x10 · 900 МОНЕТ</button></div></div>'+ 
  '<div class="card glass miniCard"><h3>ТЕКУЩИЕ ГАРАНТИИ</h3><div class="prog"><i style="width:'+(state.sinceEpic/15*100)+'%"></i></div><div class="pityRow"><span>До эпического</span><b>'+(15-state.sinceEpic)+' призывов</b></div><div class="prog"><i style="width:'+(state.sinceLeg/50*100)+'%"></i></div><div class="pityRow"><span>До легендарного</span><b>'+(50-state.sinceLeg)+' призывов</b></div><div class="mut" style="margin-top:14px">Всего ящиков: <b style="color:var(--text)">'+state.summons+'</b></div></div></div>'+ 
- '<div class="card glass" style="margin-top:16px;padding:18px"><h2>ЯЩИК СО СКИНАМИ</h2><div class="mut" style="margin:8px 0 14px">'+SKINS.length+' обликов для '+new Set(SKINS.map(x=>x.charId)).size+' персонажей · 70% редкий · 25% эпический · 5% легендарный. Гарантированного выпадения нет. Дубликаты конвертируются в монеты.</div><div class="sumBtns"><button class="btn primary" id="skinCrate">ОТКРЫТЬ · 500 КРИСТАЛЛОВ</button><span class="tag">СКИНОВ: '+state.skinOwned.length+' / '+SKINS.length+'</span></div></div>'+ 
- '<div class="taskSection">МОЯ КОЛЛЕКЦИЯ СКИНОВ</div><div class="taskGrid">'+(skinCards||'<div class="mut">Пока нет скинов. Открой ящик за кристаллы.</div>')+'</div>';
+ '<div class="card glass" style="margin-top:16px;padding:18px"><h2>ЯЩИК СО СКИНАМИ</h2><div class="mut" style="margin:8px 0 14px">Вероятность выпадения: 70% редкий · 25% эпический · 5% легендарный. Гарантированного выпадения нет. Дубликаты конвертируются в монеты.</div><div class="sumBtns"><button class="btn primary" id="skinCrate">ОТКРЫТЬ · 500 КРИСТАЛЛОВ</button></div></div>';
  $('#sum1').onclick=()=>summon(1);$('#sum10').onclick=()=>summon(10);
  $('#skinCrate').onclick=openSkinCrate;
- document.querySelectorAll('[data-equip-skin]').forEach(b=>b.onclick=()=>{const sk=skinById(b.dataset.equipSkin);if(!sk||!state.skinOwned.includes(sk.id))return;state.skinEquipped[sk.charId]=sk.id;refreshPortrait(sk.charId);save();renderSummon();renderCur();say2('СКИН ЭКИПИРОВАН');});
 }
 /* ---------- gacha reveal (DOM + CSS only) ---------- */
 let gTimers=[],gSess=0;
@@ -3370,7 +3428,7 @@ function gStageHtml(col){
 }
 function gOpen(sess){
  const st=$('#gStage');if(!st)return;st.classList.add('open');SND.sfx('gOpen');
- gT(()=>{const e=$('#gStage');if(e)e.classList.add('done');},750,sess);
+ gT(()=>{const e=$('#gStage');if(e)e.classList.add('done');},6100,sess);
 }
 function gCardHtml(r,i,anim){
  const rc=RC[r.def.rar];let sp='';
@@ -3464,7 +3522,7 @@ const d=byId(id);return '<div class="slot filled">'+face(d)+'<span class="nm">'+
 const list=state.owned.map(byId).filter(d=>d&&(!teamFilter||d.rar===teamFilter)&&(!teamRole||roleKey(d)===teamRole)).sort((a,b)=>b.rar-a.rar||a.name.localeCompare(b.name));
 const rflt=['tank','fighter','mage','support'].map(r=>'<button class="btn'+(teamRole===r?' primary':'')+'" data-rf="'+r+'" style="padding:5px 12px;min-height:0;font-size:11px">'+ROLE_RU[r]+'</button>').join('');
 const flt=[0,1,2,3,4,5].map(r=>'<button class="btn'+(teamFilter===r?' primary':'')+'" data-flt="'+r+'" style="padding:5px 12px;min-height:0;font-size:11px">'+(r?r+'★':'ВСЕ')+'</button>').join('');
-$('#scr-team').innerHTML='<div class="hRow"><div><h1>ОТР<em>ЯД</em></h1><div class="sub">3 бойца в активной команде · '+state.owned.length+' из '+CHARS.length+' в коллекции</div></div></div><div class="slots">'+slots+'</div>'+
+$('#scr-team').innerHTML='<div class="hRow"><div><h1>ОТР<em>ЯД</em></h1><div class="sub">Собрано персонажей: '+state.owned.length+'</div></div></div><div class="slots">'+slots+'</div>'+
 '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+flt+'</div>'+
 '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center">'+rflt+'<input id="teamQ" type="search" placeholder="Поиск по имени" value="'+teamQ.replace(/"/g,'&quot;')+'" style="flex:1;min-width:130px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--glassBg);color:inherit;font-size:12px"></div>'+
 '<div class="mut" style="margin-bottom:14px">Нажмите на бойца, чтобы открыть его подробную карточку и управление обликами.</div>'+
@@ -3624,30 +3682,38 @@ function renderProfile(){
  '<div class="kv"><span class="mut">Рейды</span><b>'+(state.modeWins.raid||0)+' / '+(state.modeStats.raid||0)+'</b></div>'+
  '<div class="kv"><span class="mut">Турниры</span><b>'+(state.modeWins.tournament||0)+' / '+(state.modeStats.tournament||0)+'</b></div>'+
  '<div class="kv"><span class="mut">Достижения</span><b>'+Object.keys(state.achievementClaimed||{}).filter(k=>/^a\d+$/.test(k)).length+'/30</b></div><div class="kv"><span class="mut">Титулы</span><b>'+state.unlockedTitles.length+'/10</b></div>'+
- '</div><div class="card glass"><div class="taskSection" style="margin-top:0">НАСТРОЙКИ</div>'+
+ '</div></div>'+
+ '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Сводка результатов</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>'+state.bestWinStreak+'</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>'+state.currentWinStreak+'</b></div><div class="detailStat"><span class="mut">Время в боях</span><b>'+Math.floor((state.playSeconds||0)/3600)+' ч '+Math.floor(((state.playSeconds||0)%3600)/60)+' мин</b></div></div></div>'+
+ '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ ОНЛАЙН-МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">'+history.length+' / 30</span></div>'+(history.length?history.map(m=>'<div class="historyRow"><div><b>'+m.modeName+'</b><div class="mut">'+new Date(m.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div><span class="'+(m.result==='win'?'historyWin':'historyLoss')+'">'+(m.result==='win'?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span><b class="historyRating">'+(m.ratingDelta>0?'+'+m.ratingDelta:m.ratingDelta<0?m.ratingDelta:'—')+'</b></div>').join(''):'<div class="mut">Онлайн-матчей пока нет.</div>')+'</div>';
+
+}
+
+function renderSettings(){
+ const root=$('#scr-settings');
+ root.innerHTML='<div class="hRow"><div><h1>НАСТРО<em>ЙКИ</em></h1><div class="sub">Управление, камера и звук</div></div></div>'+
+ '<div class="card glass"><div class="taskSection" style="margin-top:0">УПРАВЛЕНИЕ</div>'+
  '<div class="setRow"><span class="lbl">Схема управления</span><div class="seg"><button id="segPc" class="'+(state.control==='pc'?'on':'')+'">ПК</button><button id="segT" class="'+(state.control==='touch'?'on':'')+'">СЕНСОР</button></div></div>'+
  '<div class="setRow"><span class="lbl">Чувствительность мыши</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensM+'" id="rM"><b style="width:30px;text-align:right;font-size:12px" id="vM">'+state.sensM.toFixed(1)+'</b></div>'+
  '<div class="setRow"><span class="lbl">Чувствительность обзора</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensT+'" id="rT"><b style="width:30px;text-align:right;font-size:12px" id="vT">'+state.sensT.toFixed(1)+'</b></div>'+
  '<div class="setRow"><span class="lbl">Инверсия оси Y</span><div class="seg"><button id="invOff" class="'+(!state.invertY?'on':'')+'">ВЫКЛ</button><button id="invOn" class="'+(state.invertY?'on':'')+'">ВКЛ</button></div></div>'+
  '<div class="setRow"><span class="lbl">Камера в бою</span><div class="seg"><button id="camTac" class="'+(state.camMode!=='third'?'on':'')+'">ТАКТИЧЕСКАЯ</button><button id="cam3" class="'+(state.camMode==='third'?'on':'')+'">ОТ 3 ЛИЦА</button></div></div>'+
+ '<div class="taskSection">ЗВУК</div>'+
  '<div class="setRow"><span class="lbl">Громкость музыки</span><input type="range" min="0" max="1" step="0.05" value="'+state.musicVol+'" id="rMus"><b style="width:36px;text-align:right;font-size:12px" id="vMus">'+Math.round(state.musicVol*100)+'%</b></div>'+
  '<div class="setRow"><span class="lbl">Громкость эффектов</span><input type="range" min="0" max="1" step="0.05" value="'+state.sfxVol+'" id="rSfx"><b style="width:36px;text-align:right;font-size:12px" id="vSfx">'+Math.round(state.sfxVol*100)+'%</b></div>'+
  '<div class="setRow"><span class="lbl">Звук</span><div class="seg"><button id="sndOn" class="'+(!state.muted?'on':'')+'">ВКЛ</button><button id="sndOff" class="'+(state.muted?'on':'')+'">ВЫКЛ</button></div></div>'+
- '<button class="btn primary big" style="margin-top:12px" id="unlockAll">РАЗБЛОКИРОВАТЬ ВСЕХ ПЕРСОНАЖЕЙ</button><button class="btn big" style="margin-top:12px;border-color:rgba(255,93,71,.5);color:#ffb3a8" id="rst">СБРОСИТЬ ПРОГРЕСС</button>'+
- '</div></div>'+
- '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Сводка результатов</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>'+state.bestWinStreak+'</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>'+state.currentWinStreak+'</b></div><div class="detailStat"><span class="mut">Время в боях</span><b>'+Math.floor((state.playSeconds||0)/3600)+' ч '+Math.floor(((state.playSeconds||0)%3600)/60)+' мин</b></div></div></div>'+
- '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ ОНЛАЙН-МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">'+history.length+' / 30</span></div>'+(history.length?history.map(m=>'<div class="historyRow"><div><b>'+m.modeName+'</b><div class="mut">'+new Date(m.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div><span class="'+(m.result==='win'?'historyWin':'historyLoss')+'">'+(m.result==='win'?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span><b class="historyRating">'+(m.ratingDelta>0?'+'+m.ratingDelta:m.ratingDelta<0?m.ratingDelta:'—')+'</b></div>').join(''):'<div class="mut">Онлайн-матчей пока нет.</div>')+'</div>';
+ '<div class="taskSection">ДАННЫЕ И ПРОГРЕСС</div>'+
+ '<button class="btn primary big" style="margin-top:12px" id="unlockAll">РАЗБЛОКИРОВАТЬ ВСЕХ ПЕРСОНАЖЕЙ</button><button class="btn big" style="margin-top:12px;border-color:rgba(255,93,71,.5);color:#ffb3a8" id="rst">СБРОСИТЬ ПРОГРЕСС</button></div>';
  $('#segPc').onclick=()=>setControl('pc');$('#segT').onclick=()=>setControl('touch');
  $('#rM').oninput=e=>setSensM(e.target.value);$('#rT').oninput=e=>setSensT(e.target.value);
  $('#rMus').oninput=e=>{state.musicVol=+e.target.value;$('#vMus').textContent=Math.round(state.musicVol*100)+'%';SND.vols();save();};
  $('#rSfx').oninput=e=>{state.sfxVol=+e.target.value;$('#vSfx').textContent=Math.round(state.sfxVol*100)+'%';SND.vols();save();SND.sfx('click');};
- $('#sndOn').onclick=()=>{state.muted=false;SND.vols();save();renderProfile();};$('#sndOff').onclick=()=>{state.muted=true;SND.vols();save();renderProfile();};
- $('#invOff').onclick=()=>{state.invertY=false;save();renderProfile();};$('#invOn').onclick=()=>{state.invertY=true;save();renderProfile();};
- $('#camTac').onclick=()=>{state.camMode='tactical';save();renderProfile();};$('#cam3').onclick=()=>{state.camMode='third';save();renderProfile();};
- $('#unlockAll').onclick=()=>{state.owned=CHARS.map(c=>c.id);save();buildFeatured();renderProfile();say2('ВСЕ ПЕРСОНАЖИ РАЗБЛОКИРОВАНЫ');};$('#rst').onclick=resetAll;
+ $('#sndOn').onclick=()=>{state.muted=false;SND.vols();save();renderSettings();};$('#sndOff').onclick=()=>{state.muted=true;SND.vols();save();renderSettings();};
+ $('#invOff').onclick=()=>{state.invertY=false;save();renderSettings();};$('#invOn').onclick=()=>{state.invertY=true;save();renderSettings();};
+ $('#camTac').onclick=()=>{state.camMode='tactical';save();renderSettings();};$('#cam3').onclick=()=>{state.camMode='third';save();renderSettings();};
+ $('#unlockAll').onclick=()=>{state.owned=CHARS.map(c=>c.id);save();buildFeatured();renderSettings();say2('ВСЕ ПЕРСОНАЖИ РАЗБЛОКИРОВАНЫ');};$('#rst').onclick=resetAll;
 }
 
-window.setControl=function(m){state.control=m;applyControl();save();renderProfile();};
+window.setControl=function(m){state.control=m;applyControl();save();if(curScreen==='settings')renderSettings();};
 window.setSensM=function(v){state.sensM=+v;save();const el=$('#vM');if(el)el.textContent=(+v).toFixed(1);};
 window.setSensT=function(v){state.sensT=+v;save();const el=$('#vT');if(el)el.textContent=(+v).toFixed(1);};
 window.resetAll=function(){localStorage.removeItem('igw4');location.reload();};
@@ -3674,8 +3740,8 @@ window.__igwModuleReady=true;
 window.__igwStage='Интерфейс управления готов';
 if(window.__igwPendingControl)window.__igwApplyPendingControl();
 /* ---------- modal ---------- */
-function openModal(html){$('#modalBox').innerHTML=html;$('#modal').classList.add('on');}
-window.closeModal=function(){$('#modal').classList.remove('on');};
+function openModal(html){$('#modalBox').classList.toggle('clanDetailBox',String(html).includes('clanDetailModal'));$('#modalBox').innerHTML=html;$('#modal').classList.add('on');}
+window.closeModal=function(){$('#modal').classList.remove('on');$('#modalBox').classList.remove('clanDetailBox');};
 /* ---------- battle ---------- */
 let battleId=0;
 const bt=(fn,ms)=>{const b=battleId;return setTimeout(()=>{if(b===battleId)fn();},ms);};
