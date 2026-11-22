@@ -3925,6 +3925,11 @@ async function connectRankedOnline(options={}){
   if(m.type==='ranked-result-error'){const el=$('#rankedServerStatus');if(el)el.textContent='СЕРВЕР НЕ ПОДТВЕРДИЛ РЕЗУЛЬТАТ';say2(m.message||'ОШИБКА ПОДТВЕРЖДЕНИЯ');return;}
   if(m.type==='ranked-settled'){
    const after=Math.max(0,Number(m.rating)||0),delta=Number(m.delta)||0;state.rating=after;
+   state.onlineMatches=(Number(state.onlineMatches)||0)+1;
+   if(m.result==='win')state.onlineWins=(Number(state.onlineWins)||0)+1;else state.onlineLosses=(Number(state.onlineLosses)||0)+1;
+   state.modeStats=state.modeStats||{};state.modeStats.ranked=(Number(state.modeStats.ranked)||0)+1;
+   state.modeWins=state.modeWins||{};if(m.result==='win')state.modeWins.ranked=(Number(state.modeWins.ranked)||0)+1;
+   if(m.result==='win')state.wins=(Number(state.wins)||0)+1;else state.losses=(Number(state.losses)||0)+1;
    const entry=(state.matchHistory||[]).find(x=>x.matchId===m.matchId)||state.matchHistory?.[0];
    if(entry){entry.matchId=m.matchId;entry.result=m.result;entry.ratingDelta=delta;entry.ratingAfter=after;entry.serverConfirmed=true;}
    save();const el=$('#rankedServerStatus');if(el)el.textContent='MMR ПОДТВЕРЖДЁН СЕРВЕРОМ: '+(delta>0?'+':'')+delta+' · ИТОГО '+after;
@@ -4774,11 +4779,11 @@ clearKeys();dragLook=false;
 if(document.pointerLockElement)document.exitPointerLock();
 const onlineBattle=!!battleCfg?.online;if(onlineBattle&&battleCfg?.onlineArenaType!=='ranked'){state.onlineMatches++;if(win)state.onlineWins++;else state.onlineLosses++;}
 state.matches=(state.matches||0);updateTaskProgress('match');
-if(win){state.wins++;updateTaskProgress('win');}else state.losses++;
+if(battleCfg?.onlineArenaType!=='ranked'){if(win){state.wins++;updateTaskProgress('win');}else state.losses++;}
 const completedCfg=Object.assign({},battleCfg),type=completedCfg.type||'stage',n=completedCfg.idx;
+const rankedSettlement=!!(completedCfg.online&&type==='ranked'&&completedCfg.onlineArenaType==='ranked'&&onlineSession.roomId&&onlineSession.ws&&onlineSession.ws.readyState===WebSocket.OPEN);
 if(completedCfg.online){
- const rankedSettlement=type==='ranked'&&completedCfg.onlineArenaType==='ranked'&&onlineSession.roomId&&onlineSession.ws&&onlineSession.ws.readyState===WebSocket.OPEN;
- if(rankedSettlement){onlineSession.resultSubmitted=true;netSend({type:'ranked-result',result:win?'win':'loss'});const status=$('#rankedServerStatus');if(status)status.textContent='ОЖИДАЕМ ПОДТВЕРЖДЕНИЯ СОПЕРНИКА';setTimeout(()=>{if(onlineSession.resultSubmitted&&onlineSession.ws){try{onlineSession.ws.close(1000,'Ranked result confirmation timeout');}catch{}}},300000);}
+ if(rankedSettlement){onlineSession.resultSubmitted=true;}
  else{netSend({type:'leave'});if(onlineSession.partyId)socialRequest('/rooms/finish',{}).catch(()=>{});if(onlineSession.ws){try{onlineSession.ws.close();}catch(e){}onlineSession.ws=null;}}
  onlineSession.active=false;onlineSession.remoteUnits=[];onlineSession.remoteUnitsByTeam={};
 }
@@ -4788,7 +4793,7 @@ const ratingBefore=Math.max(0,Number.isFinite(Number(state.rating))?Number(state
 if(win){state.currentWinStreak=(state.currentWinStreak||0)+1;state.bestWinStreak=Math.max(state.bestWinStreak||0,state.currentWinStreak);if(QA.simT>0){const duration=Math.max(1,Math.floor(QA.simT));if(!state.fastestWinSeconds||duration<state.fastestWinSeconds)state.fastestWinSeconds=duration;}}else state.currentWinStreak=0;
 const coins=rw.coins,cry=rw.cry;
 if(type==='stage'){if(win&&!state.cleared[n])state.cleared[n]=1;if(win&&n===state.stage)state.stage=Math.min(MAX_STAGE,n+1);}
-else{state.modeStats[type]=(state.modeStats[type]||0)+1;if(win)state.modeWins[type]=(state.modeWins[type]||0)+1;}
+else if(!rankedSettlement){state.modeStats[type]=(state.modeStats[type]||0)+1;if(win)state.modeWins[type]=(state.modeWins[type]||0)+1;}
 if(type==='tournament'){if(win){state.tournamentPoints=Math.max(0,state.tournamentPoints+100);state.tournamentWins=(state.tournamentWins||0)+1;}else{state.tournamentPoints=Math.max(0,state.tournamentPoints-35);state.tournamentLosses=(state.tournamentLosses||0)+1;}}
 const xpBase={stage:90,team:100,survival:145,royale:120,raid:190,tournament:165,ranked:135}[type]||80,xpAward=win?xpBase:Math.round(xpBase*.35);
 const levels=[];units.filter(u=>u.team==='player'&&!u.netRemote).forEach(u=>{const hs=state.heroStats[u.def.id]||(state.heroStats[u.def.id]={matches:0,wins:0});hs.matches=(hs.matches||0)+1;if(win)hs.wins=(hs.wins||0)+1;const gained=grantHeroXP(u.def.id,xpAward);if(gained)levels.push(u.def.name+' +'+gained+' ур.');});
@@ -4807,6 +4812,12 @@ openModal('<h2>'+(win?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</h2><div class="mut
 SND.stinger(win);
 show('menu');
 $('#modal').classList.add('on');
+if(rankedSettlement){
+ netSend({type:'ranked-result',result:win?'win':'loss'});
+ const status=$('#rankedServerStatus');if(status)status.textContent='ОЖИДАЕМ ПОДТВЕРЖДЕНИЯ СОПЕРНИКА';
+ const resultSocket=onlineSession.ws;
+ setTimeout(()=>{if(onlineSession.ws===resultSocket&&onlineSession.resultSubmitted){try{resultSocket.close(1000,'Ranked result confirmation timeout');}catch{}}},300000);
+}
 $('#mMenu').onclick=()=>{$('#modal').classList.remove('on');};
 $('#mAgain').onclick=()=>{$('#modal').classList.remove('on');startBattle(Object.assign({},completedCfg,{wave:1}));};
 if($('#mNext'))$('#mNext').onclick=()=>{$('#modal').classList.remove('on');startStage(n+1);};
