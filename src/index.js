@@ -396,7 +396,7 @@ export class Matchmaker {
     if (packet.type === "ranked-result") {
       if (!data.rankedUserId || data.mode !== "ranked_duel" || !data.roomId || !["win","loss"].includes(packet.result) || !this.env?.ACCOUNT_STORE) return;
       const response = await this.env.ACCOUNT_STORE.get(this.env.ACCOUNT_STORE.idFromName("global-account-store")).fetch("https://account.internal/ranked/report", {
-        method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({matchId:data.roomId,userId:data.rankedUserId,result:packet.result})
+        method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({matchId:data.roomId,userId:data.rankedUserId,result:packet.result,mainCharacterId:String(packet.mainCharacterId||"").slice(0,100)})
       });
       const outcome = await response.json().catch(() => ({}));
       if (!response.ok) { try { socket.send(JSON.stringify({type:"ranked-result-error",message:outcome.error||"Не удалось подтвердить результат"})); } catch {} return; }
@@ -492,6 +492,8 @@ export class AccountStore {
       "CREATE TABLE IF NOT EXISTS party_match_tickets (token_hash TEXT PRIMARY KEY, ticket TEXT NOT NULL, room_id TEXT NOT NULL, user_id TEXT NOT NULL, mode TEXT NOT NULL, party_size INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER NOT NULL DEFAULT 0, UNIQUE(room_id,user_id));"
     );
     this.ctx.storage.sql.exec("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?,?)", "existing_player_gift_cutoff", String(Date.now()));
+    this.ctx.storage.sql.exec("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?,?)", "season_start_month", new Date().toISOString().slice(0,7));
+    try { this.ctx.storage.sql.exec("ALTER TABLE ranked_match_reports ADD COLUMN main_character_id TEXT NOT NULL DEFAULT ''"); } catch {}
     try { this.ctx.storage.sql.exec("ALTER TABLE users ADD COLUMN presence_at INTEGER NOT NULL DEFAULT 0"); } catch {}
     for (const sql of ["ALTER TABLE clans ADD COLUMN description TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN visibility TEXT NOT NULL DEFAULT 'open'","ALTER TABLE clans ADD COLUMN rating INTEGER NOT NULL DEFAULT 0"]) { try { this.ctx.storage.sql.exec(sql); } catch {} }
   }
@@ -544,14 +546,21 @@ export class AccountStore {
     if (url.pathname === "/ranked/report" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const matchId = String(body.matchId || ""), userId = String(body.userId || ""), result = String(body.result || "");
+      let mainCharacterId=String(body.mainCharacterId||"").slice(0,100);
+      if(mainCharacterId){
+        const profileRow=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",userId).toArray()[0];
+        let profile={};try{profile=JSON.parse(profileRow?.data_json||"{}");}catch{}
+        const first=Array.isArray(profile.team)?profile.team.find(x=>typeof x==="string"&&x):"";
+        if(first!==mainCharacterId||!Array.isArray(profile.owned)||!profile.owned.includes(mainCharacterId))mainCharacterId="";
+      }
       if (!/^[0-9a-f-]{36}$/i.test(matchId) || !/^[0-9]{1,24}$/.test(userId) || !["win","loss"].includes(result)) return Response.json({error:"Invalid ranked result report"},{status:400});
       const match = this.ctx.storage.sql.exec("SELECT player_a,player_b,status FROM ranked_matches WHERE match_id=?", matchId).toArray()[0];
       if (!match || ![match.player_a,match.player_b].includes(userId)) return Response.json({error:"Match or participant not found"},{status:404});
       if (match.status === "settled") return Response.json({ok:true,status:"settled",rows:this.ctx.storage.sql.exec("SELECT user_id,delta,rating_after,result FROM ranked_history WHERE match_id=?",matchId).toArray()});
       if (match.status === "disputed") return Response.json({ok:true,status:"disputed"});
-      try { this.ctx.storage.sql.exec("INSERT INTO ranked_match_reports (match_id,user_id,result,created_at) VALUES (?,?,?,?)",matchId,userId,result,Date.now()); }
+      try { this.ctx.storage.sql.exec("INSERT INTO ranked_match_reports (match_id,user_id,result,main_character_id,created_at) VALUES (?,?,?,?,?)",matchId,userId,result,mainCharacterId,Date.now()); }
       catch { return Response.json({error:"Result already submitted for this match"},{status:409}); }
-      const reports = this.ctx.storage.sql.exec("SELECT user_id,result FROM ranked_match_reports WHERE match_id=?",matchId).toArray();
+      const reports = this.ctx.storage.sql.exec("SELECT user_id,result,main_character_id FROM ranked_match_reports WHERE match_id=?",matchId).toArray();
       if (reports.length < 2) return Response.json({ok:true,status:"pending"});
       if (reports.length !== 2 || reports[0].result === reports[1].result) {
         this.ctx.storage.sql.exec("UPDATE ranked_matches SET status='disputed' WHERE match_id=? AND status='open'",matchId);
@@ -585,6 +594,7 @@ export class AccountStore {
         const profileRow=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",id).toArray()[0];
         let profile={};try{profile=JSON.parse(profileRow?.data_json||"{}");}catch{}
         profile.rating=id===winnerId?nextWinner:nextLoser;
+        if(isWin){const report=reports.find(x=>String(x.user_id)===String(id)),heroId=String(report?.main_character_id||"");if(heroId){profile.heroStats=profile.heroStats&&typeof profile.heroStats==="object"?profile.heroStats:{};const hs=profile.heroStats[heroId]&&typeof profile.heroStats[heroId]==="object"?profile.heroStats[heroId]:(profile.heroStats[heroId]={matches:0,wins:0});hs.mmr=Math.max(0,Number(hs.mmr)||0)+delta;}}
         profile.onlineMatches=(Number(profile.onlineMatches)||0)+1;
         if(isWin){profile.onlineWins=(Number(profile.onlineWins)||0)+1;profile.modeStats=profile.modeStats||{};profile.modeWins=profile.modeWins||{};profile.modeStats.ranked=(Number(profile.modeStats.ranked)||0)+1;profile.modeWins.ranked=(Number(profile.modeWins.ranked)||0)+1;}
         else{profile.onlineLosses=(Number(profile.onlineLosses)||0)+1;profile.modeStats=profile.modeStats||{};profile.modeWins=profile.modeWins||{};profile.modeStats.ranked=(Number(profile.modeStats.ranked)||0)+1;}
@@ -883,10 +893,23 @@ export class AccountStore {
         if (result.rowsWritten !== 1) return Response.json({ error:"Игрок не найден в друзьях" }, { status:404 });
         return Response.json({ ok:true });
       }
+      if (path === "/social/top" && request.method === "GET") {
+        const seasonId=new Date(now).toISOString().slice(0,7);
+        const startMonth=this.ctx.storage.sql.exec("SELECT value FROM app_meta WHERE key='season_start_month'").toArray()[0]?.value||seasonId;
+        const [sy,sm]=String(startMonth).split("-").map(Number),cy=Number(seasonId.slice(0,4)),cm=Number(seasonId.slice(5,7));
+        const seasonNumber=Math.max(1,(cy-sy)*12+(cm-sm)+1);
+        const rows=this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,p.data_json,s.rating AS season_rating,s.wins AS season_wins,s.matches AS season_matches FROM users u LEFT JOIN profiles p ON p.telegram_id=u.telegram_id LEFT JOIN season_ratings s ON s.user_id=u.telegram_id AND s.season_id=? ORDER BY u.created_at ASC LIMIT 5000",seasonId).toArray();
+        const players=rows.map(row=>{let profile={};try{profile=JSON.parse(row.data_json||"{}");}catch{}const team=Array.isArray(profile.team)?profile.team:[];const characterId=team.find(x=>typeof x==="string"&&x)||"";const hero=characterId&&profile.heroStats&&typeof profile.heroStats==="object"?profile.heroStats[characterId]||{}:{};return {player:userCard(row),rating:Math.max(0,Number(row.season_rating)||0),wins:Math.max(0,Number(row.season_wins)||0),matches:Math.max(0,Number(row.season_matches)||0),characterId,characterMmr:Math.max(0,Number(hero.mmr)||0),playSeconds:Math.max(0,Number(profile.playSeconds)||0)};});
+        const order=(key)=>players.slice().sort((a,b)=>Number(b[key]||0)-Number(a[key]||0)||a.player.id.localeCompare(b.player.id)).slice(0,5000).map((x,i)=>({...x,place:i+1}));
+        return Response.json({seasonId,seasonNumber,boards:{mmr:order("rating"),character:order("characterMmr"),hours:order("playSeconds")},playerCount:players.length});
+      }
       if (path === "/social/season-leaderboard" && request.method === "GET") {
         const seasonId=new Date(now).toISOString().slice(0,7);
+        const startMonth=this.ctx.storage.sql.exec("SELECT value FROM app_meta WHERE key='season_start_month'").toArray()[0]?.value||seasonId;
+        const [sy,sm]=String(startMonth).split("-").map(Number),cy=Number(seasonId.slice(0,4)),cm=Number(seasonId.slice(5,7));
+        const seasonNumber=Math.max(1,(cy-sy)*12+(cm-sm)+1);
         const rows=this.ctx.storage.sql.exec("SELECT s.user_id,s.rating,s.wins,s.matches,u.username,u.first_name,u.photo_url FROM season_ratings s JOIN users u ON u.telegram_id=s.user_id WHERE s.season_id=? ORDER BY s.rating DESC,s.wins DESC,s.matches ASC,s.user_id ASC LIMIT 100",seasonId).toArray();
-        return Response.json({seasonId,players:rows.map((r,i)=>({place:i+1,id:r.user_id,username:r.username||"",firstName:r.first_name||"",photoUrl:r.photo_url||"",rating:Number(r.rating)||0,wins:Number(r.wins)||0,matches:Number(r.matches)||0}))});
+        return Response.json({seasonId,seasonNumber,players:rows.map((r,i)=>({place:i+1,id:r.user_id,username:r.username||"",firstName:r.first_name||"",photoUrl:r.photo_url||"",rating:Number(r.rating)||0,wins:Number(r.wins)||0,matches:Number(r.matches)||0}))});
       }
       if (path === "/social/leaderboard" && request.method === "GET") {
         const rows=this.ctx.storage.sql.exec(
