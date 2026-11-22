@@ -594,12 +594,14 @@ export class AccountStore {
       const body = await request.json().catch(() => ({}));
       const matchId = String(body.matchId || ""), userId = String(body.userId || ""), result = String(body.result || "");
       let mainCharacterId=String(body.mainCharacterId||"").slice(0,100);
-      if(mainCharacterId){
-        const profileRow=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",userId).toArray()[0];
-        let profile={};try{profile=JSON.parse(profileRow?.data_json||"{}");}catch{}
-        const first=Array.isArray(profile.team)?profile.team.find(x=>typeof x==="string"&&x):"";
-        if(first!==mainCharacterId||!Array.isArray(profile.owned)||!profile.owned.includes(mainCharacterId))mainCharacterId="";
-      }
+      // Use the server-saved primary squad member as a safe fallback. The
+      // client can have a stale team snapshot when a ranked match is settled.
+      const profileRow=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",userId).toArray()[0];
+      let reportProfile={};try{reportProfile=JSON.parse(profileRow?.data_json||"{}");}catch{}
+      const first=Array.isArray(reportProfile.team)?reportProfile.team.find(x=>typeof x==="string"&&x):"";
+      const firstIsOwned=!!first&&Array.isArray(reportProfile.owned)&&reportProfile.owned.includes(first);
+      if(!firstIsOwned)mainCharacterId="";
+      else if(mainCharacterId!==first)mainCharacterId=first;
       if (!/^[0-9a-f-]{36}$/i.test(matchId) || !/^[0-9]{1,24}$/.test(userId) || !["win","loss"].includes(result)) return Response.json({error:"Invalid ranked result report"},{status:400});
       const match = this.ctx.storage.sql.exec("SELECT player_a,player_b,status FROM ranked_matches WHERE match_id=?", matchId).toArray()[0];
       if (!match || ![match.player_a,match.player_b].includes(userId)) return Response.json({error:"Match or participant not found"},{status:404});
@@ -641,7 +643,7 @@ export class AccountStore {
         const profileRow=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",id).toArray()[0];
         let profile={};try{profile=JSON.parse(profileRow?.data_json||"{}");}catch{}
         profile.rating=id===winnerId?nextWinner:nextLoser;
-        if(isWin){const report=reports.find(x=>String(x.user_id)===String(id)),heroId=String(report?.main_character_id||"");if(heroId){profile.heroStats=profile.heroStats&&typeof profile.heroStats==="object"?profile.heroStats:{};const hs=profile.heroStats[heroId]&&typeof profile.heroStats[heroId]==="object"?profile.heroStats[heroId]:(profile.heroStats[heroId]={matches:0,wins:0});hs.mmr=Math.max(0,Number(hs.mmr)||0)+delta;}}
+        if(isWin){const report=reports.find(x=>String(x.user_id)===String(id)),heroId=String(report?.main_character_id||"");if(heroId){profile.heroStats=profile.heroStats&&typeof profile.heroStats==="object"?profile.heroStats:{};const hs=profile.heroStats[heroId]&&typeof profile.heroStats[heroId]==="object"?profile.heroStats[heroId]:(profile.heroStats[heroId]={matches:0,wins:0});hs.mmr=Math.max(0,Number(hs.mmr)||0)+delta;hs.matches=(Number(hs.matches)||0)+1;hs.wins=(Number(hs.wins)||0)+1;}}
         profile.onlineMatches=(Number(profile.onlineMatches)||0)+1;
         if(isWin){profile.onlineWins=(Number(profile.onlineWins)||0)+1;profile.modeStats=profile.modeStats||{};profile.modeWins=profile.modeWins||{};profile.modeStats.ranked=(Number(profile.modeStats.ranked)||0)+1;profile.modeWins.ranked=(Number(profile.modeWins.ranked)||0)+1;}
         else{profile.onlineLosses=(Number(profile.onlineLosses)||0)+1;profile.modeStats=profile.modeStats||{};profile.modeWins=profile.modeWins||{};profile.modeStats.ranked=(Number(profile.modeStats.ranked)||0)+1;}
