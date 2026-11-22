@@ -3651,13 +3651,24 @@ function openSkinCrate(){
   $('#skinClaim').onclick=()=>{gClose();say2(isNew?'СКИН ДОБАВЛЕН В КОЛЛЕКЦИЮ':'ДУБЛИКАТ ОБМЕНЯН НА МОНЕТЫ');};
   $('#skinChoose').onclick=()=>{state.skinEquipped[sk.charId]=sk.id;refreshPortrait(sk.charId);save();renderSummon();renderCur();gClose();say2('ОБЛИК ВЫБРАН И НАДЕТ');};
  };
- box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>ДВЕ ПЛАНЕТЫ СБЛИЖАЮТСЯ…</h2>'+gStageHtml(col)+'<div class="gBtns"><button class="btn" id="gSkip">ПРОПУСТИТЬ</button></div></div>';
- $('#modal').classList.add('on');
- $('#gSkip').onclick=()=>{SND.stopBuild();show();};
- if(gReduced()){show();return;}
- SND.sfx('gBuild');
- gT(()=>gOpen(sess),8500,sess);
- gT(show,10500,sess);
+ // Редкий и эпический облики открываются под белого ангела,
+ // легендарные — под тёмного ангела. Используем те же ролики, что и в ящиках персонажей.
+ const revealVideo=sk.rar>=3
+  ?'/wanderingpixels_2026-11-23-00-36-31_1795376191162.mp4'
+  :'/cryptidclips7_2026-11-23-00-37-21_1795376241801.mp4';
+ box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
+ $('#modal').classList.add('on','gachaVideoModal');
+ $('#modalBox').classList.add('gachaVideoBox');
+ const revealEl=$('#gRevealVideo');
+ const finishReveal=()=>{if(!$('#gRoot'))return;show();};
+ $('#gSkip').onclick=finishReveal;
+ if(gReduced()){finishReveal();return;}
+ revealEl.src=revealVideo;
+ revealEl.onended=finishReveal;
+ revealEl.onerror=finishReveal;
+ const playAttempt=revealEl.play();
+ if(playAttempt&&playAttempt.catch)playAttempt.catch(()=>{revealEl.muted=true;const retry=revealEl.play();if(retry&&retry.catch)retry.catch(finishReveal);});
+ SND.stopBuild();
 }
 function summon(n){
  const cost=n===1?100:900;
