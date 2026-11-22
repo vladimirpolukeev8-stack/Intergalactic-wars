@@ -131,7 +131,7 @@ export default {
     }
 
     if (url.pathname === "/api/ranked/ticket" && request.method === "POST") {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const result = await accountRequest(env, "/ranked/ticket", "POST", {}, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
@@ -533,7 +533,7 @@ export class AccountStore {
       };
       if (path === "/ranked/ticket" && request.method === "POST") {
         const raw = new Uint8Array(32); crypto.getRandomValues(raw);
-        const ticket = btoa(String.fromCharCode(...raw)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");
+        const ticket = btoa(String.fromCharCode(...raw)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
         const hashBytes = new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ticket)));
         const tokenHash = [...hashBytes].map(v=>v.toString(16).padStart(2,"0")).join("");
         this.ctx.storage.sql.exec("DELETE FROM ranked_match_tickets WHERE expires_at<? OR consumed_at>0",now-60000);
