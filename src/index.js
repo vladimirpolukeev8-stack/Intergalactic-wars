@@ -321,9 +321,10 @@ export class Matchmaker {
         };
       });
       if (rankedMode) {
-        const register = await this.env?.ACCOUNT_STORE?.get(this.env.ACCOUNT_STORE.idFromName("global-account-store")).fetch("https://account.internal/ranked/register", {
+        const store = this.env?.ACCOUNT_STORE;
+        const register = store ? await store.get(store.idFromName("global-account-store")).fetch("https://account.internal/ranked/register", {
           method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({matchId:roomId,players:players.map(p=>p.accountId)})
-        });
+        }) : null;
         if (!register?.ok) {
           for (const peer of participants) { try { peer.send(JSON.stringify({type:"match-error",message:"Не удалось зарегистрировать рейтинговый матч"})); peer.close(1011,"Ranked registration failed"); } catch {} }
           return new Response(null,{status:101,webSocket:client});
