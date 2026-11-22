@@ -130,6 +130,12 @@ export default {
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
+    if (url.pathname === "/api/ranked/ticket" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const result = await accountRequest(env, "/ranked/ticket", "POST", {}, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+
     if (url.pathname.startsWith("/api/social")) {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const suffix = url.pathname.slice("/api/social".length).replace(/\/$/, "");
@@ -146,14 +152,19 @@ export default {
         return Response.json({ error: "WebSocket upgrade required" }, { status: 426 });
       }
       const headers = new Headers(request.headers);
-      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode", "x-party-id", "x-party-user", "x-party-size"]) headers.delete(key);
+      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode", "x-party-id", "x-party-user", "x-party-size", "x-ranked-user"]) headers.delete(key);
       const ticket = url.searchParams.get("ticket") || "";
       if (ticket) {
         if (!/^[A-Za-z0-9_-]{40,80}$/.test(ticket)) return Response.json({ error: "Invalid matchmaking ticket" }, { status: 401 });
         const consumed = await accountRequest(env, "/ticket/consume", "POST", { ticket });
         if (!consumed.ok) return new Response(consumed.body, { status: consumed.status, headers: JSON_HEADERS });
         const access = await consumed.json();
-        if (access?.ok && access.kind === "party") {
+        if (access?.ok && access.kind === "ranked") {
+          if (!/^[0-9]{1,24}$/.test(access.userId || "") || access.mode !== "ranked_duel") return Response.json({ error: "Invalid ranked matchmaking ticket" }, { status: 401, headers: JSON_HEADERS });
+          headers.set("x-ranked-user", access.userId);
+          url.searchParams.set("mode", "ranked_duel");
+          url.searchParams.set("arenaType", "ranked");
+        } else if (access?.ok && access.kind === "party") {
           if (!/^[0-9a-f-]{36}$/i.test(access.partyId || "") || !/^[0-9]{1,24}$/.test(access.userId || "") || !Number.isInteger(access.partySize) || access.partySize < 1 || access.partySize > 6 || !QUEUE_MODES.has(access.mode) || !ARENA_QUEUE_TYPES.has(access.arenaType)) {
             return Response.json({ error: "Invalid party matchmaking ticket" }, { status: 401, headers: JSON_HEADERS });
           }
@@ -174,7 +185,7 @@ export default {
         }
       }
       const forwarded = new Request(request, { headers });
-      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode"]) {
+      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode", "x-ranked-user"]) {
         const value = headers.get(key);
         if (value) forwarded.headers.set(key, value);
         else forwarded.headers.delete(key);
@@ -214,6 +225,8 @@ export class Matchmaker {
     const partyId = request.headers.get("x-party-id") || "";
     const partyUserId = request.headers.get("x-party-user") || "";
     const partySize = Number(request.headers.get("x-party-size") || 0);
+    const rankedUserId = request.headers.get("x-ranked-user") || "";
+    const rankedMode = !!rankedUserId;
     const privateMode = !!inviteId;
     const partyMode = !!partyId;
     const teamSize = privateMode ? 2 : (mode === "boss_coop" ? 3 : mode === "battle_royale" ? 6 : 2);
@@ -242,8 +255,9 @@ export class Matchmaker {
       !ARENA_QUEUE_TYPES.has(arenaType) ||
       !validQueue ||
       roster.length !== expectedRosterSize ||
-      (privateMode && (partyMode || mode !== "ranked_duel" || !/^[0-9]{1,24}$/.test(userId) || !/^[0-9]{1,24}$/.test(peerUserId) || userId === peerUserId || !/^[0-9a-f-]{36}$/i.test(inviteId))) ||
-      (partyMode && (privateMode || (arenaType==="ranked" && partySize>1) || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize))
+      (privateMode && (partyMode || rankedMode || mode !== "ranked_duel" || !/^[0-9]{1,24}$/.test(userId) || !/^[0-9]{1,24}$/.test(peerUserId) || userId === peerUserId || !/^[0-9a-f-]{36}$/i.test(inviteId))) ||
+      (rankedMode && (privateMode || partyMode || mode !== "ranked_duel" || arenaType !== "ranked" || !/^[0-9]{1,24}$/.test(rankedUserId))) ||
+      (partyMode && (privateMode || rankedMode || (arenaType==="ranked" && partySize>1) || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize))
     ) {
       return Response.json({ error: "Invalid playerId, rating, mode or roster" }, { status: 400 });
     }
@@ -261,7 +275,8 @@ export class Matchmaker {
       teamSize,
       status: "waiting",
       inviteId: privateMode ? inviteId : null,
-      userId: privateMode ? userId : (partyMode ? partyUserId : null),
+      userId: privateMode ? userId : (partyMode ? partyUserId : (rankedMode ? rankedUserId : null)),
+      rankedUserId: rankedMode ? rankedUserId : null,
       peerUserId: privateMode ? peerUserId : null,
       partyId: partyMode ? partyId : null,
       partySize: partyMode ? partySize : 0,
@@ -282,7 +297,7 @@ export class Matchmaker {
           socket.readyState === WebSocket.READY_STATE_OPEN &&
           (privateMode
             ? data.inviteId === inviteId && data.userId === peerUserId && data.peerUserId === userId
-            : !data.inviteId && Math.abs(data.rating - Math.round(rating)) <=
+            : !data.inviteId && (!rankedMode || (data.rankedUserId && data.rankedUserId !== rankedUserId)) && Math.abs(data.rating - Math.round(rating)) <=
               Math.max(ratingWindow(data.rating), ratingWindow(rating)));
       })
       .sort((a, b) => {
@@ -300,6 +315,7 @@ export class Matchmaker {
           playerId: data.playerId,
           rating: data.rating,
           roster: data.roster,
+          accountId: data.rankedUserId || null,
         };
       });
 
@@ -319,7 +335,7 @@ export class Matchmaker {
             type: "matched",
             mode,
             roomId,
-            self: { playerId: data.playerId, rating: data.rating },
+            self: { playerId: data.playerId, rating: data.rating, accountId: data.rankedUserId || null },
             teamIndex: index,
             opponent,
           }));
@@ -415,6 +431,8 @@ export class AccountStore {
       "CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, expires_at INTEGER NOT NULL);" +
       "CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);" +
       "CREATE TABLE IF NOT EXISTS profiles (telegram_id TEXT PRIMARY KEY, data_json TEXT NOT NULL, updated_at INTEGER NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS ranked_match_tickets (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER NOT NULL DEFAULT 0);" +
+      "CREATE INDEX IF NOT EXISTS ranked_ticket_expiry_idx ON ranked_match_tickets(expires_at);" +
       "CREATE TABLE IF NOT EXISTS friend_requests (id TEXT PRIMARY KEY, from_id TEXT NOT NULL, to_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(from_id,to_id));" +
       "CREATE INDEX IF NOT EXISTS friend_to_status_idx ON friend_requests(to_id,status);" +
       "CREATE TABLE IF NOT EXISTS battle_invites (id TEXT PRIMARY KEY, from_id TEXT NOT NULL, to_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'ranked_duel', status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);" +
@@ -447,6 +465,13 @@ export class AccountStore {
       if(!/^[A-Za-z0-9_-]{40,80}$/.test(ticket))return Response.json({error:"Invalid ticket"},{status:401});
       const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ticket));
       const tokenHash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,"0")).join("");
+      const rankedTicket=this.ctx.storage.sql.exec("SELECT user_id,expires_at FROM ranked_match_tickets WHERE token_hash=?",tokenHash).toArray()[0];
+      if(rankedTicket){
+        const now=Date.now();
+        const changed=this.ctx.storage.sql.exec("UPDATE ranked_match_tickets SET consumed_at=? WHERE token_hash=? AND consumed_at=0 AND expires_at>?",now,tokenHash,now);
+        if(changed.rowsWritten!==1)return Response.json({error:"Ranked ticket expired or already used"},{status:401});
+        return Response.json({ok:true,kind:"ranked",userId:rankedTicket.user_id,mode:"ranked_duel"});
+      }
       const partyTicket=this.ctx.storage.sql.exec("SELECT t.token_hash,t.room_id,t.user_id,t.mode,t.party_size,t.expires_at,t.consumed_at,r.mode AS arena_type FROM party_match_tickets t JOIN party_rooms r ON r.id=t.room_id WHERE t.token_hash=?",tokenHash).toArray()[0];
       if(partyTicket){
         if(partyTicket.arena_type==="ranked" && partyTicket.party_size>1)return Response.json({error:"Рейтинговый режим доступен только в одиночку. Покинь лобби с друзьями и запусти рейтинг отдельно."},{status:403});
@@ -506,6 +531,15 @@ export class AccountStore {
         ).toArray().map(r => { let profile={}; try { profile=JSON.parse(r.data_json||"{}"); } catch {} return { ...userCard(r), ready: !!r.ready, roster:Array.isArray(profile.team)?profile.team.filter(id=>typeof id==="string").slice(0,3):[] }; });
         return { id: room.id, leaderId: room.leader_id, visibility: room.visibility, status: room.status, mode: room.mode || "", createdAt: room.created_at, members };
       };
+      if (path === "/ranked/ticket" && request.method === "POST") {
+        const raw = new Uint8Array(32); crypto.getRandomValues(raw);
+        const ticket = btoa(String.fromCharCode(...raw)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");
+        const hashBytes = new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ticket)));
+        const tokenHash = [...hashBytes].map(v=>v.toString(16).padStart(2,"0")).join("");
+        this.ctx.storage.sql.exec("DELETE FROM ranked_match_tickets WHERE expires_at<? OR consumed_at>0",now-60000);
+        this.ctx.storage.sql.exec("INSERT INTO ranked_match_tickets (token_hash,user_id,expires_at,consumed_at) VALUES (?,?,?,0)",tokenHash,me,now+90000);
+        return Response.json({ok:true,ticket,expiresAt:now+90000});
+      }
       if (path === "/social/rooms" && request.method === "GET") {
         const ownMembership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?", me).toArray()[0];
         const room = ownMembership ? roomCard(ownMembership.room_id) : null;
