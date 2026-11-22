@@ -3587,65 +3587,44 @@ function renderCharacterDetail(id,keepSkins){
 
 /* ---------- profile ---------- */
 function renderProfile(){
- const acc=window.__igwAccount||{},fav=Object.entries(state.heroStats||{}).sort((a,b)=>(b[1].matches||0)-(a[1].matches||0))[0],favDef=fav&&byId(fav[0]),favStats=fav?fav[1]:{matches:0,wins:0},winRate=state.onlineMatches?Math.round(state.onlineWins/state.onlineMatches*100):0;
+ const acc=window.__igwAccount||{},fav=Object.entries(state.heroStats||{}).sort((a,b)=>(b[1].matches||0)-(a[1].matches||0))[0],favDef=fav&&byId(fav[0]),favStats=fav?fav[1]:{matches:0,wins:0},winRate=state.onlineMatches?Math.round(state.onlineWins/state.onlineMatches*100):0,history=(state.matchHistory||[]).filter(m=>m.type!=='stage').slice(0,30);
  refreshTitles();
- $('#scr-profile').innerHTML='<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Профиль игрока и личные показатели</div></div></div>'+
+ $('#scr-profile').innerHTML=
+ '<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Профиль игрока и личные показатели</div></div></div>'+
  '<div class="profileHero card glass"><div class="profileHeroAvatar">'+(acc.photoUrl?'<img src="'+socialEsc(acc.photoUrl)+'" alt="">':'✦')+'</div><div><h2>'+socialEsc(acc.firstName||acc.username||'Игрок')+'</h2><div class="mut">'+(acc.username?'@'+socialEsc(acc.username):'АККАУНТ TELEGRAM')+'</div><div class="profileRank">РАНГ · '+(state.rating>=2500?'ЛЕГЕНДА':state.rating>=2000?'МАСТЕР':state.rating>=1500?'ЭЛИТА':state.rating>=1200?'ЗОЛОТО':'НОВИЧОК')+' · '+state.rating+' ОЧКОВ</div><div class="mut" style="margin-top:8px">'+(state.activeTitle?socialEsc(TITLE_DEFS.find(t=>t.id===state.activeTitle)?.name||''):'ТИТУЛ НЕ ВЫБРАН')+'</div></div></div>'+
  '<div class="detailStats"><div class="detailStat"><span class="mut">Победы</span><b>'+state.onlineWins+'</b></div><div class="detailStat"><span class="mut">Поражения</span><b>'+state.onlineLosses+'</b></div><div class="detailStat"><span class="mut">Онлайн-матчи</span><b>'+state.onlineMatches+'</b></div><div class="detailStat"><span class="mut">Процент побед</span><b>'+winRate+'%</b></div></div>'+
  (favDef?'<div class="favoriteHero card glass"><img src="'+socialEsc(PORTRAIT[favDef.id]||BLANK)+'" alt=""><div><div class="mut">ЛЮБИМЫЙ ПЕРСОНАЖ</div><b>'+socialEsc(favDef.name)+'</b><div class="mut">Уровень '+heroLevel(favDef.id)+' · '+favStats.matches+' боёв · '+(favStats.matches?Math.round(favStats.wins/favStats.matches*100):0)+'% побед</div></div></div>':'<div class="favoriteHero card glass"><div class="mut">Любимый персонаж появится после первых матчей.</div></div>')+
- '<div class="profGrid"><div class="card glass"><div class="taskSection" style="margin-top:0">ОНЛАЙН-СТАТИСТИКА</div><div class="kv"><span class="mut">Победы</span><b>'+state.wins+'</b></div><div class="kv"><span class="mut">Поражения</span><b>'+state.losses+'</b></div><div class="kv"><span class="mut">Матчи</span><b>'+state.matches+'</b></div><div class="kv"><span class="mut">Процент побед</span><b>'+winRate+'%</b></div><div class="kv"><span class="mut">Убийства</span><b>'+state.kills+'</b></div><div class="kv"><span class="mut">Достижения</span><b>'+Object.keys(state.achievementClaimed||{}).filter(k=>/^a\d+$/.test(k)).length+'/30</b></div><div class="kv"><span class="mut">Титулы</span><b>'+state.unlockedTitles.length+'/10</b></div>'+
- (favDef?'<div class="favoriteHero"><img src="'+socialEsc(PORTRAIT[favDef.id]||BLANK)+'" alt=""><div><div class="mut">ЛЮБИМЫЙ ПЕРСОНАЖ</div><b>'+socialEsc(favDef.name)+'</b><div class="mut">Уровень '+heroLevel(favDef.id)+' · '+favStats.matches+' боёв · '+(favStats.matches?Math.round(favStats.wins/favStats.matches*100):0)+'% побед</div></div></div>':'<div class="favoriteHero"><div class="mut">Любимый персонаж появится после первых матчей.</div></div>')+'</div><div class="card glass">'+
- '<div class="taskSection" style="margin-top:0">СТАТИСТИКА РЕЖИМОВ</div>'+
+ '<div class="profGrid"><div class="card glass"><div class="taskSection" style="margin-top:0">СТАТИСТИКА ПО РЕЖИМАМ</div>'+
+ '<div class="kv"><span class="mut">Рейтинговые бои</span><b>'+(state.modeWins.ranked||0)+' / '+(state.modeStats.ranked||0)+'</b></div>'+
  '<div class="kv"><span class="mut">Командные бои</span><b>'+(state.modeWins.team||0)+' / '+(state.modeStats.team||0)+'</b></div>'+
  '<div class="kv"><span class="mut">Выживание</span><b>'+(state.modeWins.survival||0)+' / '+(state.modeStats.survival||0)+'</b></div>'+
  '<div class="kv"><span class="mut">Королевская битва</span><b>'+(state.modeWins.royale||0)+' / '+(state.modeStats.royale||0)+'</b></div>'+
  '<div class="kv"><span class="mut">Рейды</span><b>'+(state.modeWins.raid||0)+' / '+(state.modeStats.raid||0)+'</b></div>'+
- '<div class="kv"><span class="mut">Турниры</span><b>'+(state.modeWins.tournament||0)+' / '+(state.modeStats.tournament||0)+'</b></div>'+'<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Показатели и настройки управления</div></div></div>'+
-'<div class="profGrid"><div class="card glass">'+
-'<div class="kv"><span class="mut">Побед</span><b>'+state.wins+'</b></div>'+
-'<div class="kv"><span class="mut">Поражений</span><b>'+state.losses+'</b></div>'+
-'<div class="kv"><span class="mut">Убийств</span><b>'+state.kills+'</b></div>'+
-'<div class="kv"><span class="mut">Базовых попаданий</span><b>'+state.attacks+'</b></div>'+
-'<div class="kv"><span class="mut">Матчей</span><b>'+state.matches+'</b></div>'+
-'<div class="kv"><span class="mut">Призывов</span><b>'+state.summons+'</b></div>'+
-'<div class="kv"><span class="mut">Бойцов</span><b>'+state.owned.length+'/'+CHARS.length+'</b></div>'+
- '<div class="kv"><span class="mut">Лучшая серия попаданий</span><b>'+state.comboBest+'</b></div>'+
- '<div class="kv"><span class="mut">Выиграно турниров</span><b>'+(state.modeWins.tournament||0)+'</b></div>'+
- '<div class="kv"><span class="mut">Время в боях</span><b>'+Math.floor((state.playSeconds||0)/3600)+' ч '+Math.floor(((state.playSeconds||0)%3600)/60)+' мин</b></div>'+
-'</div><div class="card glass">'+
-'<div class="taskSection" style="margin-top:0">СТАТИСТИКА РЕЖИМОВ</div>'+
-'<div class="kv"><span class="mut">Командные бои</span><b>'+(state.modeWins.team||0)+' / '+(state.modeStats.team||0)+'</b></div>'+
-'<div class="kv"><span class="mut">Выживание</span><b>'+(state.modeWins.survival||0)+' / '+(state.modeStats.survival||0)+'</b></div>'+
-'<div class="kv"><span class="mut">Королевская битва</span><b>'+(state.modeWins.royale||0)+' / '+(state.modeStats.royale||0)+'</b></div>'+
-'<div class="kv"><span class="mut">Рейды</span><b>'+(state.modeWins.raid||0)+' / '+(state.modeStats.raid||0)+'</b></div>'+
-'<div class="kv"><span class="mut">Турниры</span><b>'+(state.modeWins.tournament||0)+' / '+(state.modeStats.tournament||0)+'</b></div>'+
-'<div class="setRow"><span class="lbl">Схема управления</span><div class="seg"><button id="segPc" class="'+(state.control==='pc'?'on':'')+'">ПК</button><button id="segT" class="'+(state.control==='touch'?'on':'')+'">СЕНСОР</button></div></div>'+
-'<div class="setRow"><span class="lbl">Чувствительность мыши</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensM+'" id="rM"><b style="width:30px;text-align:right;font-size:12px" id="vM">'+state.sensM.toFixed(1)+'</b></div>'+
-'<div class="setRow"><span class="lbl">Чувствительность обзора</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensT+'" id="rT"><b style="width:30px;text-align:right;font-size:12px" id="vT">'+state.sensT.toFixed(1)+'</b></div>'+
-'<div class="setRow"><span class="lbl">Инверсия оси Y</span><div class="seg"><button id="invOff" class="'+(!state.invertY?'on':'')+'">ВЫКЛ</button><button id="invOn" class="'+(state.invertY?'on':'')+'">ВКЛ</button></div></div>'+
-'<div class="setRow"><span class="lbl">Камера в бою</span><div class="seg"><button id="camTac" class="'+(state.camMode!=='third'?'on':'')+'">ТАКТИЧЕСКАЯ</button><button id="cam3" class="'+(state.camMode==='third'?'on':'')+'">ОТ 3 ЛИЦА</button></div></div>'+
-'<div class="setRow"><span class="lbl">Громкость музыки</span><input type="range" min="0" max="1" step="0.05" value="'+state.musicVol+'" id="rMus"><b style="width:36px;text-align:right;font-size:12px" id="vMus">'+Math.round(state.musicVol*100)+'%</b></div>'+
-'<div class="setRow"><span class="lbl">Громкость эффектов</span><input type="range" min="0" max="1" step="0.05" value="'+state.sfxVol+'" id="rSfx"><b style="width:36px;text-align:right;font-size:12px" id="vSfx">'+Math.round(state.sfxVol*100)+'%</b></div>'+
-'<div class="setRow"><span class="lbl">Звук</span><div class="seg"><button id="sndOn" class="'+(!state.muted?'on':'')+'">ВКЛ</button><button id="sndOff" class="'+(state.muted?'on':'')+'">ВЫКЛ</button></div></div>'+
-'<button class="btn primary big" style="margin-top:12px" id="unlockAll">РАЗБЛОКИРОВАТЬ ВСЕХ ПЕРСОНАЖЕЙ</button>'+
-'<button class="btn big" style="margin-top:12px;border-color:rgba(255,93,71,.5);color:#ffb3a8" id="rst">СБРОСИТЬ ПРОГРЕСС</button>'+
-'</div></div>';
-$('#scr-profile').innerHTML+='<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Общая статистика матчей — без рейтингов отдельных персонажей</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>'+state.bestWinStreak+'</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>'+state.currentWinStreak+'</b></div><div class="detailStat"><span class="mut">Самая быстрая победа</span><b>'+(state.fastestWinSeconds?Math.floor(state.fastestWinSeconds/60)+' мин '+(state.fastestWinSeconds%60)+' сек':'—')+'</b></div></div></div>'+'<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">'+state.matchHistory.length+' / 30</span></div>'+(state.matchHistory.length?state.matchHistory.slice(0,30).map(m=>'<div class="historyRow"><div><b>'+m.modeName+'</b><div class="mut">'+new Date(m.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div><span class="'+(m.result==='win'?'historyWin':'historyLoss')+'">'+(m.result==='win'?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span><b class="historyRating">'+(m.ratingDelta>0?'+'+m.ratingDelta:m.ratingDelta<0?m.ratingDelta:'—')+'</b></div>').join(''):'<div class="mut">Матчей пока нет. Заверши любой бой, чтобы здесь появилась запись.</div>')+'</div>';
-$('#segPc').onclick=()=>setControl('pc');
-$('#segT').onclick=()=>setControl('touch');
-$('#rM').oninput=e=>setSensM(e.target.value);
-$('#rT').oninput=e=>setSensT(e.target.value);
-$('#rMus').oninput=e=>{state.musicVol=+e.target.value;$('#vMus').textContent=Math.round(state.musicVol*100)+'%';SND.vols();save();};
-$('#rSfx').oninput=e=>{state.sfxVol=+e.target.value;$('#vSfx').textContent=Math.round(state.sfxVol*100)+'%';SND.vols();save();SND.sfx('click');};
-$('#sndOn').onclick=()=>{state.muted=false;SND.vols();save();renderProfile();};
-$('#sndOff').onclick=()=>{state.muted=true;SND.vols();save();renderProfile();};
-$('#invOff').onclick=()=>{state.invertY=false;save();renderProfile();};
-$('#invOn').onclick=()=>{state.invertY=true;save();renderProfile();};
-$('#camTac').onclick=()=>{state.camMode='tactical';save();renderProfile();};
-$('#cam3').onclick=()=>{state.camMode='third';save();renderProfile();};
-$('#unlockAll').onclick=()=>{state.owned=CHARS.map(c=>c.id);save();buildFeatured();renderProfile();say2('ВСЕ ПЕРСОНАЖИ РАЗБЛОКИРОВАНЫ');};
-$('#rst').onclick=resetAll;
+ '<div class="kv"><span class="mut">Турниры</span><b>'+(state.modeWins.tournament||0)+' / '+(state.modeStats.tournament||0)+'</b></div>'+
+ '<div class="kv"><span class="mut">Достижения</span><b>'+Object.keys(state.achievementClaimed||{}).filter(k=>/^a\d+$/.test(k)).length+'/30</b></div><div class="kv"><span class="mut">Титулы</span><b>'+state.unlockedTitles.length+'/10</b></div>'+
+ '</div><div class="card glass"><div class="taskSection" style="margin-top:0">НАСТРОЙКИ</div>'+
+ '<div class="setRow"><span class="lbl">Схема управления</span><div class="seg"><button id="segPc" class="'+(state.control==='pc'?'on':'')+'">ПК</button><button id="segT" class="'+(state.control==='touch'?'on':'')+'">СЕНСОР</button></div></div>'+
+ '<div class="setRow"><span class="lbl">Чувствительность мыши</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensM+'" id="rM"><b style="width:30px;text-align:right;font-size:12px" id="vM">'+state.sensM.toFixed(1)+'</b></div>'+
+ '<div class="setRow"><span class="lbl">Чувствительность обзора</span><input type="range" min="0.3" max="3" step="0.1" value="'+state.sensT+'" id="rT"><b style="width:30px;text-align:right;font-size:12px" id="vT">'+state.sensT.toFixed(1)+'</b></div>'+
+ '<div class="setRow"><span class="lbl">Инверсия оси Y</span><div class="seg"><button id="invOff" class="'+(!state.invertY?'on':'')+'">ВЫКЛ</button><button id="invOn" class="'+(state.invertY?'on':'')+'">ВКЛ</button></div></div>'+
+ '<div class="setRow"><span class="lbl">Камера в бою</span><div class="seg"><button id="camTac" class="'+(state.camMode!=='third'?'on':'')+'">ТАКТИЧЕСКАЯ</button><button id="cam3" class="'+(state.camMode==='third'?'on':'')+'">ОТ 3 ЛИЦА</button></div></div>'+
+ '<div class="setRow"><span class="lbl">Громкость музыки</span><input type="range" min="0" max="1" step="0.05" value="'+state.musicVol+'" id="rMus"><b style="width:36px;text-align:right;font-size:12px" id="vMus">'+Math.round(state.musicVol*100)+'%</b></div>'+
+ '<div class="setRow"><span class="lbl">Громкость эффектов</span><input type="range" min="0" max="1" step="0.05" value="'+state.sfxVol+'" id="rSfx"><b style="width:36px;text-align:right;font-size:12px" id="vSfx">'+Math.round(state.sfxVol*100)+'%</b></div>'+
+ '<div class="setRow"><span class="lbl">Звук</span><div class="seg"><button id="sndOn" class="'+(!state.muted?'on':'')+'">ВКЛ</button><button id="sndOff" class="'+(state.muted?'on':'')+'">ВЫКЛ</button></div></div>'+
+ '<button class="btn primary big" style="margin-top:12px" id="unlockAll">РАЗБЛОКИРОВАТЬ ВСЕХ ПЕРСОНАЖЕЙ</button><button class="btn big" style="margin-top:12px;border-color:rgba(255,93,71,.5);color:#ffb3a8" id="rst">СБРОСИТЬ ПРОГРЕСС</button>'+
+ '</div></div>'+
+ '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Сводка результатов</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>'+state.bestWinStreak+'</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>'+state.currentWinStreak+'</b></div><div class="detailStat"><span class="mut">Время в боях</span><b>'+Math.floor((state.playSeconds||0)/3600)+' ч '+Math.floor(((state.playSeconds||0)%3600)/60)+' мин</b></div></div></div>'+
+ '<div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ ОНЛАЙН-МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">'+history.length+' / 30</span></div>'+(history.length?history.map(m=>'<div class="historyRow"><div><b>'+m.modeName+'</b><div class="mut">'+new Date(m.ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div><span class="'+(m.result==='win'?'historyWin':'historyLoss')+'">'+(m.result==='win'?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span><b class="historyRating">'+(m.ratingDelta>0?'+'+m.ratingDelta:m.ratingDelta<0?m.ratingDelta:'—')+'</b></div>').join(''):'<div class="mut">Онлайн-матчей пока нет.</div>')+'</div>';
+ $('#segPc').onclick=()=>setControl('pc');$('#segT').onclick=()=>setControl('touch');
+ $('#rM').oninput=e=>setSensM(e.target.value);$('#rT').oninput=e=>setSensT(e.target.value);
+ $('#rMus').oninput=e=>{state.musicVol=+e.target.value;$('#vMus').textContent=Math.round(state.musicVol*100)+'%';SND.vols();save();};
+ $('#rSfx').oninput=e=>{state.sfxVol=+e.target.value;$('#vSfx').textContent=Math.round(state.sfxVol*100)+'%';SND.vols();save();SND.sfx('click');};
+ $('#sndOn').onclick=()=>{state.muted=false;SND.vols();save();renderProfile();};$('#sndOff').onclick=()=>{state.muted=true;SND.vols();save();renderProfile();};
+ $('#invOff').onclick=()=>{state.invertY=false;save();renderProfile();};$('#invOn').onclick=()=>{state.invertY=true;save();renderProfile();};
+ $('#camTac').onclick=()=>{state.camMode='tactical';save();renderProfile();};$('#cam3').onclick=()=>{state.camMode='third';save();renderProfile();};
+ $('#unlockAll').onclick=()=>{state.owned=CHARS.map(c=>c.id);save();buildFeatured();renderProfile();say2('ВСЕ ПЕРСОНАЖИ РАЗБЛОКИРОВАНЫ');};$('#rst').onclick=resetAll;
 }
+
 window.setControl=function(m){state.control=m;applyControl();save();renderProfile();};
 window.setSensM=function(v){state.sensM=+v;save();const el=$('#vM');if(el)el.textContent=(+v).toFixed(1);};
 window.setSensT=function(v){state.sensT=+v;save();const el=$('#vT');if(el)el.textContent=(+v).toFixed(1);};
