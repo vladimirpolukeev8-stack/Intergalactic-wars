@@ -458,7 +458,7 @@ export class AccountStore {
       const user = body?.user;
       if (!user || !/^\d{1,24}$/.test(String(user.id))) return Response.json({ error: "Invalid user" }, { status: 400 });
       const now = Date.now();
-      const existing = this.ctx.storage.sql.exec("SELECT telegram_id FROM users WHERE telegram_id = ?", String(user.id)).toArray()[0];
+      const existing = this.ctx.storage.sql.exec("SELECT telegram_id,created_at FROM users WHERE telegram_id = ?", String(user.id)).toArray()[0];
       this.ctx.storage.sql.exec(
         "INSERT INTO users (telegram_id, username, first_name, last_name, photo_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) " +
         "ON CONFLICT(telegram_id) DO UPDATE SET username=excluded.username, first_name=excluded.first_name, last_name=excluded.last_name, photo_url=excluded.photo_url, updated_at=excluded.updated_at",
@@ -471,7 +471,7 @@ export class AccountStore {
       const tokenHash = [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2, "0")).join("");
       const expiresAt = now + 30 * 24 * 60 * 60 * 1000;
       this.ctx.storage.sql.exec("INSERT INTO sessions (token_hash, telegram_id, expires_at) VALUES (?, ?, ?)", tokenHash, String(user.id), expiresAt);
-      return Response.json({ token, expiresAt, user: { id: String(user.id), username: user.username || "", firstName: user.firstName || "", lastName: user.lastName || "", photoUrl: user.photoUrl || "" }, isNew: !existing });
+      return Response.json({ token, expiresAt, user: { id: String(user.id), username: user.username || "", firstName: user.firstName || "", lastName: user.lastName || "", photoUrl: user.photoUrl || "", createdAt: Number(existing?.created_at || now) }, isNew: !existing });
     }
     if (url.pathname.startsWith("/social")) {
       const auth = request.headers.get("authorization") || "";
