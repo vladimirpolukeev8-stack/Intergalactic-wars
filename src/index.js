@@ -321,6 +321,10 @@ export class Matchmaker {
         };
       });
       if (rankedMode) {
+        participants.forEach((socket,index)=>{
+          const data=socket.deserializeAttachment()||{};
+          socket.serializeAttachment({...data,status:"registering",roomId,teamIndex:index,participantIds:players.map(player=>player.playerId)});
+        });
         const store = this.env?.ACCOUNT_STORE;
         const register = store ? await store.get(store.idFromName("global-account-store")).fetch("https://account.internal/ranked/register", {
           method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({matchId:roomId,players:players.map(p=>p.accountId)})
