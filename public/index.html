@@ -242,10 +242,12 @@ input[type=range]{width:44%;accent-color:var(--acc)}
  const intro=document.getElementById('igwIntro');
  const introVideo=document.getElementById('igwIntroVideo');
  if(!intro||!introVideo)return;
- let alreadyShown=false;
+ let alreadyShown=false,closed=false,closeTimer=0;
  try{alreadyShown=sessionStorage.getItem('igwIntroShown')==='1';}catch(e){}
  const closeIntro=()=>{
-  if(!intro||intro.classList.contains('igwIntroHidden'))return;
+  if(closed)return;
+  closed=true;
+  if(closeTimer)clearTimeout(closeTimer);
   intro.classList.add('igwIntroHidden');
   introVideo.pause();
   introVideo.removeAttribute('src');
@@ -253,11 +255,22 @@ input[type=range]{width:44%;accent-color:var(--acc)}
   try{sessionStorage.setItem('igwIntroShown','1');}catch(e){}
  };
  if(alreadyShown){closeIntro();return;}
- introVideo.onended=closeIntro;
- introVideo.onerror=closeIntro;
+ // Close on the real end event, and also when playback reaches its duration.
+ introVideo.addEventListener('ended',closeIntro,{once:true});
+ introVideo.addEventListener('error',closeIntro,{once:true});
+ introVideo.addEventListener('timeupdate',()=>{
+  if(Number.isFinite(introVideo.duration)&&introVideo.duration>0&&introVideo.currentTime>=introVideo.duration-.18)closeIntro();
+ });
+ introVideo.addEventListener('loadedmetadata',()=>{
+  if(Number.isFinite(introVideo.duration)&&introVideo.duration>0){
+   if(closeTimer)clearTimeout(closeTimer);
+   closeTimer=setTimeout(closeIntro,Math.ceil(introVideo.duration*1000)+2500);
+  }
+ },{once:true});
  const introPlay=introVideo.play();
- if(introPlay&&introPlay.catch)introPlay.catch(()=>{});
- setTimeout(closeIntro,16000);
+ if(introPlay&&introPlay.catch)introPlay.catch(()=>closeIntro());
+ // Absolute fallback for mobile browsers that fail to dispatch ended/metadata events.
+ closeTimer=setTimeout(closeIntro,22000);
 })();
 /* ---------- boot ---------- */
 #scr-boot{position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(6,6,7,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
@@ -676,7 +689,7 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 </head>
 <body class="pc">
 <video id="igwAmbientVideo" autoplay muted loop playsinline preload="auto" aria-hidden="true" src="/_ken0psia__2026-11-23-02-48-49_1795384129973.mp4"></video>
-<div id="igwIntro" aria-label="Заставка Intergalactic Wars"><video id="igwIntroVideo" autoplay muted playsinline preload="auto" src="/dark_majestic_castles_2026-11-23-02-49-47_1795384187200.mp4"></video></div>
+<div id="igwIntro" aria-label="Заставка Intergalactic Wars"><video id="igwIntroVideo" autoplay muted playsinline webkit-playsinline preload="auto" src="/wallpaperiadefundos_2026-11-23-02-49-25_1795384165269.mp4"></video></div>
 
 <aside id="sidebar">
 <div class="brand">
