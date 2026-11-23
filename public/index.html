@@ -8891,6 +8891,7 @@ function buildArena(lv) {
   arenaG.clear();
   battleStore.arenaAnim = [];
   battleStore.arenaBuilt = true;
+  battleStore.skyMat = null;
   battleStore.arenaH = makeArenaHeightFn();
   scene.background = C(B.bg);
   // Procedural Gradient Sky Dome with horizon glow & aurora/nebula bands
@@ -9792,6 +9793,7 @@ function spawnArenaCovers(lv, units, cfg) {
       const halo = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.07, 6, 20), glowMat);
       halo.rotation.x = Math.PI / 2; halo.position.y = 2.8; cg.add(halo);
       battleStore.arenaAnim.push((now) => {
+        if (!covObj.alive) return;
         halo.position.y = 2.8 + Math.sin(now / 600 + ph) * 0.22;
         halo.rotation.z = now * 0.0018 + ph;
       });
@@ -9817,6 +9819,7 @@ function spawnArenaCovers(lv, units, cfg) {
       const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), glowMat);
       orb.position.set(0, 2.25, 0.15); cg.add(orb);
       battleStore.arenaAnim.push((now) => {
+        if (!covObj.alive) return;
         orb.rotation.y = now * 0.002 + ph;
         orb.position.y = 2.25 + Math.sin(now / 650 + ph) * 0.16;
       });
@@ -11959,6 +11962,15 @@ function cleanupBattleScene() {
     disposeObject3D(x.mesh);
   });
   battleStore.summons = [];
+  if (battleStore.coverGroup) {
+    disposeObject3D(battleStore.coverGroup);
+    battleStore.coverGroup.clear();
+  }
+  battleStore.obstacles = [];
+  battleStore.covers = [];
+  battleStore.jumpPads = [];
+  battleStore.runes = [];
+  battleStore.slowMoT = 0;
   resetDmgPool();
 }
 function configureCombat(cbs) {
@@ -12466,6 +12478,9 @@ function dealDamage(src, tgt, amount, opts) {
     tgt.hp = 0;
     tgt.alive = false;
     tgt.deathT = 0;
+    tgt.jumpPad = null;
+    tgt.dsh = null;
+    tgt.mesh.position.y = arenaHeightAt(tgt.mesh.position.x, tgt.mesh.position.z);
     tgt.bar.style.display = "none";
     SND.sfx("kill");
     pulseCombatLight(tp, fcol, 6.8, 16);
@@ -13504,7 +13519,8 @@ function startBattle(cfg) {
   battleStore.QA.dashK = 0;
   battleStore.QA.heal = {};
   battleStore.QA.simT = 0;
-  battleStore.arenaHazard.t = 10;
+  battleStore.arenaHazard.t = 5.5;
+  battleStore.arenaHazard.r = 3.8;
   battleStore.arenaHazard.active = false;
   battleStore.climaxTriggered = false;
   battleStore.slowMoT = 0;
@@ -14305,13 +14321,17 @@ function startGameLoop() {
           hz.x = hp ? hp.x : (Math.random() - 0.5) * 12;
           hz.z = hp ? hp.z : (Math.random() - 0.5) * 12;
           hz.active = true;
-          hz.warn = 1.35;
+          hz.warn = 1.5;
+          hz.r = 3.8;
           hz.type = hzSpec.type;
           hz.col = hzSpec.col;
           hazardIndicator.material.color.setHex(hzSpec.col);
-          hazardIndicator.position.set(hz.x, arenaHeightAt(hz.x, hz.z) + 0.12, hz.z);
+          hazardIndicator.scale.setScalar(hz.r / 2.8);
+          hazardIndicator.position.set(hz.x, arenaHeightAt(hz.x, hz.z) + 0.14, hz.z);
           hazardIndicator.visible = true;
-          tele(hz.x, hz.z, hz.r, 1450, hzSpec.type === "bless" ? "heal" : "hazard");
+          // Visible vertical warning beacon during telegraph so the player immediately spots it!
+          fxMesh(FX_CYL, hzSpec.col, hz.x, 7.5, hz.z, { life: 1.5, s0: [hz.r * 0.9, 15, hz.r * 0.9], s1: [hz.r * 0.35, 15, hz.r * 0.35], op: 0.22, hi: 1 });
+          tele(hz.x, hz.z, hz.r, 1550, hzSpec.type === "bless" ? "heal" : "hazard");
           say2(hzSpec.msg);
         }
       } else {
@@ -14351,16 +14371,34 @@ function startGameLoop() {
               }
             }
           }
-          _hazV.set(hz.x, 0.25, hz.z);
-          burst(_hazV, hz.col || 16732476, 28);
-          pulseCombatLight(_hazV, hz.col || 16732476, 6.5, 18);
-          if (hz.type === "laser" || hz.type === "lava" || hz.type === "bless") {
-            fxMesh(FX_CYL, hz.col, hz.x, 6.5, hz.z, { life: 0.48, s0: hz.r * 0.55, s1: 0.15, sy0: 13, sy1: 14, op: 0.82 });
+          _hazV.set(hz.x, 0.3, hz.z);
+          burst(_hazV, hz.col || 16732476, 36);
+          pulseCombatLight(_hazV, hz.col || 16732476, 8.0, 22);
+          battleStore.shake = Math.max(battleStore.shake, hz.type === "bless" ? 0.12 : 0.34);
+          if (hz.type === "laser") {
+            fxMesh(FX_CYL, hz.col, hz.x, 14, hz.z, { life: 0.65, s0: [4.2, 28, 4.2], s1: [0.3, 30, 0.3], op: 0.9, hi: 1 });
+            fxMesh(FX_CYL, 16777215, hz.x, 14, hz.z, { life: 0.55, s0: [1.8, 28, 1.8], s1: [0.1, 30, 0.1], op: 0.98, hi: 1 });
+            flash(hz.col, 0.18);
+          } else if (hz.type === "lava") {
+            fxMesh(FX_CYL, 16734746, hz.x, 8, hz.z, { life: 0.7, s0: [4.4, 16, 4.4], s1: [1.4, 22, 1.4], op: 0.88, hi: 1 });
+            fxMesh(FX_CYL, 16766256, hz.x, 7, hz.z, { life: 0.6, s0: [2.2, 14, 2.2], s1: [0.5, 19, 0.5], op: 0.95, hi: 1 });
+          } else if (hz.type === "ice") {
+            for (let si = 0; si < 6; si++) {
+              const sa2 = si / 6 * Math.PI * 2;
+              fxMesh(FX_CONE, 9427199, hz.x + Math.cos(sa2) * 2.1, 1.8, hz.z + Math.sin(sa2) * 2.1, { life: 0.85, s0: [1.1, 4.2, 1.1], s1: [0.4, 0.2, 0.4], op: 0.92, hi: 1 });
+            }
+          } else if (hz.type === "void") {
+            fxMesh(FX_BALL, 11565823, hz.x, 1.6, hz.z, { life: 0.65, s0: [3.2, 3.2, 3.2], s1: [0.15, 0.15, 0.15], op: 0.88, hi: 1 });
+            fxMesh(FX_TORUS, 16739071, hz.x, 1.4, hz.z, { life: 0.7, s0: [4.5, 4.5, 4.5], s1: [0.4, 0.4, 0.4], rx: Math.PI / 2, spin: 10, op: 0.9, hi: 1 });
+          } else if (hz.type === "bless") {
+            fxMesh(FX_CYL, 5238152, hz.x, 9, hz.z, { life: 0.8, s0: [4.6, 18, 4.6], s1: [2.2, 20, 2.2], op: 0.65, hi: 1 });
+          } else {
+            fxMesh(FX_CONE, hz.col, hz.x, 5.5, hz.z, { life: 0.75, s0: [2.2, 11, 2.2], s1: [5.8, 15, 5.8], rx: Math.PI, spin: 12, op: 0.75, hi: 1 });
           }
-          _hazV.set(hz.x, 0.08, hz.z);
+          _hazV.set(hz.x, 0.1, hz.z);
           ring(_hazV, hz.col || 16732476, hz.r);
           hz.active = false;
-          hz.t = (battleStore.climaxTriggered ? 7.5 : 10) + Math.random() * 3;
+          hz.t = (battleStore.climaxTriggered ? 6.5 : 9) + Math.random() * 3;
         }
       }
     }
@@ -14500,6 +14538,9 @@ function startGameLoop() {
             u.hp = 0;
             u.alive = false;
             u.deathT = 0;
+            u.jumpPad = null;
+            u.dsh = null;
+            u.mesh.position.y = arenaHeightAt(u.mesh.position.x, u.mesh.position.z);
             if (u.bar) u.bar.style.display = "none";
             if (u.shieldDome) u.shieldDome.visible = false;
             if (u.team !== "player" && u.fx.burnSrc && u.fx.burnSrc.team === "player") {
@@ -14693,7 +14734,7 @@ function startGameLoop() {
               mvx = wx / wl;
               mvz = wz / wl;
               moving = true;
-              const sp = spd(u);
+              const sp = spd(u) * (u.jumpPad ? 0.35 : 1);
               u.mesh.position.x += mvx * sp * dt;
               u.mesh.position.z += mvz * sp * dt;
             }
@@ -14818,6 +14859,11 @@ function startGameLoop() {
             a.mesh.position.z = ob.z + nz * minD;
           }
         }
+        const rr2 = Math.hypot(a.mesh.position.x, a.mesh.position.z);
+        if (rr2 > 20) {
+          a.mesh.position.x *= 20 / rr2;
+          a.mesh.position.z *= 20 / rr2;
+        }
       }
     }
     const projectiles = battleStore.projectiles;
@@ -14843,10 +14889,14 @@ function startGameLoop() {
       let hit = false;
       const obsList = battleStore.obstacles;
       if (obsList && obsList.length && p.mesh.position.y < 2.4) {
+        const vx = p.mesh.position.x - sx, vz = p.mesh.position.z - sz;
+        const seg2 = vx * vx + vz * vz;
         for (let oi = 0; oi < obsList.length; oi++) {
           const ob = obsList[oi];
-          const odx = p.mesh.position.x - ob.x, odz = p.mesh.position.z - ob.z;
-          if (odx * odx + odz * odz < ob.r * ob.r) {
+          const along = seg2 > 1e-8 ? Math.max(0, Math.min(1, ((ob.x - sx) * vx + (ob.z - sz) * vz) / seg2)) : 1;
+          const odx = sx + vx * along - ob.x, odz = sz + vz * along - ob.z;
+          const hr = ob.r + 0.16;
+          if (odx * odx + odz * odz < hr * hr) {
             projectileImpactFx(p.mesh.position, p.src.def.colors.a, p.style);
             if (ob.cover) damageCover(ob.cover, 1, p.mesh.position);
             hit = true;
