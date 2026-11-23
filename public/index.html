@@ -3758,12 +3758,23 @@ function playGachaReveal(video,src,onFinish,onFallback){
  const start=()=>{
   if(finished||started||video.readyState<2)return;
   started=true;
-  video.muted=true;
+  // Reveal clips contain their own sound. Keep the media unmuted on the
+  // normal path; the click that opened the crate is the user's activation.
+  video.muted=false;
+  video.volume=1;
   const attempt=video.play();
-  if(attempt&&attempt.catch)attempt.catch(()=>finish(true));
+  if(attempt&&attempt.catch)attempt.catch(()=>{
+   if(finished)return;
+   // Some embedded browsers reject audible autoplay. Retry muted only as a
+   // compatibility fallback, then allow the player to enable audio by tap.
+   video.muted=true;
+   const retry=video.play();
+   if(retry&&retry.catch)retry.catch(()=>finish(true));
+  });
  };
  const startedPlayback=()=>{if(!finished)clearWatch();};
- video.muted=true;video.autoplay=true;video.playsInline=true;video.controls=false;
+ video.muted=false;video.volume=1;video.autoplay=true;video.playsInline=true;video.controls=false;
+ video.addEventListener('click',()=>{if(video.muted){video.muted=false;video.volume=1;const p=video.play();if(p&&p.catch)p.catch(()=>{});}});
  video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
  video.preload='auto';
  video.addEventListener('loadeddata',start);
