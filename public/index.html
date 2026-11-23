@@ -3748,18 +3748,30 @@ function gT(fn,ms,sess){gTimers.push(setTimeout(()=>{if(sess===gSess&&document.g
 function gClose(){SND.gachaAudio(false);SND.stopBuild();gClear();gSess++;$('#modal').classList.remove('on','gachaVideoModal');$('#modalBox').classList.remove('gachaVideoBox');}
 function gReduced(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
 function playGachaReveal(video,src,onFinish,onFallback){
- let finished=false,playRequested=false,watchdog=0;
+ let finished=false,playRequested=false,watchdog=0,frameWatchRequested=false;
  const clearWatch=()=>{if(watchdog)clearTimeout(watchdog);watchdog=0;};
  const finish=(fallback)=>{
   if(finished)return;finished=true;clearWatch();
   video.pause();video.removeAttribute('src');video.load();
   if(fallback&&onFallback)onFallback();else onFinish();
  };
+ const framePresented=()=>{
+  if(finished)return;
+  // "playing" only means the media clock started. Keep the watchdog alive
+  // until the browser confirms that a decoded video frame reached the screen.
+  clearWatch();
+ };
+ const watchForFrame=()=>{
+  if(finished||frameWatchRequested)return;
+  if(typeof video.requestVideoFrameCallback==='function'){
+   frameWatchRequested=true;
+   try{video.requestVideoFrameCallback(()=>framePresented());}
+   catch(e){frameWatchRequested=false;}
+  }
+ };
  const start=()=>{
   if(finished||playRequested||video.readyState<2)return;
   playRequested=true;
-  // Try audible playback first. Embedded browsers that reject it get one
-  // muted autoplay attempt; a failed attempt immediately reveals the reward.
   video.muted=false;video.volume=1;
   let attempt;
   try{attempt=video.play();}catch(e){retryMuted();return;}
@@ -3774,25 +3786,28 @@ function playGachaReveal(video,src,onFinish,onFallback){
   try{retry=video.play();}catch(e){finish(true);return;}
   if(retry&&typeof retry.catch==='function')retry.catch(()=>finish(true));
  };
- const startedPlayback=()=>{if(!finished)clearWatch();};
  video.muted=false;video.volume=1;video.autoplay=true;video.playsInline=true;video.controls=false;
  video.addEventListener('click',()=>{
   if(video.muted){video.muted=false;video.volume=1;const p=video.play();if(p&&p.catch)p.catch(()=>{});}
  });
  video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
  video.preload='auto';
- video.addEventListener('loadeddata',start);
+ video.addEventListener('loadeddata',()=>{start();watchForFrame();});
  video.addEventListener('canplay',start);
  video.addEventListener('canplaythrough',start);
- video.addEventListener('playing',startedPlayback);
+ video.addEventListener('playing',watchForFrame);
+ video.addEventListener('timeupdate',()=>{
+  if(video.currentTime>.15&&video.readyState>=2)framePresented();
+ });
  video.addEventListener('ended',()=>finish(false),{once:true});
  video.addEventListener('error',()=>finish(true),{once:true});
  video.addEventListener('abort',()=>finish(true),{once:true});
+ // Start the fallback timer before assigning the source. A "playing" event
+ // alone must never cancel it: some WebViews start the media clock but render
+ // only a black frame when decoding fails.
+ watchdog=setTimeout(()=>finish(true),12000);
  video.src=src;video.load();
- // The timeout is measured from source assignment and is cleared only after
- // an actual "playing" event, not merely after calling play().
- watchdog=setTimeout(()=>finish(true),18000);
- if(video.readyState>=2)start();
+ if(video.readyState>=2){start();watchForFrame();}
 }
 function gStageHtml(col){
  let b='';for(let k=0;k<8;k++)b+='<i style="--r:'+k*45+'deg"></i>';
