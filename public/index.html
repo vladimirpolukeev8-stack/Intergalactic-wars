@@ -810,11 +810,20 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
   const hint=document.getElementById('bootHint');
   window.__igwStage='Загрузка игрового модуля Three.js';
   window.__igwDiagnostics=[];
+  function showRetry(){
+    if(hint){
+      hint.style.whiteSpace='normal';
+      hint.style.color='#ffb066';
+      hint.style.fontSize='14px';
+      hint.textContent='Попробуйте снова';
+    }
+  }
   function report(kind,message,source,line,column){
     const item={time:new Date().toISOString(),stage:window.__igwStage||'Неизвестный этап',kind:String(kind||'Ошибка'),message:String(message||'Неизвестная ошибка'),source:String(source||''),line:line||0,column:column||0};
     window.__igwDiagnostics.push(item);
     if(window.__igwDiagnostics.length>20)window.__igwDiagnostics.shift();
-    if(hint){hint.style.whiteSpace='normal';hint.style.color='#ff9696';hint.style.fontSize='14px';hint.textContent='Повторите попытку';}
+    // Keep technical diagnostics in the console only; never expose them in the game UI.
+    showRetry();
     console.error('[Intergalactic Wars diagnostic]',item);
   }
   window.__igwReport=report;
@@ -823,7 +832,14 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
   window.pickControl=function(m){
     if(m!=='pc'&&m!=='touch')return;
     window.__igwPendingControl=m;
-    if(hint){hint.style.whiteSpace='pre-wrap';hint.style.color='#ffb066';hint.textContent='Выбор управления принят. Загрузка игровых систем…';}
+    if(hint){hint.style.whiteSpace='pre-wrap';hint.style.color='#ffb066';hint.textContent='Загрузка игры…';}
+    // If the game module never finishes loading or the menu does not appear,
+    // replace the progress hint with the single player-friendly retry message.
+    clearTimeout(window.__igwBootStartTimer);
+    window.__igwBootStartTimer=setTimeout(function(){
+      const menu=document.getElementById('scr-menu');
+      if(!menu||!menu.classList.contains('on'))showRetry();
+    },15000);
     if(window.__igwModuleReady&&typeof window.__igwApplyPendingControl==='function')window.__igwApplyPendingControl();
   };
   window.addEventListener('error',function(e){
@@ -4131,6 +4147,12 @@ try{show('menu');}catch(err){
  const boot=$('#scr-boot'),menu=$('#scr-menu');
  if(boot)boot.classList.remove('on');
  if(menu){document.querySelectorAll('.screen').forEach(el=>el.classList.remove('on'));menu.classList.add('on');try{renderLobby();}catch(renderErr){console.error('Lobby render failed:',renderErr);}}
+}
+const menu=document.getElementById('scr-menu');
+if(menu&&menu.classList.contains('on')){
+ clearTimeout(window.__igwBootStartTimer);
+ const hint=document.getElementById('bootHint');
+ if(hint)hint.textContent='';
 }
 };
 window.pickControl=function(m){if(m!=='pc'&&m!=='touch')return;window.__igwPendingControl=m;window.__igwApplyPendingControl();};
