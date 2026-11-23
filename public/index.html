@@ -145,7 +145,8 @@ body.cosmic-screen .taskBar i,body.cosmic-screen .prog i,body.cosmic-screen .sb 
 body.cosmic-screen input:not([type=range]),body.cosmic-screen select,body.cosmic-screen textarea{background:rgba(5,9,26,.78)!important;border-color:rgba(142,170,255,.22)!important;color:var(--text)!important}
 body.cosmic-screen input:focus,body.cosmic-screen select:focus,body.cosmic-screen textarea:focus{border-color:rgba(145,164,255,.65)!important;box-shadow:0 0 0 3px rgba(105,145,255,.12)}
 body.cosmic-screen .tag.dev{border-color:rgba(155,123,234,.45);color:#c1a1ff;background:rgba(155,123,234,.12)}
-body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{background:linear-gradient(135deg,#438fe8,#9b7bea);color:#071020}
+body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{background:linear-gradient(135deg,#438fe8,#9b7bea);color:#071020;box-shadow:0 6px 18px -6px rgba(132,96,255,.75)}
+#scr-settings input[type=range]{accent-color:#9b7bea}
 @media(max-width:760px){body.cosmic-screen #sidebar{background:rgba(7,10,27,.96)}body.cosmic-screen #tabbar{background:rgba(7,10,27,.94);border-color:rgba(142,170,255,.16)}}
  
 
@@ -400,7 +401,7 @@ background:linear-gradient(145deg,rgba(22,31,68,.78),rgba(10,14,34,.9))}
 .setRow .lbl{font-size:12px;color:var(--muted);font-weight:600}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;min-width:158px}
 .seg button{padding:9px 10px;border-radius:9px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:var(--muted);white-space:nowrap}
-.seg button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#160a01;box-shadow:0 6px 18px -6px rgba(255,122,26,.8)}
+.seg button.on{background:linear-gradient(135deg,#438fe8,#9b7bea);color:#071020;box-shadow:0 6px 18px -6px rgba(132,96,255,.75)}
 input[type=range]{width:44%;accent-color:var(--acc)}
 @media(max-width:900px){.heroGrid,.summonWrap,.profGrid{grid-template-columns:1fr}}
 @media(max-width:560px){.gate{padding:18px}.chRow{grid-template-columns:76px 1fr 38px;gap:8px}.sumBtns{grid-template-columns:1fr}.setRow{flex-direction:column;align-items:stretch;gap:8px}.setRow .seg{width:100%;min-width:0}.seg button{padding:9px 6px;font-size:10px;letter-spacing:.6px}.setRow input[type=range]{width:100%;max-width:none}}
