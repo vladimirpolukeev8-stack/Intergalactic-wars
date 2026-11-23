@@ -679,9 +679,10 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 /* ---------- запуск фонового видео и одноразовой заставки ---------- */
 (()=>{
  const ambient=document.getElementById('igwAmbientVideo');
+ let startAmbient=()=>{};
  if(ambient){
   ambient.muted=true;ambient.loop=true;ambient.autoplay=true;ambient.playsInline=true;
-  const startAmbient=()=>{const p=ambient.play();if(p&&p.catch)p.catch(()=>{});};
+  startAmbient=()=>{const p=ambient.play();if(p&&p.catch)p.catch(()=>{});};
   ambient.addEventListener('loadeddata',startAmbient,{once:true});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)startAmbient();});
   document.addEventListener('pointerdown',startAmbient,{once:true,passive:true});
@@ -813,16 +814,7 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
     const item={time:new Date().toISOString(),stage:window.__igwStage||'Неизвестный этап',kind:String(kind||'Ошибка'),message:String(message||'Неизвестная ошибка'),source:String(source||''),line:line||0,column:column||0};
     window.__igwDiagnostics.push(item);
     if(window.__igwDiagnostics.length>20)window.__igwDiagnostics.shift();
-    const details=[
-      'ОШИБКА ЗАПУСКА INTERGALACTIC WARS',
-      'Этап: '+item.stage,
-      'Тип: '+item.kind,
-      'Сообщение: '+item.message,
-      item.source?'Файл: '+item.source:'',
-      item.line?'Строка: '+item.line+(item.column?':'+item.column:''):'',
-      'Время: '+item.time
-    ].filter(Boolean).join('\n');
-    if(hint){hint.style.whiteSpace='pre-wrap';hint.style.color='#ff9696';hint.style.fontSize='12px';hint.textContent=details;}
+    if(hint){hint.style.whiteSpace='normal';hint.style.color='#ff9696';hint.style.fontSize='14px';hint.textContent='Повторите попытку';}
     console.error('[Intergalactic Wars diagnostic]',item);
   }
   window.__igwReport=report;
@@ -3740,8 +3732,8 @@ function gT(fn,ms,sess){gTimers.push(setTimeout(()=>{if(sess===gSess&&document.g
 function gClose(){SND.gachaAudio(false);SND.stopBuild();gClear();gSess++;$('#modal').classList.remove('on','gachaVideoModal');$('#modalBox').classList.remove('gachaVideoBox');}
 function gReduced(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
 function playGachaReveal(video,src,onFinish,onFallback){
- let finished=false,started=false,watchdog=0,stallTimer=0;
- const clearWatch=()=>{if(watchdog)clearTimeout(watchdog);if(stallTimer)clearTimeout(stallTimer);watchdog=stallTimer=0;};
+ let finished=false,started=false,watchdog=0;
+ const clearWatch=()=>{if(watchdog)clearTimeout(watchdog);watchdog=0;};
  const finish=(fallback)=>{
   if(finished)return;finished=true;clearWatch();
   video.pause();video.removeAttribute('src');video.load();
@@ -3757,10 +3749,6 @@ function playGachaReveal(video,src,onFinish,onFallback){
    if(retry&&retry.catch)retry.catch(()=>finish(true));
   });
  };
- const checkStall=()=>{
-  if(finished)return;
-  if(video.readyState<2||video.error)finish(true);
- };
  video.muted=false;video.autoplay=true;video.playsInline=true;
  video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
  video.preload='auto';
@@ -3768,13 +3756,10 @@ function playGachaReveal(video,src,onFinish,onFallback){
  video.addEventListener('canplay',start,{once:true});
  video.addEventListener('ended',()=>finish(false),{once:true});
  video.addEventListener('error',()=>finish(true),{once:true});
- video.addEventListener('stalled',()=>{if(stallTimer)clearTimeout(stallTimer);stallTimer=setTimeout(checkStall,6000);});
- video.addEventListener('waiting',()=>{if(stallTimer)clearTimeout(stallTimer);stallTimer=setTimeout(checkStall,6000);});
- video.addEventListener('playing',()=>{if(stallTimer)clearTimeout(stallTimer);stallTimer=0;});
  video.src=src;video.load();
  // This is only a load watchdog. Never end a video merely because it
  // has played for eight seconds: some reveal clips are longer than that.
- watchdog=setTimeout(()=>{watchdog=0;if(!started||video.readyState<2)finish(true);},12000);
+ watchdog=setTimeout(()=>{watchdog=0;if(!started||video.readyState<2)finish(true);},20000);
  if(video.readyState>=2)start();
 }
 function gStageHtml(col){
@@ -3816,13 +3801,11 @@ function openSkinCrate(){
  $('#modalBox').classList.add('gachaVideoBox');
  SND.gachaAudio(true);
  const revealEl=$('#gRevealVideo');
- const finishReveal=()=>{if(!$('#gRoot'))return;SND.gachaAudio(false);show();};
+ const finishReveal=()=>{if(!$('#gRoot'))return;revealEl.pause();revealEl.removeAttribute('src');revealEl.load();SND.gachaAudio(false);show();};
  const fallbackReveal=()=>{
   if(!$('#gRoot'))return;
   SND.gachaAudio(false);
-  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen">'+gStageHtml(col)+'<h2>ОТКРЫТИЕ ОБЛИКА</h2><div class="mut">'+sk.name+'</div></div>';
-  const fallbackSess=gSess;gOpen(fallbackSess);
-  gT(show,8200,fallbackSess);
+  show();
  };
  $('#gSkip').onclick=finishReveal;
  if(gReduced()){finishReveal();return;}
@@ -3888,13 +3871,11 @@ function summon(n){
  $('#modalBox').classList.add('gachaVideoBox');
  SND.gachaAudio(true);
  const revealEl=$('#gRevealVideo');
- const finishReveal=()=>{if(!$('#gRoot'))return;SND.gachaAudio(false);showReward(0);};
+ const finishReveal=()=>{if(!$('#gRoot'))return;revealEl.pause();revealEl.removeAttribute('src');revealEl.load();SND.gachaAudio(false);showReward(0);};
  const fallbackReveal=()=>{
   if(!$('#gRoot'))return;
   SND.gachaAudio(false);
-  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen">'+gStageHtml(col)+'<h2>ПОЛУЧЕНИЕ ПЕРСОНАЖА</h2></div>';
-  const fallbackSess=gSess;gOpen(fallbackSess);
-  gT(()=>showReward(0),8200,fallbackSess);
+  showReward(0);
  };
  $('#gSkip').onclick=finishReveal;
  if(gReduced()){finishReveal();return;}
