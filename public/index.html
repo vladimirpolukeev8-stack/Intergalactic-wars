@@ -4662,7 +4662,7 @@ var HS = { kael: 0.72, vega: 1.02, dorn: 0.9, echo: 0.55, lyra: 0.95, borr: 1.18
 CHARS.forEach((c) => {
   if (c.m) HS[c.id] = c.m.s || 1;
 });
-var CANON_H = { kael: 1.55, vega: 1.7, dorn: 1.65, echo: 0.4, lyra: 1.7, borr: 1.98, mira: 1.65, nyx: 1.6, sol: 1.75, atlas: 9, spider: 1.78, sonic: 0.9, katniss: 1.65, shrek: 2.1, saitama: 1.75, vader: 2.03, kratos: 1.95, kirby: 1.15, luigi: 1.65, bart: 1.3, homer: 1.8, sponge: 0.3, tails: 0.8, megaman: 1.3, deku: 1.66, luffy: 1.74, widow: 1.7, joker: 1.95, rem: 1.54, dk: 1.8, scorpion: 1.83, aquaman: 1.85, wolverine: 1.6, deadpool: 1.88, sasuke: 1.82, strange: 1.88, flash: 1.83, zoro: 1.8, ichigo: 1.74, chief: 2.13, panther: 1.83, cap: 1.88, bowser: 2, hulk: 2.44, ironman: 1.85, batman: 1.88, wonder: 1.78, vegeta: 1.64, superman: 1.91, gojo: 1.9 };
+var CANON_H = { kael: 1.55, vega: 1.7, dorn: 1.65, echo: 0.4, lyra: 1.7, borr: 1.98, mira: 1.65, nyx: 1.6, sol: 1.75, atlas: 9, spider: 1.78, sonic: 0.9, katniss: 1.65, shrek: 2.1, saitama: 1.75, vader: 2.03, kratos: 1.95, kirby: 0.62, luigi: 1.65, bart: 1.3, homer: 1.8, sponge: 0.3, tails: 0.8, megaman: 1.3, deku: 1.66, luffy: 1.74, widow: 1.7, joker: 1.95, rem: 1.54, dk: 1.8, scorpion: 1.83, aquaman: 1.85, wolverine: 1.6, deadpool: 1.88, sasuke: 1.82, strange: 1.88, flash: 1.83, zoro: 1.8, ichigo: 1.74, chief: 2.13, panther: 1.83, cap: 1.88, bowser: 2, hulk: 2.44, ironman: 1.85, batman: 1.88, wonder: 1.78, vegeta: 1.64, superman: 1.91, gojo: 1.9 };
 CHARS.forEach((c) => {
   if (c.m && c.m.ch) CANON_H[c.id] = c.m.ch;
 });
@@ -10542,7 +10542,7 @@ function skillWanted(u) {
   const id = u.def.id, ally = (f) => units.some((a2) => a2.team === u.team && a2.alive && f(a2));
   let use = true;
   if (id === "vega") use = ally((a2) => a2.hp < a2.max * 0.85 && a2.mesh.position.distanceTo(u.mesh.position) < 10);
-  if (id === "atlas" || u.def.arch === "shield") use = ally((a2) => a2.fx.shield <= 0);
+  if (id === "atlas" || u.def.arch === "shield") use = !(u.team !== "player" && (u.botShieldCd || 0) > 0) && ally((a2) => a2.fx.shield <= 0);
   if (u.def.arch === "heal") use = ally((a2) => a2.hp < a2.max * 0.85);
   const a = u.def.arch, near = (r) => units.some((t) => t.team !== u.team && t.alive && t.mesh.position.distanceTo(u.mesh.position) < r);
   if (a === "mend") use = ally((x) => x.hp < x.max * 0.7);
@@ -10695,21 +10695,23 @@ function syncGuardHud(u) {
   const curE = u.guardEnergy == null ? maxE : u.guardEnergy;
   const pct = Math.max(0, Math.min(100, Math.round(curE / maxE * 100)));
   const broken = (u.guardBreakT || 0) > 0;
-  const active = !!u.guardActive && !broken;
-  const showHud = active || broken || pct < 100;
-  const key = (showHud ? "1" : "0") + ":" + (broken ? "1" : "0") + ":" + (active ? "1" : "0") + ":" + pct;
+  const onCd = (u.guardCd || 0) > 0;
+  const active = !!u.guardActive && !broken && !onCd;
+  const showHud = active || broken || onCd || pct < 100;
+  const cdSec = broken ? Math.ceil(u.guardBreakT * 10) : onCd ? Math.ceil(u.guardCd * 10) : 0;
+  const key = (showHud ? "1" : "0") + ":" + (broken ? "1" : "0") + ":" + (onCd ? "1" : "0") + ":" + (active ? "1" : "0") + ":" + pct + ":" + cdSec;
   if (key === _lastGuardHudKey) return;
   _lastGuardHudKey = key;
   if (ab) {
     ab.classList.toggle("active", active);
-    ab.classList.toggle("broken", broken);
+    ab.classList.toggle("broken", broken || onCd);
   }
   if (hud) {
     hud.classList.toggle("on", showHud);
-    hud.classList.toggle("broken", broken);
+    hud.classList.toggle("broken", broken || onCd);
   }
   if (txt) {
-    txt.textContent = broken ? "ЩИТ ПРОБИТ" : active ? "ЩИТ АКТИВЕН" : "ЗАРЯД ЩИТА";
+    txt.textContent = broken ? "ЩИТ ПРОБИТ · " + (u.guardBreakT || 0).toFixed(1) + "с" : onCd ? "КД ЩИТА · " + (u.guardCd || 0).toFixed(1) + "с" : active ? "ЩИТ АКТИВЕН" : "ЗАРЯД ЩИТА · " + pct + "%";
   }
   if (fill) fill.style.width = pct + "%";
 }
@@ -10810,21 +10812,79 @@ function formUp(team) {
   });
   for (const k in g) g[k].forEach((u, i) => u.mesh.position.set((i - (g[k].length - 1) / 2) * 2.4, 0, z[k] * sg));
 }
+var SHIELD_VERT = `
+  varying vec3 vNorm;
+  varying vec3 vView;
+  varying vec3 vPos;
+  void main(){
+    vPos = position;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vNorm = normalize(normalMatrix * normal);
+    vView = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+var SHIELD_FRAG = `
+  uniform float uTime;
+  uniform float uPulse;
+  uniform vec3 uColor;
+  varying vec3 vNorm;
+  varying vec3 vView;
+  varying vec3 vPos;
+  void main(){
+    float fresnel = pow(1.0 - abs(dot(normalize(vNorm), normalize(vView))), 2.2);
+    float grid = sin(vPos.y * 20.0 - uTime * 5.0) * 0.5 + 0.5;
+    float hex = sin(vPos.x * 16.0 + vPos.z * 16.0 + uTime * 2.5) * 0.5 + 0.5;
+    float energy = fresnel * 0.9 + grid * hex * 0.28 + uPulse * 0.55;
+    float alpha = clamp(0.12 + fresnel * 0.58 + grid * hex * 0.14 + uPulse * 0.35, 0.0, 0.85);
+    vec3 col = mix(uColor, vec3(1.0), fresnel * 0.45 + uPulse * 0.65);
+    gl_FragColor = vec4(col * (1.1 + energy * 0.35), alpha);
+  }
+`;
+function createShieldDomeMat() {
+  if (typeof THREE.ShaderMaterial === "function") {
+    return new THREE.ShaderMaterial({
+      vertexShader: SHIELD_VERT,
+      fragmentShader: SHIELD_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTime: { value: 0 },
+        uPulse: { value: 0 },
+        uColor: { value: new THREE.Color(5814527) }
+      }
+    });
+  }
+  return new THREE.MeshBasicMaterial({
+    color: 5814527,
+    transparent: true,
+    opacity: 0.26,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+}
+function grantSkillShield(caster, target, amount, duration) {
+  if (!target || !target.alive) return false;
+  const isBot = caster && caster.team !== "player";
+  if (isBot) {
+    if ((caster.botShieldCd || 0) > 0) return false;
+    const cappedAmt = Math.min(target.max * 0.25, amount * 0.55);
+    target.fx.shield = Math.max(target.fx.shield, cappedAmt);
+    target.fx.shieldT = Math.min(3.2, duration || 3.2);
+    return true;
+  }
+  target.fx.shield = Math.max(target.fx.shield, amount);
+  target.fx.shieldT = duration || 4;
+  return true;
+}
 function makeUnit(def, team, mult) {
   const state = playerStore.state;
   const mesh = buildChar(def);
   unitsG.add(mesh);
-  const shieldDome = new THREE.Mesh(
-    SHIELD_DOME_GEO,
-    new THREE.MeshBasicMaterial({
-      color: 5814527,
-      transparent: true,
-      opacity: 0.26,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    })
-  );
+  const shieldDome = new THREE.Mesh(SHIELD_DOME_GEO, createShieldDomeMat());
   shieldDome.position.y = 1.05;
   shieldDome.visible = false;
   mesh.add(shieldDome);
@@ -10849,6 +10909,9 @@ function makeUnit(def, team, mult) {
     guardEnergy: 100,
     guardMax: 100,
     guardBreakT: 0,
+    guardCd: 0,
+    botShieldCd: 0,
+    shieldPulse: 0,
     cds: { atk: 0, skill: 0 },
     fx: { stun: 0, slow: 0, burn: 0, dps: 0, burnSrc: null, shield: 0, shieldT: 0, buf: 1, bufT: 0 },
     swing: 0,
@@ -11027,12 +11090,15 @@ function dealDamage(src, tgt, amount, opts) {
       if (tgt.guardEnergy <= 0) {
         broke = true;
         tgt.guardActive = false;
-        tgt.guardBreakT = 2.5;
+        tgt.guardBreakT = 5.5;
+        tgt.guardCd = 0;
         spawnDmg(tgt.mesh.position, "ЩИТ ПРОБИТ", "shield");
         if (tgt === playerUnit()) syncGuardHud(tgt);
       }
     }
     SND.sfx("shield");
+    tgt.shieldPulse = 1;
+    pulseCombatLight(tgt.mesh.position, 7259903, 3.8, 11);
     ring(tgt.mesh.position, 7259903, 1.35);
     sparks(tgt.mesh.position, 10217727, 6);
     if (!broke) spawnDmg(tgt.mesh.position, "БЛОК", "shield");
@@ -11050,6 +11116,8 @@ function dealDamage(src, tgt, amount, opts) {
     tgt.fx.shield -= abs;
     dmg -= abs;
     shieldAbsorbed = true;
+    tgt.shieldPulse = 1;
+    pulseCombatLight(tgt.mesh.position, 8054527, 3.2, 10);
     ring(tgt.mesh.position, 8054527, 1.25);
     spawnDmg(tgt.mesh.position, "ЩИТ", "shield");
     SND.sfx("shield");
@@ -11481,11 +11549,12 @@ function genericSkill(u, aim, aimV, target) {
       skillFinish(u, 3.5);
       battleStore.units.forEach((t) => {
         if (t.team === u.team && t.alive) {
-          t.fx.shield = Math.max(t.fx.shield, t.max * (0.3 + d.rar * 0.05));
-          t.fx.shieldT = 4;
-          burst(t.mesh.position, d.colors.a, 10);
+          if (grantSkillShield(u, t, t.max * (0.3 + d.rar * 0.05), 4)) {
+            burst(t.mesh.position, d.colors.a, 10);
+          }
         }
       });
+      if (u.team !== "player") u.botShieldCd = 14;
       ring(P, d.colors.a, 6);
       break;
     case "summon": {
@@ -11891,11 +11960,12 @@ function useSkill(u) {
     skillFinish(u, 4);
     units.forEach((t) => {
       if (t.team === u.team && t.alive) {
-        t.fx.shield = Math.max(t.fx.shield, t.max * 0.55);
-        t.fx.shieldT = 4;
-        burst(t.mesh.position, 10338280, 10);
+        if (grantSkillShield(u, t, t.max * 0.55, 4)) {
+          burst(t.mesh.position, 10338280, 10);
+        }
       }
     });
+    if (u.team !== "player") u.botShieldCd = 14;
     ring(u.mesh.position, 10338280, 6);
     spawnDmg(u.mesh.position, "МАТРИЦА", "heal");
   }
@@ -12571,9 +12641,9 @@ function bGuard(on) {
     return;
   }
   const want = !!on;
-  if (want && (u.fx.stun > 0 || (u.guardBreakT || 0) > 0 || u.guardEnergy != null && u.guardEnergy <= 0)) {
+  if (want && (u.fx.stun > 0 || (u.guardBreakT || 0) > 0 || (u.guardCd || 0) > 0 || u.guardEnergy != null && u.guardEnergy <= 0)) {
     u.guardActive = false;
-    if ((u.guardBreakT || 0) > 0) {
+    if ((u.guardBreakT || 0) > 0 || (u.guardCd || 0) > 0) {
       const now = performance.now();
       if (now - _lastGuardSayAt > 900) {
         _lastGuardSayAt = now;
@@ -12585,6 +12655,9 @@ function bGuard(on) {
   }
   const was = !!u.guardActive;
   u.guardActive = want;
+  if (!want && was && !(u.guardBreakT > 0)) {
+    u.guardCd = 1.6;
+  }
   if (want && !was) {
     SND.sfx("shield");
     ring(u.mesh.position, 5814527, 1.15);
@@ -13029,18 +13102,19 @@ function startGameLoop() {
       u.cds.atk = Math.max(0, u.cds.atk - dt);
       u.guardCounterCd = Math.max(0, (u.guardCounterCd || 0) - dt);
       u.guardBreakT = Math.max(0, (u.guardBreakT || 0) - dt);
+      u.guardCd = Math.max(0, (u.guardCd || 0) - dt);
       if (u.guardActive) {
         if (u.fx.stun > 0 || u.guardBreakT > 0 || u.guardEnergy != null && u.guardEnergy <= 0) {
           u.guardActive = false;
         } else if (u.guardEnergy != null) {
-          u.guardEnergy = Math.max(0, u.guardEnergy - 14 * dt);
+          u.guardEnergy = Math.max(0, u.guardEnergy - 20 * dt);
           if (u.guardEnergy <= 0) {
             u.guardActive = false;
-            u.guardBreakT = 2.5;
+            u.guardBreakT = 5.5;
           }
         }
-      } else if (u.guardEnergy != null && u.guardEnergy < (u.guardMax || 100)) {
-        u.guardEnergy = Math.min(u.guardMax || 100, u.guardEnergy + (u.guardBreakT > 0 ? 16 : 26) * dt);
+      } else if (u.guardEnergy != null && u.guardBreakT <= 0 && u.guardCd <= 0 && u.guardEnergy < (u.guardMax || 100)) {
+        u.guardEnergy = Math.min(u.guardMax || 100, u.guardEnergy + 12 * dt);
       }
       if (u.comboT > 0) {
         u.comboT = Math.max(0, u.comboT - dt);
@@ -13070,6 +13144,8 @@ function startGameLoop() {
       if (u.fx.slow > 0) u.fx.slow -= dt;
       if (u.fx.speedBoost > 0) u.fx.speedBoost -= dt;
       if (u.fx.bufT > 0) u.fx.bufT -= dt;
+      if (u.botShieldCd > 0) u.botShieldCd = Math.max(0, u.botShieldCd - dt);
+      if (u.shieldPulse > 0) u.shieldPulse = Math.max(0, u.shieldPulse - dt * 3.5);
       if (u.fx.shieldT > 0) {
         u.fx.shieldT -= dt;
         if (u.fx.shieldT <= 0) u.fx.shield = 0;
@@ -13078,8 +13154,16 @@ function startGameLoop() {
         const domeOn = u.guardActive || u.fx.shield > 0;
         u.shieldDome.visible = domeOn;
         if (domeOn) {
-          u.shieldDome.material.color.setHex(u.guardActive ? 5814527 : 8054527);
-          u.shieldDome.material.opacity = (u.guardActive ? 0.24 : 0.18) + Math.sin(now * 9e-3) * 0.05;
+          const dm = u.shieldDome.material;
+          const colHex = u.guardActive ? 5814527 : 8054527;
+          if (dm.uniforms) {
+            dm.uniforms.uTime.value += dt;
+            dm.uniforms.uPulse.value = u.shieldPulse || 0;
+            dm.uniforms.uColor.value.setHex(colHex);
+          } else {
+            dm.color.setHex(colHex);
+            dm.opacity = (u.guardActive ? 0.24 : 0.18) + Math.sin(now * 9e-3) * 0.05;
+          }
           u.shieldDome.rotation.y += dt * 1.1;
         }
       }
@@ -13451,6 +13535,16 @@ function startGameLoop() {
       }
     }
     for (let ai = 0; ai < battleStore.arenaAnim.length; ai++) battleStore.arenaAnim[ai](now, dt);
+    if (state.gfxQuality !== "low" && battleStore.effects.length < fxLimit * 0.65) {
+      battleStore._ambT = (battleStore._ambT || 0) - dt;
+      if (battleStore._ambT <= 0) {
+        battleStore._ambT = 0.22;
+        const a = Math.random() * 6.283, r = 3 + Math.random() * 16;
+        fxMesh(FX_PLANE, hemi ? hemi.color.getHex() : 10336460, Math.cos(a) * r, 0.25 + Math.random() * 1.4, Math.sin(a) * r, {
+          tex: "glow", life: 1.6, s0: 0.16, s1: 0.04, op: 0.42, bb: 1, vy: 0.55 + Math.random() * 0.4
+        });
+      }
+    }
     if (updateHud) {
       const hc = battleStore.hudCache;
       for (let i = 0; i < _psUnits.length; i++) {
@@ -13540,8 +13634,9 @@ function startGameLoop() {
         const cp3 = Math.cos(battleStore.camPitch), R = camRight(), T = act.mesh.position;
         const E = focusEnemy && focusEnemy.mesh.position;
         _camV1.set(T.x + R.x * 0.9 + (E ? (E.x - T.x) * 0.28 : 0), T.y + 1.5 + (E ? Math.min(0.35, (E.y - T.y) * 0.15) : 0), T.z + R.z * 0.9 + (E ? (E.z - T.z) * 0.28 : 0));
-        const thirdDistance = 13.2;
-        _camV2.set(_camV1.x + thirdDistance * cp3 * Math.sin(battleStore.camYaw), T.y + 1.5 + thirdDistance * Math.sin(battleStore.camPitch) + 1, _camV1.z + thirdDistance * cp3 * Math.cos(battleStore.camYaw));
+        const isPortrait = innerHeight > innerWidth || innerWidth <= 640;
+        const thirdDistance = isPortrait ? 18.2 : 13.8;
+        _camV2.set(_camV1.x + thirdDistance * cp3 * Math.sin(battleStore.camYaw), T.y + (isPortrait ? 2.1 : 1.5) + thirdDistance * Math.sin(battleStore.camPitch) + 1, _camV1.z + thirdDistance * cp3 * Math.cos(battleStore.camYaw));
         const rr = Math.hypot(_camV2.x, _camV2.z);
         if (rr > 40) {
           _camV2.x *= 40 / rr;
