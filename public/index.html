@@ -3757,8 +3757,6 @@ function playGachaReveal(video,src,onFinish,onFallback){
  };
  const framePresented=()=>{
   if(finished)return;
-  // "playing" only means the media clock started. Keep the watchdog alive
-  // until the browser confirms that a decoded video frame reached the screen.
   clearWatch();
  };
  const watchForFrame=()=>{
@@ -3772,24 +3770,15 @@ function playGachaReveal(video,src,onFinish,onFallback){
  const start=()=>{
   if(finished||playRequested||video.readyState<2)return;
   playRequested=true;
-  video.muted=false;video.volume=1;
+  // Muted autoplay is the most reliable mode in Telegram WebView.
+  video.muted=true;video.defaultMuted=true;video.volume=0;
   let attempt;
-  try{attempt=video.play();}catch(e){retryMuted();return;}
-  if(attempt&&typeof attempt.then==='function'){
-   attempt.catch(()=>{if(!finished)retryMuted();});
-  }
+  try{attempt=video.play();}catch(e){finish(true);return;}
+  if(attempt&&typeof attempt.then==='function')attempt.catch(()=>{if(!finished)finish(true);});
  };
- const retryMuted=()=>{
-  if(finished)return;
-  video.muted=true;video.volume=1;
-  let retry;
-  try{retry=video.play();}catch(e){finish(true);return;}
-  if(retry&&typeof retry.catch==='function')retry.catch(()=>finish(true));
- };
- video.muted=false;video.volume=1;video.autoplay=true;video.playsInline=true;video.controls=false;
- video.addEventListener('click',()=>{
-  if(video.muted){video.muted=false;video.volume=1;const p=video.play();if(p&&p.catch)p.catch(()=>{});}
- });
+ video.muted=true;video.defaultMuted=true;video.volume=0;
+ video.autoplay=true;video.playsInline=true;video.controls=false;
+ video.setAttribute('muted','');
  video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
  video.preload='auto';
  video.addEventListener('loadeddata',()=>{start();watchForFrame();});
@@ -3802,9 +3791,6 @@ function playGachaReveal(video,src,onFinish,onFallback){
  video.addEventListener('ended',()=>finish(false),{once:true});
  video.addEventListener('error',()=>finish(true),{once:true});
  video.addEventListener('abort',()=>finish(true),{once:true});
- // Start the fallback timer before assigning the source. A "playing" event
- // alone must never cancel it: some WebViews start the media clock but render
- // only a black frame when decoding fails.
  watchdog=setTimeout(()=>finish(true),12000);
  video.src=src;video.load();
  if(video.readyState>=2){start();watchForFrame();}
@@ -3846,7 +3832,7 @@ function openSkinCrate(){
  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
  $('#modal').classList.add('on','gachaVideoModal');
  $('#modalBox').classList.add('gachaVideoBox');
- SND.gachaAudio(true);
+ // Gacha reveal intentionally runs without audio.
  const revealEl=$('#gRevealVideo');
  const finishReveal=()=>{if(!$('#gRoot'))return;revealEl.pause();revealEl.removeAttribute('src');revealEl.load();SND.gachaAudio(false);show();};
  const fallbackReveal=()=>{
@@ -3916,7 +3902,7 @@ function summon(n){
  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
  $('#modal').classList.add('on','gachaVideoModal');
  $('#modalBox').classList.add('gachaVideoBox');
- SND.gachaAudio(true);
+ // Gacha reveal intentionally runs without audio.
  const revealEl=$('#gRevealVideo');
  const finishReveal=()=>{if(!$('#gRoot'))return;revealEl.pause();revealEl.removeAttribute('src');revealEl.load();SND.gachaAudio(false);showReward(0);};
  const fallbackReveal=()=>{
