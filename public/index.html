@@ -8276,6 +8276,18 @@ sunL.shadow.camera.right = 24;
 sunL.shadow.camera.top = 24;
 sunL.shadow.camera.bottom = -24;
 scene.add(sunL);
+var combatLight = new THREE.PointLight(16777215, 0, 16);
+combatLight.position.set(0, 2, 0);
+scene.add(combatLight);
+function pulseCombatLight(pos, color, intensity, dist) {
+  if (!combatLight || !pos) return;
+  const q = normalizeGfxQuality(playerStore.state && playerStore.state.gfxQuality);
+  if (q === "low") return;
+  combatLight.color.setHex(typeof color === "number" ? color : 16777215);
+  combatLight.position.set(pos.x, (pos.y || 0) + 1.6, pos.z);
+  combatLight.intensity = Math.max(combatLight.intensity, intensity || 4.5);
+  combatLight.distance = dist || 14;
+}
 function applyGraphicsQuality(quality) {
   const q = normalizeGfxQuality(quality || playerStore.state && playerStore.state.gfxQuality);
   const cfg = GFX_PRESETS[q];
@@ -10755,12 +10767,14 @@ function dealDamage(src, tgt, amount, opts) {
     burst(tp, fcol, opts.crit ? 22 : 13);
     ring(tp, opts.crit ? 16765803 : fcol, opts.crit ? 1.55 : 1);
     if (opts.crit) {
-      battleStore.shake = Math.max(battleStore.shake, 0.12);
-      impactStar(tp, 16765803, 1.6);
-      sparks(tp, 16771488, 10);
-      flash(16765803, 0.12);
+      battleStore.shake = Math.max(battleStore.shake, 0.14);
+      pulseCombatLight(tp, 16765803, 4.8, 13);
+      impactStar(tp, 16765803, 1.75);
+      sparks(tp, 16771488, 12);
+      flash(16765803, 0.14);
     } else {
-      impactStar(tp, fcol, 0.8);
+      pulseCombatLight(tp, fcol, 2.2, 8);
+      impactStar(tp, fcol, 0.9);
     }
     if (src && src.def.id === "sol") {
       tgt.fx.burn = 3;
@@ -10785,9 +10799,12 @@ function dealDamage(src, tgt, amount, opts) {
     tgt.deathT = 0;
     tgt.bar.style.display = "none";
     SND.sfx("kill");
-    burst(tp, fcol, 18);
-    ring(tp, fcol, 2.2);
-    impactStar(tp, 16777215, 2);
+    pulseCombatLight(tp, fcol, 6.8, 16);
+    burst(tp, fcol, 22);
+    sparks(tp, 16777215, 14);
+    ring(tp, fcol, 2.6);
+    fxMesh(FX_CYL, fcol, tp.x, 2.1, tp.z, { life: 0.55, s0: [1.1, 4.2, 1.1], s1: [0.08, 5, 0.08], op: 0.72, hi: 1 });
+    impactStar(tp, 16777215, 2.4);
     battleStore.shake = Math.max(battleStore.shake, 0.3);
     if (src && src.team === "player" && tgt.team !== "player") {
       state.kills++;
@@ -10818,9 +10835,35 @@ var PROJ_M = {};
 function getProjMats(pc) {
   return PROJ_M[pc] || (PROJ_M[pc] = [
     new THREE.MeshBasicMaterial({ color: pc }),
-    new THREE.MeshBasicMaterial({ color: pc, transparent: true, opacity: 0.34, depthWrite: false }),
-    new THREE.MeshBasicMaterial({ color: pc, transparent: true, opacity: 0.75, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: pc, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }),
+    new THREE.MeshBasicMaterial({ color: pc, transparent: true, opacity: 0.84, depthWrite: false, blending: THREE.AdditiveBlending })
   ]);
+}
+function projectileImpactFx(pos, color, style) {
+  const fl = -Math.PI / 2;
+  pulseCombatLight(pos, color, 3.2, 10);
+  if (style === "fire") {
+    fxMesh(FX_DOME, 16744192, pos.x, 0.06, pos.z, { life: 0.34, s0: 0.35, s1: 2.1, op: 0.68, ease: 1, hi: 1 });
+    fxMesh(FX_RING, 16766238, pos.x, 0.12, pos.z, { life: 0.36, s0: 0.4, s1: 2.4, op: 0.85, rx: fl, ease: 1 });
+    sparks(pos, 16755200, 7);
+  } else if (style === "ice") {
+    fxMesh(FX_STAR, 10485759, pos.x, pos.y + 0.9, pos.z, { life: 0.3, s0: 0.35, s1: 1.7, op: 0.95, bb: 1, spin: 7, hi: 1 });
+    fxMesh(FX_RING, 13434879, pos.x, 0.12, pos.z, { life: 0.35, s0: 0.35, s1: 2, op: 0.82, rx: fl, ease: 1 });
+    sparks(pos, 13434879, 6);
+  } else if (style === "lightning") {
+    fxBolt(pos.x, pos.z, color, 0.075, 0);
+    sparks(pos, 16770634, 8);
+  } else if (style === "dark") {
+    fxMesh(FX_TORUS, 11167231, pos.x, pos.y + 1, pos.z, { life: 0.34, s0: 1.5, s1: 0.25, op: 0.9, rx: 0.7, spin: -11, hi: 1 });
+    sparks(pos, 9127187, 6);
+  } else if (style === "laser") {
+    impactStar(pos, 16777215, 1.5);
+    fxMesh(FX_RING, color, pos.x, pos.y + 1, pos.z, { life: 0.24, s0: 0.2, s1: 1.5, op: 0.9, bb: 1, hi: 1 });
+    sparks(pos, color, 6);
+  } else {
+    impactStar(pos, color, 1.25);
+    sparks(pos, color, 5);
+  }
 }
 function buildProjectileVisual(u, pc) {
   const pm = getProjMats(pc);
@@ -11398,7 +11441,9 @@ function useSkill(u) {
   burst(u.mesh.position, 16777215, 10);
   u.swing = 1;
   u.aimT = 0.42;
-  battleStore.shake = Math.max(battleStore.shake, 0.16);
+  battleStore.shake = Math.max(battleStore.shake, 0.22);
+  battleStore.fovPunch = -5.5;
+  pulseCombatLight(u.mesh.position, skillColor, 7.5, 18);
   if (id === "kael") {
     skillFinish(u, 0.9);
     u.mesh.position.y += 0.15;
@@ -11635,8 +11680,10 @@ function tryAttack(u) {
       lunge(u, best);
       if (isFinisher) {
         hitStop(42);
-        battleStore.shake = Math.max(battleStore.shake, 0.14);
-        sparks(best.mesh.position, slashCol, 10);
+        battleStore.shake = Math.max(battleStore.shake, 0.16);
+        battleStore.fovPunch = 3.5;
+        pulseCombatLight(best.mesh.position, slashCol, 5.2, 13);
+        sparks(best.mesh.position, slashCol, 12);
       }
       if (u.def.id === "kael") {
         const hit = best.mesh.position.clone();
@@ -12227,6 +12274,8 @@ function bDash() {
   u.dsh = { vx: dx / l * (dist / dur), vz: dz / l * (dist / dur), t: dur, x0: u.mesh.position.x, z0: u.mesh.position.z, q: 1 };
   u.aimYaw = Math.atan2(dx, dz);
   u.aimT = 0.24;
+  battleStore.fovPunch = 5.5;
+  pulseCombatLight(u.mesh.position, u.def?.colors?.a || 16756838, 3.2, 10);
   ring(u.mesh.position, u.def?.colors?.a || 16756838, 0.95);
   burst(u.mesh.position, u.def?.colors?.a || 16756838, 8);
 }
@@ -12951,6 +13000,7 @@ function startGameLoop() {
           const hitRadius = Math.max(1.2, 0.72 * (t.scl || 1) + 0.55);
           if (dx * dx + dy * dy + dz * dz < hitRadius * hitRadius) {
             dealDamage(p.src, t, p.dmg, { basicAttack: p.basicAttack });
+            projectileImpactFx(t.mesh.position, p.src.def.colors.a, p.style);
             hit = true;
             break;
           }
@@ -13079,11 +13129,34 @@ function startGameLoop() {
       }
       syncGuardHud(act);
     }
+    if (combatLight && combatLight.intensity > 0.01) {
+      combatLight.intensity *= Math.max(0, 1 - dt * 7.5);
+      if (combatLight.intensity < 0.02) combatLight.intensity = 0;
+    }
     if (act) {
       marker.visible = act.alive;
       if (act.alive) {
         marker.position.set(act.mesh.position.x, 0.06, act.mesh.position.z);
-        marker.scale.setScalar(act.scl);
+        marker.rotation.z = now * 0.0018;
+        const ultReady = act.skillHits >= 5 && !act.skillActive;
+        marker.scale.setScalar(act.scl * (ultReady ? 1.08 + Math.sin(now * 0.01) * 0.1 : 1));
+        if (ultReady && battleStore.effects.length < fxLimit) {
+          act._ultAuraT = (act._ultAuraT || 0) - dt;
+          if (act._ultAuraT <= 0) {
+            act._ultAuraT = 0.24;
+            const ang = Math.random() * 6.283, rad = 0.65 * act.scl;
+            fxMesh(FX_SPH, act.def.colors.a, act.mesh.position.x + Math.cos(ang) * rad, 0.2, act.mesh.position.z + Math.sin(ang) * rad, { life: 0.55, s0: 1.9, s1: 0.3, op: 0.85, vy: 2.4 });
+          }
+        }
+      }
+      if (battleStore.fovPunch) {
+        battleStore.fovPunch *= Math.max(0, 1 - dt * 8.5);
+        if (Math.abs(battleStore.fovPunch) < 0.05) battleStore.fovPunch = 0;
+      }
+      const targetFov = 68 + (battleStore.fovPunch || 0);
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 14);
+        camera.updateProjectionMatrix();
       }
       battleStore.shake = Math.max(0, battleStore.shake - dt);
       if (state.camMode === "third") {
