@@ -96,6 +96,7 @@ body.in-battle #content,body.in-battle #scr-battle{background:transparent!import
 /* портреты в стекле */
 .face{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
 .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.face.kirby-fullbody img{object-fit:contain;padding:7px 9px;box-sizing:border-box;}
 .face .rt{position:absolute;top:9px;right:9px;width:8px;height:8px;transform:rotate(45deg);z-index:2}
 .r1{--rc:var(--r1)}.r2{--rc:var(--r2)}.r3{--rc:var(--r3)}.r4{--rc:var(--r4)}.r5{--rc:var(--r5)}
 .face{border-color:color-mix(in srgb,var(--rc) 40%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--rc) 18%,transparent),0 10px 30px -14px color-mix(in srgb,var(--rc) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.1)}
@@ -657,6 +658,18 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 .rankedResultActions .btn{min-height:54px;font-size:14px;letter-spacing:.8px;font-weight:900;box-shadow:0 8px 24px rgba(25,105,255,.35)}
 #modal .box.ranked-result-loss .rankedResultActions .btn{box-shadow:0 8px 24px rgba(220,45,65,.3)}
 @media(max-width:520px){#modal{padding:8px}#modal .box.ranked-result-win,#modal .box.ranked-result-loss{width:100%;max-height:calc(100dvh - 16px);padding:14px;border-radius:20px}.rankedResultActions .btn{min-height:58px;font-size:13px}}
+
+/* Gacha rewards: full-body character/skin showcase over the reveal video. */
+.gRoot.gRewardShowcase{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));overflow:hidden;background:#070711}
+.gRewardShowcase .gRewardBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.82}
+.gRewardShowcase:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,15,.58),rgba(5,5,15,.08) 38%,rgba(5,5,15,.22) 68%,rgba(5,5,15,.88));pointer-events:none}
+.gRewardShowcase .gRewardHeading,.gRewardShowcase .gRewardModel,.gRewardShowcase .gRewardActions{position:relative;z-index:2}
+.gRewardShowcase .gRewardHeading{text-align:center;text-shadow:0 2px 16px #000;max-width:94vw}
+.gRewardShowcase .gRewardHeading h2{margin:2px 0 6px;font-size:clamp(20px,4vw,30px);letter-spacing:1.4px}
+.gRewardShowcase .gRewardModel{display:block;width:min(78vw,440px);height:min(68vh,680px);object-fit:contain;filter:drop-shadow(0 12px 30px rgba(0,0,0,.68));flex:1 1 auto;min-height:0}
+.gRewardShowcase .gRewardActions{display:flex;gap:12px;width:min(94vw,440px);justify-content:center;flex:0 0 auto}
+.gRewardShowcase .gRewardActions .btn{flex:1;min-height:54px;font-weight:900;letter-spacing:.7px}
+@media(max-width:520px){.gRewardShowcase{padding-left:12px;padding-right:12px}.gRewardShowcase .gRewardModel{width:min(88vw,390px);height:min(67vh,620px)}.gRewardShowcase .gRewardActions{width:100%;gap:8px}}
 </style>
 </head>
 <body class="pc">
@@ -3229,7 +3242,7 @@ if(lv.bi===2){
 /* ---------- ui ---------- */
 const $=s=>document.querySelector(s);
 const hx=c=>'#'+c.toString(16).padStart(6,'0');
-function face(d,cls){const sk=equippedSkin(d.id),p=sk?sk.primary:hx(d.colors.p),ac=sk?sk.accent:hx(d.colors.a);return '<div class="face r'+d.rar+' '+(cls||'')+'" style="background:radial-gradient(120% 90% at 30% 15%,'+ac+'aa,transparent 60%),linear-gradient(160deg,'+p+',#0a0a0c 78%)"><img data-pid="'+d.id+'" src="'+(PORTRAIT[d.id]||(pioSched(),BLANK))+'"><span class="rt"></span></div>';}
+function face(d,cls){const sk=equippedSkin(d.id),p=sk?sk.primary:hx(d.colors.p),ac=sk?sk.accent:hx(d.colors.a);return '<div class="face r'+d.rar+' '+(d.id==='kirby'?'kirby-fullbody ':'')+(cls||'')+'" style="background:radial-gradient(120% 90% at 30% 15%,'+ac+'aa,transparent 60%),linear-gradient(160deg,'+p+',#0a0a0c 78%)"><img data-pid="'+d.id+'" src="'+(PORTRAIT[d.id]||(pioSched(),BLANK))+'"><span class="rt"></span></div>';}
 function pips(r){return '<span class="pips r'+r+'"><i></i><i></i><i></i><i></i><i></i></span>';}
 let curScreen='boot';
 function show(name){
@@ -3747,8 +3760,8 @@ function openSkinCrate(){
  const show=()=>{
   if(!$('#gRoot'))return;
   gClear();SND.stopBuild();SND.sfx('gCard',sk.rar+1);
-  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen"><div class="gStars"></div><h2>'+(isNew?'НОВЫЙ СКИН':'ДУБЛИКАТ СКИНА')+'</h2><div class="card glass gSkinIn" style="margin:14px 0;padding:20px;text-align:center;border-color:'+sk.primary+'88;box-shadow:0 0 34px '+col+'66"><div style="font-size:12px;letter-spacing:2px;color:'+sk.primary+';font-weight:800">'+['','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕНДАРНЫЙ'][sk.rar]+'</div><h3 style="margin:10px 0">'+sk.name+'</h3><div class="mut">Персонаж: '+ch.name+'</div><div class="skinRevealPreview" id="skinRevealPreview"><span class="mut">ЗАГРУЗКА 3D-МОДЕЛИ…</span></div></div><div class="gBtns"><button class="btn" id="skinClaim">ЗАБРАТЬ</button><button class="btn primary big" id="skinChoose">ВЫБРАТЬ</button></div></div>';
-  try{const shot=renderModelPreviewImage(ch,sk,360,360);const pv=$('#skinRevealPreview');if(pv)pv.innerHTML='<img alt="'+sk.name+'" src="'+shot+'" style="width:100%;height:100%;object-fit:contain;display:block">';}catch(e){const pv=$('#skinRevealPreview');if(pv)pv.textContent='3D-предпросмотр недоступен';}
+  box.innerHTML='<div id="gRoot" class="gRoot gRewardShowcase"><video class="gRewardBg" autoplay muted loop playsinline preload="auto" src="'+revealVideo+'"></video><div class="gRewardHeading"><div class="mut">'+['','РЕДКИЙ','ЭПИЧЕСКИЙ','ЛЕГЕНДАРНЫЙ'][sk.rar]+' ОБЛИК</div><h2>'+(isNew?'НОВЫЙ ОБЛИК':'ДУБЛИКАТ ОБЛИКА')+'</h2><div>'+sk.name+'</div><div class="mut">Персонаж: '+ch.name+'</div></div><img class="gRewardModel" id="skinRewardModel" alt="'+sk.name+'"><div class="gRewardActions"><button class="btn" id="skinClaim">ЗАБРАТЬ</button><button class="btn primary" id="skinChoose">ВЫБРАТЬ</button></div></div>';
+  try{const shot=renderModelPreviewImage(ch,sk,480,720);const pv=$('#skinRewardModel');if(pv)pv.src=shot;}catch(e){const pv=$('#gRoot');if(pv)pv.insertAdjacentHTML('beforeend','<div class="mut">3D-предпросмотр недоступен</div>');}
   $('#skinClaim').onclick=()=>{gClose();say2(isNew?'СКИН ДОБАВЛЕН В КОЛЛЕКЦИЮ':'ДУБЛИКАТ ОБМЕНЯН НА МОНЕТЫ');};
   $('#skinChoose').onclick=()=>{state.skinEquipped[sk.charId]=sk.id;refreshPortrait(sk.charId);save();renderSummon();renderCur();gClose();say2('ОБЛИК ВЫБРАН И НАДЕТ');};
  };
@@ -3768,7 +3781,7 @@ function openSkinCrate(){
  revealEl.onended=finishReveal;
  revealEl.onerror=finishReveal;
  const playAttempt=revealEl.play();
- if(playAttempt&&playAttempt.catch)playAttempt.catch(()=>{revealEl.muted=true;const retry=revealEl.play();if(retry&&retry.catch)retry.catch(finishReveal);});
+ if(playAttempt&&playAttempt.catch)playAttempt.catch(finishReveal);
  SND.stopBuild();
 }
 function summon(n){
@@ -3801,7 +3814,8 @@ function summon(n){
   if(!$('#gRoot'))return;
   rewardIndex=index;gClear();SND.stopBuild();
   const r=res[index];
-  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gRewardScreen"><div class="gStars"></div><h2>ПЕРСОНАЖ ПОЛУЧЕН</h2><div class="crateSingleCard">'+gCardHtml(r,index,false)+'</div><div class="crateRewardActions"><button class="btn" id="crateClaim">ЗАБРАТЬ</button><button class="btn primary" id="crateTeam">В ОТРЯД</button></div></div>';
+  box.innerHTML='<div id="gRoot" class="gRoot gRewardShowcase"><video class="gRewardBg" autoplay muted loop playsinline preload="auto" src="'+revealVideo+'"></video><div class="gRewardHeading"><div class="mut">'+RARN[r.def.rar]+'</div><h2>ПЕРСОНАЖ ПОЛУЧЕН</h2><div>'+r.def.name+'</div><div class="mut">'+(r.isNew?'НОВЫЙ ПЕРСОНАЖ':'+5 КРИСТАЛЛОВ')+'</div></div><img class="gRewardModel" id="characterRewardModel" alt="'+r.def.name+'"><div class="gRewardActions"><button class="btn" id="crateClaim">ЗАБРАТЬ</button><button class="btn primary" id="crateTeam">В ОТРЯД</button></div></div>';
+  try{const shot=renderModelPreviewImage(r.def,equippedSkin(r.def.id),480,720);const pv=$('#characterRewardModel');if(pv)pv.src=shot;}catch(e){const pv=$('#gRoot');if(pv)pv.insertAdjacentHTML('beforeend','<div class="mut">3D-предпросмотр недоступен</div>');}
   const advance=()=>{if(index+1<res.length)showReward(index+1);else finishSummon();};
   $('#crateClaim').onclick=advance;
   $('#crateTeam').onclick=()=>{
