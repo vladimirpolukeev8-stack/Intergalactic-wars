@@ -5165,20 +5165,40 @@ function addSkinForm(g, def, sk) {
 }
 function buildMotionRig(g) {
   if (g && g.userData.manualMotionRig && g.userData.motionRig) return;
-  const rig = { legs: [], arms: [], heads: [], torsos: [], time: 0 };
+  const rig = { legs: [], arms: [], heads: [], torsos: [], time: 0, runBlend: 0, guardBlend: 0, stepSign: 1 };
   g.updateMatrixWorld(true);
   const meshes = [];
   g.traverse((o) => {
     if (o.isMesh && !o.userData.skinDecor) meshes.push(o);
   });
   const pivots = {};
-  const getPivot = (key, x, y) => {
+  const subPivots = {};
+  const addedKeys = new Set();
+  const getPivot = (key, x, y, list, side) => {
     if (!pivots[key]) {
       const p = new THREE.Group();
       p.position.set(x, y, 0);
       g.add(p);
       g.updateMatrixWorld(true);
       pivots[key] = p;
+      let sub = null;
+      if (key.startsWith("leg")) {
+        sub = new THREE.Group();
+        sub.position.set(0, -0.34, 0);
+        p.add(sub);
+        g.updateMatrixWorld(true);
+        subPivots[key] = sub;
+      } else if (key.startsWith("arm")) {
+        sub = new THREE.Group();
+        sub.position.set(0, -0.26, 0);
+        p.add(sub);
+        g.updateMatrixWorld(true);
+        subPivots[key] = sub;
+      }
+      if (!addedKeys.has(key)) {
+        addedKeys.add(key);
+        list.push({ pivot: p, sub, side });
+      }
     }
     return pivots[key];
   };
@@ -5194,36 +5214,46 @@ function buildMotionRig(g) {
     if (skip) return;
     const w = o.getWorldPosition(new THREE.Vector3()), scale = Math.max(1e-3, g.scale.y || 1), nx = w.x / scale, ny = w.y / scale;
     const box = new THREE.Box3().setFromObject(o), sz = box.getSize(new THREE.Vector3());
-    if (Math.max(sz.x, sz.y, sz.z) / scale < 0.065) return;
-    let key = null, px = 0, py = 0, list = null;
-    if (ny > 0.1 && ny < 0.78 && Math.abs(nx) > 0.065) {
-      const side = nx < 0 ? -1 : 1;
+    if (Math.max(sz.x, sz.y, sz.z) / scale < 0.05) return;
+    let key = null, px = 0, py = 0, list = null, side = nx < 0 ? -1 : 1, useSub = false;
+    if (ny >= -0.05 && ny < 0.8 && Math.abs(nx) > 0.05) {
       key = "leg" + side;
       px = side * 0.16;
-      py = 0.76;
+      py = 0.78;
       list = rig.legs;
-    } else if (ny > 0.78 && ny < 1.52 && Math.abs(nx) > 0.27) {
-      const side = nx < 0 ? -1 : 1;
+      useSub = ny < 0.44;
+    } else if (ny >= 0.72 && ny < 1.54 && Math.abs(nx) > 0.2) {
       key = "arm" + side;
-      px = side * 0.36;
-      py = 1.34;
+      px = side * 0.35;
+      py = 1.36;
       list = rig.arms;
-    } else if (ny > 1.48 && ny < 2.25 && Math.abs(nx) < 0.39) {
+      useSub = ny < 1.08;
+    } else if (ny >= 1.48 && ny < 2.3 && Math.abs(nx) < 0.42) {
       key = "head";
       px = 0;
-      py = 1.58;
+      py = 1.56;
       list = rig.heads;
-    } else if (ny > 0.78 && ny < 1.48 && Math.abs(nx) < 0.24) {
+      side = 0;
+    } else if (ny >= 0.76 && ny < 1.5 && Math.abs(nx) <= 0.24) {
       key = "torso";
       px = 0;
       py = 1.04;
       list = rig.torsos;
+      side = 0;
     }
     if (!key) return;
-    const pivot = getPivot(key, px, py);
-    pivot.attach(o);
-    list.push({ pivot, side: nx < 0 ? -1 : 1 });
+    const pivot = getPivot(key, px, py, list, side);
+    const target = useSub && subPivots[key] ? subPivots[key] : pivot;
+    target.attach(o);
   });
+  const wg = g.userData.wg;
+  const rightArm = rig.arms.find((a) => a.side > 0);
+  if (wg && rightArm && wg.parent === g) {
+    (rightArm.sub || rightArm.pivot).attach(wg);
+    g.userData.wgAttached = true;
+    g.userData.wgBaseRx = wg.rotation.x;
+    g.userData.wgBaseRz = wg.rotation.z;
+  }
   g.userData.motionRig = rig;
 }
 var SKILL_ANIM = { kael: "slam", borr: "slam", shrek: "slam", kratos: "slam", vega: "burst", atlas: "burst", kirby: "burst", nyx: "dash", sonic: "dash", spider: "dash", saitama: "dash", echo: "shoot", lyra: "shoot", katniss: "shoot", sol: "shoot", mira: "shoot", dorn: "summon", vader: "clutch" };
@@ -5232,11 +5262,16 @@ CHARS.forEach((c) => {
 });
 var sm01 = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 var lrp = (a, b, t) => a + (b - a) * t;
-function animateCharacterModel(g, dt, moving, swing, style, cast, cat, ct) {
+function animateCharacterModel(g, dt, moving, swing, style, cast, cat, ct, extra) {
   const rig = g && g.userData.motionRig;
   if (!rig) return;
   const ud = g.userData, w = cast || 0;
   ct = ct || 0;
+  const ex = extra || {};
+  const comboStep = ex.comboStep || 1;
+  const guarding = !!ex.guard;
+  const flinch = Math.max(0, Math.min(1, ex.flinch || 0));
+  const dashing = !!ex.dashing;
   if (ud.skinRarityFx) {
     ud.skinRarityFx.rotation.y += dt * (0.65 + (ud.skinRarityFx.userData.rarity || 1) * 0.38);
     if (ud.skinSpawnT < 0.72) {
@@ -5247,127 +5282,226 @@ function animateCharacterModel(g, dt, moving, swing, style, cast, cat, ct) {
     }
   }
   if (!ud.bs) ud.bs = g.scale.y;
-  const run = cat === "dash" ? w : 0;
-  rig.time += dt * (moving ? 9.2 : 1.35 + 7.8 * run);
-  const stride = Math.max(moving ? 1 : 0.1, run), phase = rig.time, att = Math.max(0, Math.min(1, swing || 0)), p = 1 - att;
+  const runTarget = moving || dashing || (cat === "dash" && w > 0.2) ? 1 : 0;
+  rig.runBlend = lrp(rig.runBlend || 0, runTarget, Math.min(1, dt * 11));
+  rig.guardBlend = lrp(rig.guardBlend || 0, guarding ? 1 : 0, Math.min(1, dt * 14));
+  const gb = rig.guardBlend;
+  const rb = rig.runBlend;
+  const dashCast = cat === "dash" ? w : 0;
+  const spdRate = dashing ? 15.5 : moving ? 10.8 : 2.1 + 7.5 * dashCast;
+  rig.time += dt * spdRate;
+  const phase = rig.time;
+  const att = Math.max(0, Math.min(1, swing || 0)), p = 1 - att;
   let wd = 0, st = 0;
   if (att > 0) {
-    if (p < 0.28) wd = sm01(p / 0.28);
-    else if (p < 0.55) {
-      const t = sm01((p - 0.28) / 0.27);
+    if (p < 0.24) wd = sm01(p / 0.24);
+    else if (p < 0.52) {
+      const t = sm01((p - 0.24) / 0.28);
       wd = 1 - t;
       st = t;
     } else {
-      const r = (p - 0.55) / 0.45, hold = style === "staff" ? 0.35 : 0;
+      const r = (p - 0.52) / 0.48, hold = style === "staff" ? 0.3 : 0.1;
       st = r < hold ? 1 : 1 - sm01((r - hold) / (1 - hold));
     }
   }
-  const env = att > 0 ? Math.min(1, Math.min(att, p) * 7) : 0;
+  const env = att > 0 ? Math.min(1, Math.min(att, p) * 8) : 0;
   if (att > (ud.ls || 0) + 0.3) ud.ps = -(ud.ps || 1);
   ud.ls = att;
-  const ps = ud.ps || 1;
+  const ps = comboStep === 2 ? -1 : comboStep === 1 ? 1 : (ud.ps || 1);
   const rec = ct > 0.45 ? Math.exp(-(ct - 0.45) * 7) : 0;
+  const breath = Math.sin(phase * 0.9);
   rig.legs.forEach((q) => {
-    const sw = Math.sin(phase + (q.side < 0 ? 0 : Math.PI));
-    q.pivot.rotation.x = sw * 0.62 * stride;
-    q.pivot.rotation.z = q.side * 0.035 * stride;
+    const legPh = phase + (q.side < 0 ? 0 : Math.PI);
+    const sw = Math.sin(legPh);
+    const lift = Math.max(0, Math.cos(legPh));
+    let hipX = sw * 0.76 * rb;
+    let hipZ = q.side * (0.04 + 0.08 * gb);
+    let kneeX = (0.14 + lift * 0.92 + Math.max(0, -sw) * 0.32) * rb + 0.24 * gb;
+    if (dashing) {
+      hipX = sw * 0.92;
+      kneeX = 0.45 + lift * 0.85;
+    }
+    if (att > 0 && comboStep === 3) {
+      hipX = lrp(hipX, q.side > 0 ? -0.32 * st : 0.28 * st, env * 0.7);
+      kneeX = lrp(kneeX, 0.35 * st, env * 0.7);
+    }
+    q.pivot.rotation.x = hipX;
+    q.pivot.rotation.z = hipZ;
+    if (q.sub) q.sub.rotation.x = kneeX;
   });
   rig.arms.forEach((q) => {
     const sd = q.side;
-    let x = Math.sin(phase + (sd < 0 ? Math.PI : 0)) * 0.3 * stride * (1 - env), z = sd * 0.08 * stride;
+    const armPh = phase + (sd < 0 ? Math.PI : 0);
+    const sw = Math.sin(armPh);
+    const runArmX = sw * 0.84 * rb * (1 - env);
+    const idleArmX = breath * 0.04 * (1 - rb);
+    let x = runArmX + idleArmX;
+    let z = sd * (0.07 + 0.08 * rb);
+    let elX = -(0.18 * (1 - rb) + (0.62 + Math.max(0, -sw) * 0.52) * rb) * (1 - env);
+    if (dashing) {
+      x = 0.82;
+      z = sd * 0.22;
+      elX = -0.35;
+    }
     if (att > 0) {
-      let X = 0, Z = 0;
+      let X = 0, Z = 0, EX = -0.25;
       if (style === "sword") {
-        if (sd > 0) {
-          X = -2.4 * wd - 0.5 * st;
-          Z = 0.5 * wd - 0.8 * st;
+        if (comboStep === 3) {
+          X = -2.65 * wd + 0.45 * st;
+          Z = sd > 0 ? 0.3 * wd - 0.55 * st : -0.2 * wd + 0.2 * st;
+          EX = -0.95 * wd - 0.12 * st;
+        } else if (comboStep === 2) {
+          if (sd > 0) {
+            X = -0.9 * wd - 1.55 * st;
+            Z = -0.85 * wd + 0.95 * st;
+            EX = -0.8 * wd - 0.15 * st;
+          } else {
+            X = -0.5 * wd + 0.4 * st;
+            Z = 0.35 * wd;
+            EX = -0.65;
+          }
         } else {
-          X = 0.4 * wd - 0.3 * st;
-          Z = 0.3 * wd;
+          if (sd > 0) {
+            X = -2.35 * wd + 0.35 * st;
+            Z = 0.7 * wd - 0.95 * st;
+            EX = -0.85 * wd - 0.1 * st;
+          } else {
+            X = 0.45 * wd - 0.35 * st;
+            Z = 0.28 * wd;
+            EX = -0.6;
+          }
         }
       } else if (style === "hammer") {
-        X = -2.8 * wd - 0.35 * st;
-        Z = 0.12 * wd;
+        X = -2.85 * wd + 0.42 * st;
+        Z = 0.14 * wd;
+        EX = -0.95 * wd - 0.15 * st;
       } else if (style === "staff") {
         if (sd > 0) {
-          X = -0.5 * wd - 1.55 * st;
-          Z = 0.25 * wd;
+          X = -0.65 * wd - 1.75 * st;
+          Z = 0.28 * wd - 0.18 * st;
+          EX = -0.75 * wd - 0.18 * st;
         } else {
-          X = -0.3 * wd - 0.7 * st;
+          X = -0.35 * wd - 0.85 * st;
+          EX = -0.65 * (wd + st);
         }
       } else if (style === "bow") {
         if (sd < 0) {
-          X = -1.5 * wd - 1.55 * st + 0.2 * st * st;
-          Z = -0.05;
+          X = -1.55 * wd - 1.6 * st + 0.2 * st * st;
+          Z = -0.06;
+          EX = -0.15;
         } else {
-          X = -1.1 * wd - 0.9 * st;
-          Z = 0.8 * wd + 0.2 * st;
+          X = -1.25 * wd - 0.85 * st;
+          Z = 0.85 * wd + 0.22 * st;
+          EX = -1.35 * wd - 0.45 * st;
         }
+      } else if (comboStep === 3) {
+        X = -2.45 * wd + 0.35 * st;
+        Z = sd * (0.35 * wd - 0.25 * st);
+        EX = -1.05 * wd - 0.15 * st;
       } else if (sd === ps) {
-        X = 0.7 * wd - 1.5 * st;
+        X = 0.75 * wd - 1.85 * st;
+        Z = sd * (0.28 * wd - 0.45 * st);
+        EX = -1.2 * wd - 0.08 * st;
       } else {
-        X = -0.4 * wd + 0.4 * st;
+        X = -0.55 * wd + 0.45 * st;
+        Z = sd * 0.22;
+        EX = -0.85;
       }
-      x += X;
-      z += sd * Z;
+      x = lrp(x, X, env);
+      z = lrp(z, sd * Z, env);
+      elX = lrp(elX, EX, env);
+    }
+    if (gb > 0.01) {
+      x = lrp(x, -0.98, gb);
+      z = lrp(z, -sd * 0.38, gb);
+      elX = lrp(elX, -1.18, gb);
+    }
+    if (flinch > 0.01) {
+      x -= 0.45 * flinch;
+      z += sd * 0.38 * flinch;
+      elX = lrp(elX, -0.45, flinch);
     }
     if (w > 0) {
-      let cx = 0, cz = 0;
+      let cx = 0, cz = 0, cex = -0.35;
       if (cat === "slam") {
-        cx = -2.9 + 2.55 * sm01((ct - 0.2) / 0.2);
+        cx = -2.9 + 2.6 * sm01((ct - 0.2) / 0.2);
         cz = sd * 0.15;
+        cex = ct < 0.24 ? -0.9 : -0.15;
       } else if (cat === "burst") {
         cx = -2.6;
-        cz = sd * (0.7 + 0.1 * Math.sin(ct * 10));
+        cz = sd * (0.72 + 0.12 * Math.sin(ct * 10));
+        cex = -0.45;
       } else if (cat === "dash") {
-        cx = 0.9;
-        cz = sd * 0.1;
+        cx = 0.95;
+        cz = sd * 0.14;
+        cex = -0.35;
       } else if (cat === "shoot") {
-        cx = -0.9 - 0.6 * sm01(ct / 0.4) - 0.35 * rec;
-        cz = sd * 0.05;
+        cx = -0.95 - 0.65 * sm01(ct / 0.4) - 0.35 * rec;
+        cz = sd * 0.06;
+        cex = -0.25;
       } else if (cat === "summon") {
-        cx = -0.5;
+        cx = -0.65;
         cz = sd * 1.25;
+        cex = -0.5;
       } else if (cat === "clutch") {
         if (sd > 0) {
           cx = -1.65;
           cz = -0.1;
+          cex = -0.35;
         } else {
-          cx = -0.2;
+          cx = -0.25;
           cz = sd * 0.25;
+          cex = -0.65;
         }
       }
       x = lrp(x, cx, w);
       z = lrp(z, cz, w);
+      elX = lrp(elX, cex, w);
     }
     q.pivot.rotation.x = x;
     q.pivot.rotation.z = z;
+    if (q.sub) q.sub.rotation.x = elX;
   });
-  let hx2 = 0, hz = 0;
+  let hx2 = -0.14 * rb - 0.24 * flinch, hz = 0;
   if (att > 0) {
     if (style === "staff") {
-      hx2 = 0.12 * st - 0.08 * wd;
+      hx2 += 0.12 * st - 0.08 * wd;
       hz = 0.1 * st;
     } else if (style === "bow") hz = -0.1 * (wd + st);
+    else if (comboStep === 3) hx2 += -0.14 * wd + 0.18 * st;
   }
   if (w > 0 && cat === "burst") hx2 = lrp(hx2, -0.3, w);
   rig.heads.forEach((q) => {
-    q.pivot.rotation.x = Math.sin(phase * 0.72) * 0.035 * (moving ? 1.6 : 1) + hx2;
-    q.pivot.rotation.y = Math.sin(phase * 0.48) * 0.045;
+    q.pivot.rotation.x = Math.sin(phase * 0.72) * 0.03 * (moving ? 1.5 : 1) + hx2;
+    q.pivot.rotation.y = Math.sin(phase * 0.48) * 0.05 * (1 - rb) - Math.sin(phase) * 0.08 * rb;
     q.pivot.rotation.z = Math.sin(phase * 0.61) * 0.018 + hz;
   });
-  let tx = 0, ty = 0;
+  let tx = (dashing ? 0.42 : 0.21) * rb + breath * 0.02 * (1 - rb) - 0.34 * flinch - 0.08 * gb;
+  let ty = -Math.sin(phase) * 0.16 * rb;
   if (att > 0) {
-    if (style === "sword") ty = 0.35 * wd - 0.45 * st;
-    else if (style === "hammer") tx = -0.15 * wd + 0.5 * st;
-    else if (style === "staff") ty = -0.12 * st;
-    else if (style === "bow") ty = -0.25 * (wd + st) + 0.35 * st;
-    else ty = ps * (0.3 * wd - 0.35 * st);
+    if (style === "sword") {
+      if (comboStep === 3) {
+        tx += -0.22 * wd + 0.42 * st;
+        ty = lrp(ty, 0.15 * wd - 0.18 * st, env);
+      } else if (comboStep === 2) {
+        ty = lrp(ty, -0.42 * wd + 0.52 * st, env);
+        tx += 0.14 * st;
+      } else {
+        ty = lrp(ty, 0.42 * wd - 0.55 * st, env);
+        tx += 0.14 * st;
+      }
+    } else if (style === "hammer") tx += -0.18 * wd + 0.52 * st;
+    else if (style === "staff") ty = lrp(ty, -0.16 * st, env);
+    else if (style === "bow") ty = lrp(ty, -0.28 * (wd + st) + 0.36 * st, env);
+    else {
+      ty = lrp(ty, ps * (0.36 * wd - 0.48 * st), env);
+      tx += 0.16 * st;
+    }
   }
   if (w > 0) {
     let cx = 0;
-    if (cat === "slam") cx = ct < 0.3 ? -0.2 : 0.5;
-    else if (cat === "burst") cx = -0.12;
+    if (cat === "slam") cx = ct < 0.3 ? -0.2 : 0.52;
+    else if (cat === "burst") cx = -0.14;
     else if (cat === "dash") cx = 0.55;
     else if (cat === "shoot") cx = ct < 0.45 ? 0.1 : -0.2 * rec;
     else if (cat === "summon") cx = -0.1;
@@ -5375,36 +5509,47 @@ function animateCharacterModel(g, dt, moving, swing, style, cast, cat, ct) {
     ty = lrp(ty, 0, w);
   }
   rig.torsos.forEach((q) => {
-    q.pivot.rotation.x = Math.sin(phase * 2) * 0.025 * stride + tx;
-    q.pivot.rotation.z = Math.sin(phase) * 0.025 * stride;
+    q.pivot.rotation.x = Math.sin(phase * 2) * 0.03 * rb + tx;
+    q.pivot.rotation.z = Math.sin(phase) * 0.055 * rb;
     q.pivot.rotation.y = ty;
   });
   const wg = ud.wg;
   if (wg) {
-    let wx = -0.28, wz = 0;
-    if (att > 0) {
-      if (style === "sword") {
-        wx = -0.28 - 1 * wd + 0.9 * st;
-        wz = 0.35 * st - 0.2 * wd;
-      } else if (style === "hammer") {
-        wx = -0.28 - 1.5 * wd + 0.7 * st;
-      } else if (style === "staff") {
-        wx = -0.28 - 0.4 * wd - 1.1 * st;
-      } else if (style === "bow") {
-        wx = -0.28 - 0.3 * (wd + st);
-      } else {
-        wx = -0.28 - Math.sin(att * Math.PI) * 1.45;
-        wz = Math.sin(att * Math.PI) * 0.18;
+    if (ud.wgAttached) {
+      let wx = (ud.wgBaseRx || 0) + (att > 0 ? (style === "sword" || style === "hammer" ? -0.35 * wd + 0.55 * st : -0.25 * st) : 0);
+      let wz = (ud.wgBaseRz || 0) + (att > 0 && style === "sword" ? (comboStep === 2 ? -0.35 : 0.35) * st : 0);
+      wg.rotation.x = wx;
+      wg.rotation.z = wz;
+    } else {
+      let wx = -0.28, wz = 0;
+      if (att > 0) {
+        if (style === "sword") {
+          wx = -0.28 - 1 * wd + 0.9 * st;
+          wz = (comboStep === 2 ? -0.38 : 0.38) * st - 0.2 * wd;
+        } else if (style === "hammer") {
+          wx = -0.28 - 1.5 * wd + 0.7 * st;
+        } else if (style === "staff") {
+          wx = -0.28 - 0.4 * wd - 1.1 * st;
+        } else if (style === "bow") {
+          wx = -0.28 - 0.3 * (wd + st);
+        } else {
+          wx = -0.28 - Math.sin(att * Math.PI) * 1.45;
+          wz = Math.sin(att * Math.PI) * 0.18;
+        }
       }
+      if (w > 0) wx = lrp(wx, cat === "slam" || cat === "burst" ? -1.4 : -0.9, w);
+      wg.rotation.x = wx;
+      wg.rotation.z = wz;
     }
-    if (w > 0) wx = lrp(wx, cat === "slam" || cat === "burst" ? -1.4 : -0.9, w);
-    wg.rotation.x = wx;
-    wg.rotation.z = wz;
   }
-  const sq = style === "hammer" && att > 0 && p > 0.46 && p < 0.7 ? Math.max(0, 1 - Math.abs(p - 0.58) / 0.12) : 0, bs = ud.bs, pul = cat === "burst" ? 1 + 0.05 * Math.sin(ct * 14) * w : 1;
-  g.scale.set(bs * pul, bs * pul * (1 - 0.04 * sq), bs * pul);
+  const sq = (style === "hammer" || comboStep === 3) && att > 0 && p > 0.44 && p < 0.7 ? Math.max(0, 1 - Math.abs(p - 0.56) / 0.12) : 0;
+  const bs = ud.bs, pul = cat === "burst" ? 1 + 0.05 * Math.sin(ct * 14) * w : 1;
+  g.scale.set(bs * pul, bs * pul * (1 - 0.05 * sq), bs * pul);
+  const strideBob = Math.abs(Math.sin(phase)) * 0.095 * rb + (0.5 + 0.5 * breath) * 0.016 * (1 - rb);
+  const finisherHop = att > 0 && comboStep === 3 ? Math.sin(Math.min(1, p / 0.55) * Math.PI) * 0.22 : 0;
+  ud.runBob = strideBob + finisherHop;
   ud.cy = w > 0 ? cat === "slam" ? 1.8 * Math.sin(Math.min(1, ct / 0.45) * Math.PI) * w : cat === "burst" ? (0.35 + 0.1 * Math.sin(ct * 9)) * w : 0 : 0;
-  g.rotation.x = cat === "dash" ? 0.38 * w : 0;
+  g.rotation.x = dashing ? 0.22 : cat === "dash" ? 0.38 * w : 0;
 }
 function addReferenceHeroDetails(g, id) {
   const mat = (c, metal = 0, rough = 0.65, em = 0) => M(c, rough, metal, em);
@@ -8713,6 +8858,23 @@ function sparks(pos, color, n) {
     battleStore.effects.push({ mesh: m, kind: "p" });
   }
 }
+var FX_SLASH = new THREE.RingGeometry(0.62, 1.38, 16, 1, -1.15, 2.3);
+function slashArc(pos, yaw, color, scale, comboStep) {
+  const s = scale || 1;
+  const rx = comboStep === 3 ? -0.35 : -Math.PI / 2 + (comboStep === 2 ? -0.32 : 0.32);
+  const rz = comboStep === 2 ? -0.45 : comboStep === 3 ? 0 : 0.45;
+  fxMesh(FX_SLASH, color, pos.x + Math.sin(yaw) * 0.75 * s, pos.y + 1.05 * s, pos.z + Math.cos(yaw) * 0.75 * s, {
+    life: comboStep === 3 ? 0.28 : 0.2,
+    s0: s * 0.85,
+    s1: s * (comboStep === 3 ? 1.85 : 1.45),
+    op: comboStep === 3 ? 0.92 : 0.76,
+    rx,
+    ry: yaw,
+    rz,
+    spy: comboStep === 2 ? -9.5 : 9.5,
+    hi: 1
+  });
+}
 function ring(pos, color, r) {
   fxMesh(FX_RING, color, pos.x, 0.08, pos.z, { life: 0.6, s0: r, s1: r * 2.2, op: 0.75, rx: -Math.PI / 2 });
 }
@@ -10035,12 +10197,15 @@ function aiDodge(u, nf) {
 }
 function tryAttackAI(u, tgt) {
   if (u.cds.atk > 0) return;
-  u.cds.atk = u.def.type === "melee" ? 0.75 : 1.05;
+  u.comboStep = ((u.comboStep || 0) % 3) + 1;
+  u.cds.atk = u.def.type === "melee" ? 0.68 : 0.98;
   u.swing = 1;
-  u.mesh.rotation.y = Math.atan2(tgt.mesh.position.x - u.mesh.position.x, tgt.mesh.position.z - u.mesh.position.z);
+  const yaw = Math.atan2(tgt.mesh.position.x - u.mesh.position.x, tgt.mesh.position.z - u.mesh.position.z);
+  u.mesh.rotation.y = yaw;
   if (u.def.type === "melee") {
-    if (u.mesh.position.distanceTo(tgt.mesh.position) < u.range + 0.6) {
-      aiActions.dealDamage(u, tgt, u.dmg, { basicAttack: true });
+    slashArc(u.mesh.position, yaw, u.def?.colors?.a || 16766238, u.scl, u.comboStep);
+    if (u.mesh.position.distanceTo(tgt.mesh.position) < u.range + 0.65) {
+      aiActions.dealDamage(u, tgt, u.dmg * (u.comboStep === 3 ? 1.15 : 1), { basicAttack: true });
       aiActions.lunge(u, tgt);
     }
   } else {
@@ -10522,6 +10687,7 @@ function dealDamage(src, tgt, amount, opts) {
   if (comboMilestone) spawnDmg(tp, "КОМБО ×" + comboMilestone, "crit");
   if (!wasBlocked && !shieldAbsorbed) SND.sfx(opts.crit ? "crit" : "hit");
   if (!wasBlocked) {
+    tgt.hitFlinch = Math.max(tgt.hitFlinch || 0, opts.crit ? 1 : 0.72);
     burst(tp, fcol, opts.crit ? 22 : 13);
     ring(tp, opts.crit ? 16765803 : fcol, opts.crit ? 1.55 : 1);
     if (opts.crit) {
@@ -11226,9 +11392,14 @@ function tryAttack(u) {
   const state = playerStore.state;
   if (u.cds.atk > 0 || !u.alive || u.fx.stun > 0) return;
   if (u.role === "support" && supportAct(u)) return;
-  u.cds.atk = u.def.type === "melee" ? 0.7 : 1;
+  const now = performance.now();
+  const chainActive = u._lastAtkAt && now - u._lastAtkAt < 1250;
+  u.comboStep = chainActive ? ((u.comboStep || 0) % 3) + 1 : 1;
+  u._lastAtkAt = now;
+  const isFinisher = u.comboStep === 3;
+  u.cds.atk = u.def.type === "melee" ? (isFinisher ? 0.62 : 0.46) : (isFinisher ? 0.84 : 0.68);
   u.swing = 1;
-  u.aimT = 0.25;
+  u.aimT = 0.28;
   u.aimYaw = null;
   const aim = camFwd();
   let best = null, bd = 1e9;
@@ -11238,21 +11409,30 @@ function tryAttack(u) {
     battleStore.units.forEach((t) => {
       if (t.team !== u.team && t.alive) {
         const d = u.mesh.position.distanceTo(t.mesh.position);
-        if (d <= u.range + (u.def.type === "ranged" ? 4 : 0.6) && d < bd) {
+        if (d <= u.range + (u.def.type === "ranged" ? 4 : 0.85) && d < bd) {
           bd = d;
           best = t;
         }
       }
     });
   }
+  const slashCol = u.def?.colors?.a || 16766238;
   if (best) {
     const to = best.mesh.position.clone().sub(u.mesh.position).setY(0);
+    const atkYaw = Math.atan2(to.x, to.z);
+    u.aimYaw = atkYaw;
     if (u.def.type === "ranged") {
-      u.aimYaw = Math.atan2(to.x, to.z);
-      fireDir(u, { x: to.x, z: to.z }, 1, true, u.team === "player" ? best : null);
+      fireDir(u, { x: to.x, z: to.z }, isFinisher ? 1.25 : 1, true, u.team === "player" ? best : null);
+      if (isFinisher) ring(u.mesh.position, slashCol, 0.9);
     } else {
-      dealDamage(u, best, u.dmg, { basicAttack: true });
+      slashArc(u.mesh.position, atkYaw, slashCol, u.scl, u.comboStep);
+      dealDamage(u, best, u.dmg * (isFinisher ? 1.35 : 1), { basicAttack: true, crit: isFinisher });
       lunge(u, best);
+      if (isFinisher) {
+        hitStop(42);
+        battleStore.shake = Math.max(battleStore.shake, 0.14);
+        sparks(best.mesh.position, slashCol, 10);
+      }
       if (u.def.id === "kael") {
         const hit = best.mesh.position.clone();
         hit.y += 0.85 * u.scl;
@@ -11262,14 +11442,19 @@ function tryAttack(u) {
       }
     }
   } else {
+    const atkYaw = Math.atan2(aim.x, aim.z);
+    u.aimYaw = atkYaw;
     const p = u.mesh.position.clone().addScaledVector(new THREE.Vector3(aim.x, 0, aim.z), u.range * 0.8);
-    if (u.def.type === "ranged") fireDir(u, aim, 1);
-    else if (u.def.id === "kael") {
-      const punchPos = p.clone();
-      punchPos.y += 0.85 * u.scl;
-      burst(punchPos, 16766238, 7);
-      ring(punchPos, 15015192, 0.58);
-    } else burst(p, 14210252, 4);
+    if (u.def.type === "ranged") fireDir(u, aim, isFinisher ? 1.25 : 1);
+    else {
+      slashArc(u.mesh.position, atkYaw, slashCol, u.scl, u.comboStep);
+      if (u.def.id === "kael") {
+        const punchPos = p.clone();
+        punchPos.y += 0.85 * u.scl;
+        burst(punchPos, 16766238, 7);
+        ring(punchPos, 15015192, 0.58);
+      } else burst(p, slashCol, 5);
+    }
   }
 }
 function spawnModeEnemies(cfg, lv, sc) {
@@ -11833,10 +12018,12 @@ function bDash() {
       dz = f.z;
     }
   }
-  const l = Math.hypot(dx, dz) || 1, dist = u.hgt;
-  u.mesh.position.x += dx / l * dist;
-  u.mesh.position.z += dz / l * dist;
-  burst(u.mesh.position, 16756838, 8);
+  const l = Math.hypot(dx, dz) || 1, dist = Math.max(2.6, u.hgt * 1.45), dur = 0.18;
+  u.dsh = { vx: dx / l * (dist / dur), vz: dz / l * (dist / dur), t: dur, x0: u.mesh.position.x, z0: u.mesh.position.z, q: 1 };
+  u.aimYaw = Math.atan2(dx, dz);
+  u.aimT = 0.24;
+  ring(u.mesh.position, u.def?.colors?.a || 16756838, 0.95);
+  burst(u.mesh.position, u.def?.colors?.a || 16756838, 8);
 }
 configureAi({ dealDamage, healUnit, fireDir, lunge, useSkill });
 
@@ -12431,10 +12618,28 @@ function startGameLoop() {
           }
         }
       }
+      if (u.hitFlinch > 0) u.hitFlinch = Math.max(0, u.hitFlinch - dt * 4.5);
       u.castE = (u.castE || 0) + ((u.skillActive ? 1 : 0) - (u.castE || 0)) * Math.min(1, dt * 10);
       if (u.castE < 0.01) u.castE = 0;
       const cat = SKILL_ANIM[u.def.id];
-      animateCharacterModel(u.mesh, dt, moving, u.swing, u.def.anim != null ? u.def.anim : u.def.weapon || (u.def.type === "ranged" ? "staff" : ""), u.castE, cat, (u.skillDur || 0) - Math.max(0, u.skillT));
+      animateCharacterModel(
+        u.mesh,
+        dt,
+        moving,
+        u.swing,
+        u.def.anim != null ? u.def.anim : u.def.weapon || (u.def.type === "ranged" ? "staff" : ""),
+        u.castE,
+        cat,
+        (u.skillDur || 0) - Math.max(0, u.skillT),
+        { comboStep: u.comboStep || 1, guard: !!u.guardActive, flinch: u.hitFlinch || 0, dashing: !!u.dsh }
+      );
+      if (moving && !u.dsh && battleStore.effects.length < fxLimit) {
+        u._dustT = (u._dustT || 0) - dt;
+        if (u._dustT <= 0) {
+          u._dustT = 0.28;
+          trailPuff({ x: u.mesh.position.x, y: 0.08, z: u.mesh.position.z }, 10531032);
+        }
+      }
       let targetYaw;
       if (!isPlayer && u.ai && u.ai.face != null) targetYaw = u.ai.face;
       else if (u.aimT > 0) targetYaw = u.aimYaw != null ? u.aimYaw : Math.atan2(f.x, f.z);
@@ -12463,7 +12668,7 @@ function startGameLoop() {
         u.mesh.position.x *= 20 / rr;
         u.mesh.position.z *= 20 / rr;
       }
-      u.mesh.position.y = Math.abs(Math.sin(now / 220 + u.mesh.userData.phase)) * 0.05 + (u.mesh.userData.cy || 0);
+      u.mesh.position.y = (u.mesh.userData.runBob || 0) + (u.mesh.userData.cy || 0);
       if (u.bar && u.alive && updateHud) {
         _barV.copy(u.mesh.position);
         _barV.y += u.barY;
