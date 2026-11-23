@@ -330,7 +330,7 @@ body.pc #hints{display:block}
 #modal.gachaVideoModal{z-index:99999;padding:0;background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
 #modal.gachaVideoModal .box.gachaVideoBox{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;max-width:none;overflow:visible;padding:0;margin:0;border:0;border-radius:0;background:#000;box-shadow:none}
 .gRoot.gVideoScreen{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;padding:0;margin:0;border:0;border-radius:0;background:#000;z-index:100000;overflow:hidden}
-.gVideoScreen #gRevealVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.gVideoScreen #gRevealVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center center;background:#000}
 .gVideoSkip{position:absolute;z-index:3;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);min-width:150px;background:rgba(8,8,12,.78);border-color:rgba(255,255,255,.35);backdrop-filter:blur(12px)}
 .gRoot.gRewardScreen{gap:14px;padding:clamp(16px,4vh,34px)}
 .gRewardScreen .crateSingleCard{width:min(82vw,340px);max-height:62vh;display:flex;justify-content:center;align-items:center}
@@ -3740,40 +3740,41 @@ function gT(fn,ms,sess){gTimers.push(setTimeout(()=>{if(sess===gSess&&document.g
 function gClose(){SND.gachaAudio(false);SND.stopBuild();gClear();gSess++;$('#modal').classList.remove('on','gachaVideoModal');$('#modalBox').classList.remove('gachaVideoBox');}
 function gReduced(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
 function playGachaReveal(video,src,onFinish,onFallback){
- let finished=false,watchdog=0;
+ let finished=false,started=false,watchdog=0,stallTimer=0;
+ const clearWatch=()=>{if(watchdog)clearTimeout(watchdog);if(stallTimer)clearTimeout(stallTimer);watchdog=stallTimer=0;};
  const finish=(fallback)=>{
-  if(finished)return;finished=true;
-  if(watchdog)clearTimeout(watchdog);
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
+  if(finished)return;finished=true;clearWatch();
+  video.pause();video.removeAttribute('src');video.load();
   if(fallback&&onFallback)onFallback();else onFinish();
  };
  const start=()=>{
-  if(finished||video.dataset.started==='1')return;
-  video.dataset.started='1';
+  if(finished||started||video.readyState<2)return;
+  started=true;
   const attempt=video.play();
   if(attempt&&attempt.catch)attempt.catch(()=>{
-   // Retry muted for Telegram WebView autoplay restrictions.
    video.muted=true;
    const retry=video.play();
    if(retry&&retry.catch)retry.catch(()=>finish(true));
   });
  };
- video.muted=false;
- video.autoplay=true;
- video.playsInline=true;
- video.setAttribute('playsinline','');
- video.setAttribute('webkit-playsinline','');
+ const checkStall=()=>{
+  if(finished)return;
+  if(video.readyState<2||video.error)finish(true);
+ };
+ video.muted=false;video.autoplay=true;video.playsInline=true;
+ video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
  video.preload='auto';
  video.addEventListener('loadeddata',start,{once:true});
  video.addEventListener('canplay',start,{once:true});
  video.addEventListener('ended',()=>finish(false),{once:true});
  video.addEventListener('error',()=>finish(true),{once:true});
- video.addEventListener('stalled',()=>{if(video.readyState<2)finish(true);},{once:true});
- video.src=src;
- video.load();
- watchdog=setTimeout(()=>finish(video.readyState<2),8000);
+ video.addEventListener('stalled',()=>{if(stallTimer)clearTimeout(stallTimer);stallTimer=setTimeout(checkStall,6000);});
+ video.addEventListener('waiting',()=>{if(stallTimer)clearTimeout(stallTimer);stallTimer=setTimeout(checkStall,6000);});
+ video.addEventListener('playing',()=>{if(stallTimer)clearTimeout(stallTimer);stallTimer=0;});
+ video.src=src;video.load();
+ // This is only a load watchdog. Never end a video merely because it
+ // has played for eight seconds: some reveal clips are longer than that.
+ watchdog=setTimeout(()=>{watchdog=0;if(!started||video.readyState<2)finish(true);},12000);
  if(video.readyState>=2)start();
 }
 function gStageHtml(col){
@@ -3850,24 +3851,30 @@ function summon(n){
  }
  save();renderSummon();renderCur();
  const box=$('#modalBox'),col=RC[Math.max.apply(null,res.map(r=>r.def.rar))],sess=++gSess;gClear();
- let rewardIndex=0;
+ let rewardIndex=0,advanceLocked=false;
  const finishSummon=()=>{
   gClose();buildFeatured();renderTeam();renderCur();
  };
  const showReward=(index)=>{
-  if(!$('#gRoot'))return;
-  rewardIndex=index;gClear();SND.stopBuild();
+  if(!$('#gRoot')||index<0||index>=res.length)return;
+  rewardIndex=index;advanceLocked=false;gClear();SND.stopBuild();
   const r=res[index];
   box.innerHTML='<div id="gRoot" class="gRoot gRewardShowcase">'+gachaMagicStage()+'<div class="gRewardHeading"><div class="mut">'+RARN[r.def.rar]+'</div><h2>ПЕРСОНАЖ ПОЛУЧЕН</h2><div>'+r.def.name+'</div><div class="mut">'+(r.isNew?'НОВЫЙ ПЕРСОНАЖ':'+5 КРИСТАЛЛОВ')+'</div></div><img class="gRewardModel" id="characterRewardModel" alt="'+r.def.name+'"><div class="gRewardActions"><button class="btn" id="crateClaim">ЗАБРАТЬ</button><button class="btn primary" id="crateTeam">В ОТРЯД</button></div></div>';
   try{const shot=renderModelPreviewImage(r.def,equippedSkin(r.def.id),480,720);const pv=$('#characterRewardModel');if(pv)pv.src=shot;}catch(e){const pv=$('#gRoot');if(pv)pv.insertAdjacentHTML('beforeend','<div class="mut">3D-предпросмотр недоступен</div>');}
-  const advance=()=>{if(index+1<res.length)showReward(index+1);else finishSummon();};
+  const advance=()=>{
+   if(advanceLocked||rewardIndex!==index)return;
+   advanceLocked=true;
+   if(index+1<res.length)showReward(index+1);else finishSummon();
+  };
   $('#crateClaim').onclick=advance;
   $('#crateTeam').onclick=()=>{
+   if(advanceLocked||rewardIndex!==index)return;
+   advanceLocked=true;
    const id=r.def.id;
    if(!state.team.includes(id))state.team[2]=id;
    save();buildFeatured();renderTeam();
    say2('ПЕРСОНАЖ ДОБАВЛЕН В ОТРЯД');
-   advance();
+   if(index+1<res.length)showReward(index+1);else finishSummon();
   };
  };
  const rareDrop=res.some(r=>r.def.rar>=4);
