@@ -8771,10 +8771,325 @@ function acquireFxMesh(geo, mat) {
   }
   return new THREE.Mesh(geo, mat);
 }
+var FX_PLANE = markShared(new THREE.PlaneGeometry(1, 1));
+var FX_RIBBON = markShared((() => {
+  const segs = 28, rIn = 0.52, rOut = 1.48, startA = -1.38, endA = 1.38;
+  const pos = [], uvs = [], idx = [];
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const a = startA + (endA - startA) * u;
+    const taper = Math.sin(u * Math.PI);
+    const w = 0.14 + 0.86 * Math.pow(taper, 0.65);
+    const ri = rOut - (rOut - rIn) * w;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const lift = Math.sin(u * Math.PI) * 0.12;
+    pos.push(sa * ri, lift, ca * ri);
+    uvs.push(u, 0);
+    pos.push(sa * rOut, lift * 1.3, ca * rOut);
+    uvs.push(u, 1);
+    if (i < segs) {
+      const k = i * 2;
+      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  return geo;
+})());
+var VFX_TEX = null;
+function getVfxTex(key) {
+  if (!VFX_TEX) {
+    const makeTex = (w, h, draw) => {
+      const cv = document.createElement("canvas");
+      cv.width = w;
+      cv.height = h;
+      const c = cv.getContext("2d");
+      if (c) draw(c, w, h);
+      const t = new THREE.CanvasTexture(cv);
+      t.needsUpdate = true;
+      return t;
+    };
+    VFX_TEX = {
+      glow: makeTex(128, 128, (c, w, h) => {
+        const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+        g.addColorStop(0, "rgba(255,255,255,1)");
+        g.addColorStop(0.22, "rgba(255,255,255,0.88)");
+        g.addColorStop(0.5, "rgba(255,255,255,0.32)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+      }),
+      flare: makeTex(256, 256, (c, w, h) => {
+        const cx = w / 2, cy = h / 2;
+        const core = c.createRadialGradient(cx, cy, 0, cx, cy, w * 0.34);
+        core.addColorStop(0, "rgba(255,255,255,1)");
+        core.addColorStop(0.25, "rgba(255,255,255,0.75)");
+        core.addColorStop(0.6, "rgba(255,255,255,0.16)");
+        core.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = core;
+        c.fillRect(0, 0, w, h);
+        const streak = (ang, len, wid, alpha) => {
+          c.save();
+          c.translate(cx, cy);
+          c.rotate(ang);
+          const g = c.createLinearGradient(-len, 0, len, 0);
+          g.addColorStop(0, "rgba(255,255,255,0)");
+          g.addColorStop(0.45, `rgba(255,255,255,${alpha})`);
+          g.addColorStop(0.5, "rgba(255,255,255,1)");
+          g.addColorStop(0.55, `rgba(255,255,255,${alpha})`);
+          g.addColorStop(1, "rgba(255,255,255,0)");
+          c.fillStyle = g;
+          c.fillRect(-len, -wid / 2, len * 2, wid);
+          c.restore();
+        };
+        streak(0, w * 0.49, 10, 0.72);
+        streak(Math.PI / 2, w * 0.44, 8, 0.65);
+        streak(Math.PI / 4, w * 0.28, 5, 0.42);
+        streak(-Math.PI / 4, w * 0.28, 5, 0.42);
+      }),
+      slash: makeTex(256, 128, (c, w, h) => {
+        const g = c.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, "rgba(255,255,255,0)");
+        g.addColorStop(0.25, "rgba(255,255,255,0.18)");
+        g.addColorStop(0.65, "rgba(255,255,255,0.78)");
+        g.addColorStop(0.88, "rgba(255,255,255,1)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+        c.globalCompositeOperation = "destination-in";
+        const hg = c.createLinearGradient(0, 0, w, 0);
+        hg.addColorStop(0, "rgba(255,255,255,0)");
+        hg.addColorStop(0.18, "rgba(255,255,255,0.75)");
+        hg.addColorStop(0.55, "rgba(255,255,255,1)");
+        hg.addColorStop(0.88, "rgba(255,255,255,0.85)");
+        hg.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = hg;
+        c.fillRect(0, 0, w, h);
+        c.globalCompositeOperation = "lighter";
+        for (let i = 0; i < 6; i++) {
+          const y = h * (0.42 + i * 0.09);
+          c.strokeStyle = `rgba(255,255,255,${0.25 + i * 0.1})`;
+          c.lineWidth = i === 5 ? 4 : 2;
+          c.beginPath();
+          c.moveTo(w * 0.08, y);
+          c.quadraticCurveTo(w * 0.5, y - 5, w * 0.94, y);
+          c.stroke();
+        }
+      }),
+      rune: makeTex(256, 256, (c, w, h) => {
+        const cx = w / 2, cy = h / 2;
+        const halo = c.createRadialGradient(cx, cy, w * 0.28, cx, cy, w * 0.5);
+        halo.addColorStop(0, "rgba(255,255,255,0)");
+        halo.addColorStop(0.62, "rgba(255,255,255,0.22)");
+        halo.addColorStop(0.82, "rgba(255,255,255,0.85)");
+        halo.addColorStop(0.92, "rgba(255,255,255,0.25)");
+        halo.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = halo;
+        c.fillRect(0, 0, w, h);
+        c.strokeStyle = "rgba(255,255,255,0.95)";
+        c.lineWidth = 4;
+        c.beginPath();
+        c.arc(cx, cy, w * 0.42, 0, Math.PI * 2);
+        c.stroke();
+        c.lineWidth = 2.5;
+        c.setLineDash([12, 8]);
+        c.beginPath();
+        c.arc(cx, cy, w * 0.34, 0, Math.PI * 2);
+        c.stroke();
+        c.setLineDash([]);
+        c.lineWidth = 2;
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2;
+          c.beginPath();
+          c.moveTo(cx + Math.cos(a) * w * 0.31, cy + Math.sin(a) * w * 0.31);
+          c.lineTo(cx + Math.cos(a) * w * 0.45, cy + Math.sin(a) * w * 0.45);
+          c.stroke();
+        }
+      }),
+      beam: makeTex(128, 256, (c, w, h) => {
+        const g = c.createLinearGradient(0, 0, w, 0);
+        g.addColorStop(0, "rgba(255,255,255,0)");
+        g.addColorStop(0.24, "rgba(255,255,255,0.45)");
+        g.addColorStop(0.5, "rgba(255,255,255,1)");
+        g.addColorStop(0.76, "rgba(255,255,255,0.45)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+        c.globalCompositeOperation = "destination-in";
+        const vg = c.createLinearGradient(0, 0, 0, h);
+        vg.addColorStop(0, "rgba(255,255,255,0)");
+        vg.addColorStop(0.12, "rgba(255,255,255,1)");
+        vg.addColorStop(0.88, "rgba(255,255,255,1)");
+        vg.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = vg;
+        c.fillRect(0, 0, w, h);
+      }),
+      crack: makeTex(256, 256, (c, w, h) => {
+        const cx = w / 2, cy = h / 2;
+        const g = c.createRadialGradient(cx, cy, 0, cx, cy, w * 0.48);
+        g.addColorStop(0, "rgba(255,255,255,0.95)");
+        g.addColorStop(0.25, "rgba(255,255,255,0.45)");
+        g.addColorStop(0.65, "rgba(255,255,255,0.12)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+        c.strokeStyle = "rgba(255,255,255,0.98)";
+        for (let i = 0; i < 11; i++) {
+          let a = i / 11 * Math.PI * 2 + (i % 3) * 0.14;
+          let x = cx, y = cy;
+          c.lineWidth = 4 - (i % 2);
+          c.beginPath();
+          c.moveTo(x, y);
+          for (let s = 1; s <= 5; s++) {
+            a += ((i * 7 + s * 13) % 5 - 2) * 0.14;
+            x += Math.cos(a) * (w * 0.088);
+            y += Math.sin(a) * (h * 0.088);
+            c.lineTo(x, y);
+          }
+          c.stroke();
+        }
+      })
+    };
+  }
+  return key ? VFX_TEX[key] || null : null;
+}
+var SLASH_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+var SLASH_FRAG = `
+  uniform float uProgress;
+  uniform float uReverse;
+  uniform vec3 uCol1;
+  uniform vec3 uCol2;
+  varying vec2 vUv;
+  float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p){
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  void main(){
+    float u = uReverse > 0.5 ? (1.0 - vUv.x) : vUv.x;
+    float v = vUv.y;
+    float head = uProgress * 1.45;
+    float tail = max(0.0, uProgress * 1.55 - 0.55);
+    float n = noise(vec2(u * 12.0 - uProgress * 6.0, v * 7.0));
+    float sweep = smoothstep(tail - 0.12, tail + 0.18, u + n * 0.14) * (1.0 - smoothstep(head - 0.14, head + 0.04, u));
+    float blade = smoothstep(0.0, 0.72, v) * (1.0 - smoothstep(0.88, 1.0, v));
+    float razor = smoothstep(0.76, 0.94, v) * (1.0 - smoothstep(0.95, 1.0, v));
+    float streaks = 0.55 + 0.45 * sin(v * 24.0 + n * 6.0);
+    float alpha = sweep * blade * streaks * (1.0 - smoothstep(0.75, 1.0, uProgress));
+    if (alpha < 0.01) discard;
+    vec3 col = mix(uCol2, uCol1, smoothstep(0.15, 0.78, v));
+    col = mix(col, vec3(1.0), razor * 0.92 + smoothstep(0.65, 0.95, alpha) * 0.45);
+    gl_FragColor = vec4(col * 1.35, alpha);
+  }
+`;
+var VORTEX_FRAG = `
+  uniform float uProgress;
+  uniform float uTime;
+  uniform vec3 uCol1;
+  uniform vec3 uCol2;
+  varying vec2 vUv;
+  void main(){
+    vec2 p = vUv * 2.0 - 1.0;
+    float r = length(p);
+    if (r > 1.0) discard;
+    float ang = atan(p.y, p.x);
+    float swirl = sin(ang * 6.0 - r * 14.0 + uTime * 11.0) * 0.5 + 0.5;
+    float ring = exp(-pow((r - (0.35 + uProgress * 0.55)) * 7.5, 2.0));
+    float rim = exp(-pow((r - 0.86) * 14.0, 2.0)) * 0.65;
+    float wave = (ring * (0.65 + 0.55 * swirl) + rim * swirl);
+    float alpha = wave * (1.0 - smoothstep(0.55, 1.0, uProgress));
+    if (alpha < 0.01) discard;
+    vec3 col = mix(uCol2, uCol1, swirl);
+    col = mix(col, vec3(1.0), smoothstep(0.6, 1.0, ring) * 0.75);
+    gl_FragColor = vec4(col * 1.35, alpha);
+  }
+`;
+function spawnSlashShader(pos, yaw, col1, col2, scale, rx, rz, life, reverse) {
+  if (typeof THREE.ShaderMaterial !== "function" || battleStore.effects.length > getFxLimit() + 32) {
+    return fxMesh(FX_RIBBON, col1, pos.x, pos.y, pos.z, { tex: "slash", life: life || 0.28, s0: scale * 0.95, s1: scale * 1.6, op: 0.95, rx, ry: yaw, rz, spy: reverse ? -12 : 12, ease: 1, hi: 1 });
+  }
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: SLASH_VERT,
+    fragmentShader: SLASH_FRAG,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uProgress: { value: 0 },
+      uReverse: { value: reverse ? 1 : 0 },
+      uCol1: { value: new THREE.Color(col1) },
+      uCol2: { value: new THREE.Color(col2 || col1) }
+    }
+  });
+  const m = new THREE.Mesh(FX_RIBBON, mat);
+  m.position.set(pos.x, pos.y, pos.z);
+  m.rotation.set(rx || 0, yaw || 0, rz || 0);
+  const s = scale || 1;
+  m.scale.setScalar(s);
+  m.userData = { life: life || 0.28, ml: life || 0.28, s0: [s * 0.92, s * 0.92, s * 0.92], s1: [s * 1.48, s * 1.48, s * 1.48], spy: reverse ? -4.5 : 4.5, ease: 1, disposeMat: 1 };
+  unitsG.add(m);
+  battleStore.effects.push({ mesh: m, kind: "shader" });
+  return m;
+}
+function spawnVortexShader(pos, col1, col2, s0, s1, life, rx) {
+  if (typeof THREE.ShaderMaterial !== "function" || battleStore.effects.length > getFxLimit() + 32) {
+    return fxMesh(FX_PLANE, col1, pos.x, pos.y, pos.z, { tex: "rune", life: life || 0.6, s0, s1, op: 0.92, rx: rx == null ? -Math.PI / 2 : rx, spin: 7, ease: 1, hi: 1 });
+  }
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: SLASH_VERT,
+    fragmentShader: VORTEX_FRAG,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uProgress: { value: 0 },
+      uTime: { value: Math.random() * 10 },
+      uCol1: { value: new THREE.Color(col1) },
+      uCol2: { value: new THREE.Color(col2 || 16777215) }
+    }
+  });
+  const m = new THREE.Mesh(FX_PLANE, mat);
+  m.position.set(pos.x, pos.y, pos.z);
+  m.rotation.set(rx == null ? -Math.PI / 2 : rx, 0, 0);
+  m.scale.setScalar(s0);
+  m.userData = { life: life || 0.6, ml: life || 0.6, s0: [s0, s0, 1], s1: [s1, s1, 1], spin: 2.5, ease: 1, disposeMat: 1 };
+  unitsG.add(m);
+  battleStore.effects.push({ mesh: m, kind: "shader" });
+  return m;
+}
+function spawnHelix(pos, col1, col2, height, radius, count) {
+  const n = Math.min(count || 10, Math.max(0, getFxLimit() - battleStore.effects.length));
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 4;
+    const y = (i / n) * (height || 4.2);
+    const r = (radius || 1.4) * (1 - i / n * 0.45);
+    fxMesh(FX_PLANE, i % 2 ? col1 : col2, pos.x + Math.cos(a) * r, y + 0.2, pos.z + Math.sin(a) * r, {
+      tex: "glow", life: 0.55, s0: 0.55, s1: 0.12, op: 0.9, bb: 1, vy: 2.2, delay: i * 0.02, hi: 1
+    });
+  }
+}
+function trailStreak(pos, vel, color, wid) {
+  if (battleStore.effects.length >= getFxLimit()) return;
+  const spd = Math.hypot(vel.x, vel.y, vel.z) || 1;
+  const len = Math.min(1.5, spd * 0.055);
+  const m = fxMesh(FX_PLANE, color, pos.x, pos.y, pos.z, { tex: "beam", life: 0.16, s0: [wid || 0.24, len, 1], s1: [0.02, len * 0.5, 1], op: 0.72 });
+  if (m) {
+    m.lookAt(pos.x + vel.x, pos.y + vel.y, pos.z + vel.z);
+    m.rotateX(Math.PI / 2);
+  }
+}
+var fxTexPools = {};
 function releaseFxMesh(m) {
   if (!m) return;
-  if (m.userData && m.userData.pm && m.material && fxPool.length < FX_LIMIT) {
-    fxPool.push(m.material);
+  if (m.userData && m.userData.pm && m.material) {
+    const tk = m.userData.tk || "";
+    const pool = tk ? (fxTexPools[tk] || (fxTexPools[tk] = [])) : fxPool;
+    if (pool.length < FX_LIMIT) pool.push(m.material);
   }
   m.userData = {};
   if (fxMeshPool.length < FX_LIMIT + 40) {
@@ -8784,12 +9099,15 @@ function releaseFxMesh(m) {
 var fxA = (v) => typeof v === "number" ? [v, v, v] : v;
 var FX_V = (x, y, z) => ({ x, y, z });
 var SKILL_BIG = { kael: 1, borr: 1, sol: 1, saitama: 1, kratos: 1 };
-function fxM(c) {
-  const m = fxPool.pop() || new THREE.MeshBasicMaterial({
+function fxM(c, texKey) {
+  const tk = texKey || "";
+  const pool = tk ? (fxTexPools[tk] || (fxTexPools[tk] = [])) : fxPool;
+  const m = pool.pop() || new THREE.MeshBasicMaterial({
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide
+    side: THREE.DoubleSide,
+    map: tk ? getVfxTex(tk) : null
   });
   m.color.set(c);
   m.opacity = 1;
@@ -8797,14 +9115,16 @@ function fxM(c) {
 }
 function fxMesh(geo, color, x, y, z, o) {
   const lim = getFxLimit();
-  if (battleStore.effects.length > (o.hi ? lim + 24 : lim)) return null;
-  const m = acquireFxMesh(geo, fxM(color)), d = m.userData;
+  if (battleStore.effects.length > (o.hi ? lim + 28 : lim)) return null;
+  const tk = o.tex || "";
+  const m = acquireFxMesh(geo, fxM(color, tk)), d = m.userData;
   m.position.set(x, y, z);
   d.pm = 1;
+  d.tk = tk;
   d.life = d.ml = o.life || 0.5;
   d.s0 = fxA(o.s0 == null ? 1 : o.s0);
   d.s1 = fxA(o.s1 == null ? 1 : o.s1);
-  d.op = o.op == null ? 0.9 : o.op;
+  d.op = o.op == null ? 0.92 : o.op;
   d.pw = o.pw || 1;
   d.spin = o.spin || 0;
   d.spy = o.spy || 0;
@@ -8815,9 +9135,7 @@ function fxMesh(geo, color, x, y, z, o) {
     m.quaternion.copy(camera.quaternion);
     m.rotateZ(o.rz || 0);
   } else {
-    if (o.rx) m.rotation.x = o.rx;
-    if (o.ry) m.rotation.y = o.ry;
-    if (o.rz) m.rotation.z = o.rz;
+    m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0);
   }
   m.scale.set(d.s0[0], d.s0[1], d.s0[2]);
   if (d.delay > 0) m.visible = false;
@@ -8828,27 +9146,38 @@ function fxMesh(geo, color, x, y, z, o) {
 function fxLine(a, b, color, w, o) {
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz) || 0.01;
   o = o || {};
-  const sh = o.shrink == null ? 0.3 : o.shrink;
-  o.s0 = [w, w, len];
-  o.s1 = [w * sh, w * sh, len];
-  const m = fxMesh(FX_BOX, color, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, o);
-  if (m) m.lookAt(b.x, b.y, b.z);
-  return m;
+  const sh = o.shrink == null ? 0.25 : o.shrink;
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, mz = (a.z + b.z) / 2;
+  const m1 = fxMesh(FX_PLANE, color, mx, my, mz, Object.assign({}, o, { tex: "beam", s0: [w * 2.4, len, 1], s1: [w * 2.4 * sh, len, 1] }));
+  if (m1) {
+    m1.lookAt(b.x, b.y, b.z);
+    m1.rotateX(Math.PI / 2);
+  }
+  const m2 = fxMesh(FX_PLANE, color, mx, my, mz, Object.assign({}, o, { tex: "beam", s0: [w * 2.4, len, 1], s1: [w * 2.4 * sh, len, 1] }));
+  if (m2) {
+    m2.lookAt(b.x, b.y, b.z);
+    m2.rotateX(Math.PI / 2);
+    m2.rotateY(Math.PI / 2);
+  }
+  return m1;
 }
 function burst(pos, color, n) {
   n = Math.min(n, getFxLimit() - battleStore.effects.length);
   if (n <= 0) return;
   for (let i = 0; i < n; i++) {
-    const m = acquireFxMesh(FX_SPH, fxM(color)), d = m.userData, sz = 0.6 + Math.random() * 1.1;
+    const m = acquireFxMesh(FX_PLANE, fxM(color, "glow")), d = m.userData, sz = 0.22 + Math.random() * 0.34;
     m.position.set(pos.x, pos.y + 1.1, pos.z);
+    m.quaternion.copy(camera.quaternion);
     d.pm = 1;
+    d.tk = "glow";
     d.sz = sz;
+    d.bb = 1;
     m.scale.setScalar(sz);
-    d.vx = (Math.random() - 0.5) * 4;
-    d.vy = Math.random() * 3 + 1;
-    d.vz = (Math.random() - 0.5) * 4;
-    d.g = 6;
-    d.life = d.ml = 0.45 + Math.random() * 0.3;
+    d.vx = (Math.random() - 0.5) * 4.8;
+    d.vy = Math.random() * 3.4 + 1.1;
+    d.vz = (Math.random() - 0.5) * 4.8;
+    d.g = 6.2;
+    d.life = d.ml = 0.42 + Math.random() * 0.28;
     unitsG.add(m);
     battleStore.effects.push({ mesh: m, kind: "p" });
   }
@@ -8857,58 +9186,60 @@ function sparks(pos, color, n) {
   n = Math.min(n, getFxLimit() - battleStore.effects.length);
   if (n <= 0) return;
   for (let i = 0; i < n; i++) {
-    const m = acquireFxMesh(FX_BOX, fxM(color)), d = m.userData, a = Math.random() * Math.PI * 2, sp = 5 + Math.random() * 5;
+    const m = acquireFxMesh(FX_PLANE, fxM(color, "beam")), d = m.userData, a = Math.random() * Math.PI * 2, sp = 5.5 + Math.random() * 6;
     m.position.set(pos.x, pos.y + 1.1, pos.z);
     d.pm = 1;
+    d.tk = "beam";
     d.sp = 1;
     d.vx = Math.cos(a) * sp;
-    d.vy = Math.random() * 4 + 1;
+    d.vy = Math.random() * 4.2 + 1.2;
     d.vz = Math.sin(a) * sp;
-    d.g = 5;
-    d.life = d.ml = 0.3 + Math.random() * 0.2;
+    d.g = 5.5;
+    d.life = d.ml = 0.28 + Math.random() * 0.18;
     unitsG.add(m);
     battleStore.effects.push({ mesh: m, kind: "p" });
   }
 }
-var FX_SLASH = markShared(new THREE.RingGeometry(0.62, 1.38, 18, 1, -1.2, 2.4));
-var FX_SLASH_INNER = markShared(new THREE.RingGeometry(0.95, 1.28, 16, 1, -1.05, 2.1));
-function slashArc(pos, yaw, color, scale, comboStep, weapon, el) {
+function slashArc(pos, yaw, color, scale, comboStep, weapon, el, col2) {
   const s = scale || 1;
-  const fx = pos.x + Math.sin(yaw) * 0.85 * s, fy = pos.y + 1.05 * s, fz = pos.z + Math.cos(yaw) * 0.85 * s;
+  const c2 = col2 || (el === "fire" ? 16724736 : el === "ice" ? 4111871 : el === "dark" ? 6684927 : el === "lightning" ? 49151 : 10066431);
+  const fx = pos.x + Math.sin(yaw) * 0.9 * s, fy = pos.y + 1.05 * s, fz = pos.z + Math.cos(yaw) * 0.9 * s;
   const w = weapon || "";
   if (w === "hammer") {
-    fxMesh(FX_RING, color, fx, 0.12, fz, { life: 0.36, s0: 0.45 * s, s1: (comboStep === 3 ? 2.6 : 1.7) * s, op: 0.9, rx: -Math.PI / 2, ease: 1 });
-    fxMesh(FX_DOME, 16777215, fx, 0.08, fz, { life: 0.24, s0: 0.3 * s, s1: (comboStep === 3 ? 1.7 : 1.05) * s, op: 0.52, ease: 1 });
-    for (let k = 0; k < (comboStep === 3 ? 5 : 3); k++) {
-      const a = yaw + (k - 1) * 0.8;
-      fxMesh(FX_CONE, color, fx + Math.sin(a) * 0.7 * s, 0.35 * s, fz + Math.cos(a) * 0.7 * s, { life: 0.32, s0: [0.22 * s, 0.75 * s, 0.22 * s], s1: [0.12 * s, 0.1 * s, 0.12 * s], op: 0.85, vy: 1.4 });
-    }
+    spawnVortexShader({ x: fx, y: 0.13, z: fz }, color, c2, 1.2 * s, (comboStep === 3 ? 5.6 : 3.6) * s, 0.45);
+    fxMesh(FX_PLANE, color, fx, 0.1, fz, { tex: "crack", life: 0.7, s0: 1.8 * s, s1: (comboStep === 3 ? 4.4 : 2.6) * s, op: 0.9, rx: -Math.PI / 2, ease: 1, hi: 1 });
+    fxMesh(FX_PLANE, 16777215, fx, fy * 0.65, fz, { tex: "flare", life: 0.28, s0: 1 * s, s1: (comboStep === 3 ? 4.4 : 2.6) * s, op: 1, bb: 1, rz: Math.random() * 1.5, hi: 1 });
+    sparks({ x: fx, y: 0.2, z: fz }, color, comboStep === 3 ? 14 : 8);
   } else if (w === "sword") {
-    const rx = comboStep === 3 ? -0.32 : -Math.PI / 2 + (comboStep === 2 ? -0.34 : 0.34);
-    const rz = comboStep === 2 ? -0.48 : comboStep === 3 ? 0 : 0.48;
-    fxMesh(FX_SLASH, color, fx, fy, fz, { life: comboStep === 3 ? 0.3 : 0.22, s0: s * 0.9, s1: s * (comboStep === 3 ? 2.1 : 1.6), op: 0.92, rx, ry: yaw, rz, spy: comboStep === 2 ? -10 : 10, hi: 1 });
-    fxMesh(FX_SLASH_INNER, 16777215, fx, fy, fz, { life: comboStep === 3 ? 0.24 : 0.17, s0: s * 0.88, s1: s * (comboStep === 3 ? 1.95 : 1.5), op: 0.95, rx, ry: yaw, rz, spy: comboStep === 2 ? -11 : 11, hi: 1 });
+    const tiltX = comboStep === 3 ? 0.5 : comboStep === 2 ? -0.34 : 0.34;
+    const tiltZ = comboStep === 3 ? 1.48 : comboStep === 2 ? -0.45 : 0.45;
+    spawnSlashShader({ x: pos.x, y: fy, z: pos.z }, yaw, color, c2, s * (comboStep === 3 ? 1.55 : 1.22), tiltX, tiltZ, comboStep === 3 ? 0.34 : 0.25, comboStep === 2);
+    if (comboStep === 3) {
+      spawnSlashShader({ x: pos.x, y: fy, z: pos.z }, yaw, 16777215, color, s * 1.48, -0.35, -0.5, 0.3, true);
+    }
+    fxMesh(FX_PLANE, 16777215, fx, fy, fz, { tex: "flare", life: 0.22, s0: 0.6 * s, s1: (comboStep === 3 ? 3.2 : 1.9) * s, op: 0.96, bb: 1, rz: tiltZ, hi: 1 });
   } else {
-    // Fist / brawler / martial arts concussive punch wave
-    fxMesh(FX_CONE, color, fx, fy, fz, { life: 0.22, s0: [0.35 * s, 0.55 * s, 0.35 * s], s1: [0.95 * s, 1.35 * s, 0.95 * s], op: 0.75, rx: Math.PI / 2, ry: yaw, hi: 1 });
-    fxMesh(FX_TORUS, 16777215, fx, fy, fz, { life: 0.22, s0: 0.22 * s, s1: (comboStep === 3 ? 1.45 : 0.95) * s, op: 0.85, ry: yaw, hi: 1 });
-    impactStar({ x: fx, y: fy - 1.1, z: fz }, color, comboStep === 3 ? 1.55 : 0.95);
+    spawnSlashShader({ x: pos.x, y: fy, z: pos.z }, yaw, color, c2, s * (comboStep === 3 ? 1.38 : 1.05), 0.22, comboStep === 2 ? -0.38 : 0.38, 0.24, comboStep === 2);
+    fxMesh(FX_PLANE, 16777215, fx, fy, fz, { tex: "flare", life: 0.24, s0: 0.7 * s, s1: (comboStep === 3 ? 3.6 : 2.1) * s, op: 0.98, bb: 1, rz: Math.random() * 1.2, hi: 1 });
+    fxMesh(FX_PLANE, color, fx, fy, fz, { tex: "glow", life: 0.26, s0: 0.65 * s, s1: (comboStep === 3 ? 3.2 : 1.8) * s, op: 0.82, bb: 1, ease: 1 });
+    sparks({ x: fx, y: fy - 1.1, z: fz }, color, comboStep === 3 ? 12 : 6);
   }
   if (comboStep === 3) {
-    if (el === "lightning" && typeof fxBolt === "function") fxBolt(fx, fz, color, 0.08, 0);
-    else if (el === "fire") fxMesh(FX_RING, 16744192, fx, 0.15, fz, { life: 0.38, s0: 0.5 * s, s1: 2.3 * s, op: 0.85, rx: -Math.PI / 2, ease: 1 });
-    else if (el === "ice") fxMesh(FX_STAR, 10485759, fx, fy, fz, { life: 0.32, s0: 0.3 * s, s1: 1.5 * s, op: 0.92, bb: 1, spin: 5 });
-    else if (el === "dark") fxMesh(FX_TORUS, 9127187, fx, fy, fz, { life: 0.34, s0: 0.4 * s, s1: 1.7 * s, op: 0.88, rx: 0.6, spin: 9 });
+    spawnVortexShader({ x: fx, y: 0.14, z: fz }, color, c2, 1 * s, 4.4 * s, 0.48);
+    fxMesh(FX_PLANE, color, fx, 0.09, fz, { tex: "crack", life: 0.75, s0: 1.5 * s, s1: 3.4 * s, op: 0.85, rx: -Math.PI / 2, ease: 1 });
+    if (el === "lightning" && typeof fxBolt === "function") fxBolt(fx, fz, color, 0.1, 0);
   }
 }
 function ring(pos, color, r) {
-  fxMesh(FX_RING, color, pos.x, 0.08, pos.z, { life: 0.6, s0: r, s1: r * 2.2, op: 0.75, rx: -Math.PI / 2 });
+  fxMesh(FX_PLANE, color, pos.x, 0.1, pos.z, { tex: "rune", life: 0.58, s0: r * 1.4, s1: r * 3.1, op: 0.88, rx: -Math.PI / 2, spin: 4, ease: 1 });
 }
 function impactStar(pos, color, sz) {
-  fxMesh(FX_STAR, color, pos.x, pos.y + 1.1, pos.z, { life: 0.2, s0: 0.3 * sz, s1: 1.1 * sz, op: 0.95, bb: 1, rz: Math.random() * 3, hi: 1 });
+  const s = sz || 1;
+  fxMesh(FX_PLANE, 16777215, pos.x, pos.y + 1.1, pos.z, { tex: "flare", life: 0.22, s0: 0.55 * s, s1: 2.35 * s, op: 0.98, bb: 1, rz: Math.random() * 3, hi: 1 });
+  fxMesh(FX_PLANE, color, pos.x, pos.y + 1.1, pos.z, { tex: "glow", life: 0.26, s0: 0.45 * s, s1: 1.95 * s, op: 0.76, bb: 1, ease: 1 });
 }
 function trailPuff(pos, color) {
-  fxMesh(FX_SPH, color, pos.x, pos.y, pos.z, { life: 0.25, s0: 1.8, s1: 0.4, op: 0.55 });
+  fxMesh(FX_PLANE, color, pos.x, pos.y, pos.z, { tex: "glow", life: 0.24, s0: 0.42, s1: 0.08, op: 0.62, bb: 1 });
 }
 function flash(color, a) {
   const el = document.getElementById("fxFlash");
@@ -9277,30 +9608,61 @@ function skFxNew(a, u, P, sc, c, fl, target, aimV) {
 }
 function elementalUltAura(P, T, c, el, sc) {
   const fl = -Math.PI / 2, H = 1.15 * sc;
-  // Universal ultimate cast rune ring & energy surge pillar
-  fxMesh(FX_TORUS, c, P.x, 0.16, P.z, { life: 0.85, s0: 0.6 * sc, s1: 2.8 * sc, op: 0.9, rx: fl, spin: 7, ease: 1 });
-  fxMesh(FX_CYL, c, P.x, 2.2 * sc, P.z, { life: 0.45, s0: [1.35 * sc, 4.4 * sc, 1.35 * sc], s1: [0.18 * sc, 5.2 * sc, 0.18 * sc], op: 0.48, spy: 8 });
+  const c2 = el === "fire" ? 16724736 : el === "ice" ? 4111871 : el === "dark" ? 6684927 : el === "lightning" ? 49151 : 10066431;
+  // Swirling GLSL magic vortex + double rune circle + ascending helix
+  spawnVortexShader({ x: P.x, y: 0.14, z: P.z }, c, c2, 1.5 * sc, 6.8 * sc, 0.9);
+  fxMesh(FX_PLANE, 16777215, P.x, 0.18, P.z, { tex: "rune", life: 0.85, s0: 1.1 * sc, s1: 5.2 * sc, op: 0.9, rx: fl, spin: -7, ease: 1, hi: 1 });
+  fxLine(FX_V(P.x, 0.1, P.z), FX_V(P.x, 7.5 * sc, P.z), c, 0.85 * sc, { life: 0.6, op: 0.82, shrink: 0.12, hi: 1 });
+  spawnHelix(P, c, 16777215, 4.5 * sc, 1.6 * sc, 10);
+  fxMesh(FX_PLANE, 16777215, P.x, H, P.z, { tex: "flare", life: 0.48, s0: 1.4 * sc, s1: 5.4 * sc, op: 1, bb: 1, spin: 3, hi: 1 });
   if (el === "lightning") {
-    fxBolt(T.x, T.z, c, 0.15, 0);
-    fxBolt(T.x + 0.8, T.z - 0.6, 16777215, 0.08, 0.05);
-    fxMesh(FX_RING, 16770634, T.x, 0.12, T.z, { life: 0.55, s0: 0.6, s1: 4.5, op: 0.9, rx: fl, ease: 1 });
-  } else if (el === "fire") {
-    fxMesh(FX_DOME, 16744192, T.x, 0.05, T.z, { life: 0.55, s0: 0.6, s1: 3.8, op: 0.62, ease: 1 });
-    fxMesh(FX_TORUS, 16766238, T.x, 0.5, T.z, { life: 0.65, s0: 0.8, s1: 3.6, op: 0.9, rx: fl, vy: 2.8, spin: 9 });
-  } else if (el === "ice") {
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * 6.283;
-      fxMesh(FX_CONE, 10485759, T.x + Math.cos(a) * 1.9, 0.7, T.z + Math.sin(a) * 1.9, { life: 0.85, s0: [0.35, 0.2, 0.35], s1: [0.45, 1.9, 0.45], op: 0.88, ease: 1, delay: i * 0.025 });
+    // Thunderstorm Cage: 5 branching sky bolts + crackling vortex
+    for (let i = 0; i < 5; i++) {
+      const a = i / 5 * 6.283, rad = i === 0 ? 0 : 1.75;
+      fxBolt(T.x + Math.cos(a) * rad, T.z + Math.sin(a) * rad, i % 2 ? 16777215 : c, i === 0 ? 0.18 : 0.09, i * 0.04);
     }
+    spawnVortexShader({ x: T.x, y: 0.16, z: T.z }, 16770634, 49151, 1.4, 6.8, 0.72);
+    fxMesh(FX_PLANE, 16777215, T.x, H, T.z, { tex: "flare", life: 0.5, s0: 1.6, s1: 6.4, op: 1, bb: 1, hi: 1 });
+  } else if (el === "fire") {
+    // Inferno Pillar + Swirling Flame Vortex + 3 Meteor Strikes
+    spawnVortexShader({ x: T.x, y: 0.16, z: T.z }, 16766238, 16724736, 1.5, 7.2, 0.78);
+    fxMesh(FX_PLANE, 16744192, T.x, 0.11, T.z, { tex: "crack", life: 1.1, s0: 2.2, s1: 5.6, op: 0.92, rx: fl, ease: 1, hi: 1 });
+    for (let m = 0; m < 3; m++) {
+      const mx = T.x + (m - 1) * 1.4, mz = T.z + (m % 2 ? 0.9 : -0.8);
+      fxLine(FX_V(mx + 2.5, 9, mz + 1.5), FX_V(mx, 0.2, mz), 16744192, 0.65, { life: 0.42, op: 0.95, delay: m * 0.08, hi: 1 });
+      fxMesh(FX_PLANE, 16777215, mx, 0.9, mz, { tex: "flare", life: 0.38, s0: 1.1, s1: 4.5, op: 1, bb: 1, delay: m * 0.08 + 0.05, hi: 1 });
+    }
+    sparks(T, 16755200, 18);
+  } else if (el === "ice") {
+    // Glacial Shatter Nova
+    spawnVortexShader({ x: T.x, y: 0.16, z: T.z }, 13434879, 4111871, 1.4, 7, 0.85);
+    fxMesh(FX_PLANE, 10485759, T.x, 0.12, T.z, { tex: "crack", life: 1.15, s0: 2, s1: 5.8, op: 0.92, rx: fl, ease: 1, hi: 1 });
+    fxMesh(FX_PLANE, 16777215, T.x, H, T.z, { tex: "flare", life: 0.55, s0: 1.5, s1: 6.2, op: 1, bb: 1, spin: 5, hi: 1 });
+    sparks(T, 13434879, 18);
   } else if (el === "dark") {
-    fxMesh(FX_BALL, 2228279, T.x, H, T.z, { life: 0.7, s0: 2.2, s1: 0.3, op: 0.72 });
-    fxMesh(FX_TORUS, 11167231, T.x, H, T.z, { life: 0.75, s0: 2.6, s1: 0.5, op: 0.92, rx: 0.7, spin: -11 });
+    // Singularity Black Hole
+    fxMesh(FX_BALL, 393230, T.x, H, T.z, { life: 0.85, s0: 0.2, s1: 1.35, op: 0.96, ease: 1, hi: 1 });
+    spawnVortexShader({ x: T.x, y: H, z: T.z }, 13408767, 4522111, 5.2, 1.2, 0.82, 0.65);
+    spawnVortexShader({ x: T.x, y: 0.16, z: T.z }, 11167231, 4522111, 5.6, 1.4, 0.82);
+    fxMesh(FX_PLANE, 16777215, T.x, H, T.z, { tex: "flare", life: 0.4, s0: 0.8, s1: 5.2, op: 0.95, bb: 1, delay: 0.35, hi: 1 });
   } else if (el === "tech") {
-    fxMesh(FX_CYL, c, T.x, 4.5, T.z, { life: 0.55, s0: [1.6, 9, 1.6], s1: [0.12, 9, 0.12], op: 0.78 });
-    fxMesh(FX_HEX, 16777215, T.x, 0.1, T.z, { life: 0.6, s0: 0.6, s1: 3.6, op: 0.7, ease: 1 });
+    // Orbital Ion Cannon
+    fxMesh(FX_PLANE, c, T.x, 0.14, T.z, { tex: "rune", life: 0.9, s0: 3.4, s1: 1.8, op: 0.95, rx: fl, spin: 12, hi: 1 });
+    fxLine(FX_V(T.x, 0.1, T.z), FX_V(T.x, 14, T.z), c, 1.35, { life: 0.62, op: 0.96, shrink: 0.08, delay: 0.12, hi: 1 });
+    fxLine(FX_V(T.x, 0.1, T.z), FX_V(T.x, 14, T.z), 16777215, 0.52, { life: 0.54, op: 1, shrink: 0.08, delay: 0.12, hi: 1 });
+    spawnVortexShader({ x: T.x, y: 0.18, z: T.z }, c, 16777215, 1.4, 7.2, 0.72);
+    fxMesh(FX_PLANE, c, T.x, 0.11, T.z, { tex: "crack", life: 1, s0: 1.8, s1: 5.2, op: 0.9, rx: fl, delay: 0.12, ease: 1, hi: 1 });
   } else if (el === "light" || el === "magic") {
-    fxMesh(FX_STAR, 16777215, T.x, H + 0.3, T.z, { life: 0.65, s0: 0.5, s1: 3.2, op: 0.95, bb: 1, spin: 6 });
-    fxMesh(FX_TORUS, c, T.x, 0.2, T.z, { life: 0.75, s0: 0.7, s1: 4.2, op: 0.9, rx: fl, spin: -8, ease: 1 });
+    // Celestial Judgment
+    fxLine(FX_V(T.x, 0.1, T.z), FX_V(T.x, 13, T.z), 16777215, 0.9, { life: 0.58, op: 0.95, shrink: 0.1, hi: 1 });
+    spawnVortexShader({ x: T.x, y: 0.18, z: T.z }, c, 16777215, 1.5, 7.2, 0.85);
+    fxMesh(FX_PLANE, 16777215, T.x, H + 0.4, T.z, { tex: "flare", life: 0.68, s0: 1.6, s1: 6.8, op: 1, bb: 1, spin: 6, hi: 1 });
+    spawnHelix(T, c, 16777215, 5, 1.8, 10);
+  } else {
+    // Physical / Sonic Boom Shock-Rings + Cracked Earth
+    spawnVortexShader({ x: T.x, y: 0.16, z: T.z }, c, 16777215, 1.4, 6.8, 0.68);
+    fxMesh(FX_PLANE, 16777215, T.x, 0.11, T.z, { tex: "crack", life: 1, s0: 1.8, s1: 5.4, op: 0.92, rx: fl, ease: 1, hi: 1 });
+    fxMesh(FX_PLANE, 16777215, T.x, H, T.z, { tex: "flare", life: 0.45, s0: 1.4, s1: 5.6, op: 1, bb: 1, hi: 1 });
   }
 }
 function genericSkillFx(u, P, sc, c, fl, target, aimV) {
@@ -10279,7 +10641,7 @@ function tryAttackAI(u, tgt) {
   const yaw = Math.atan2(tgt.mesh.position.x - u.mesh.position.x, tgt.mesh.position.z - u.mesh.position.z);
   u.mesh.rotation.y = yaw;
   if (u.def.type === "melee") {
-    slashArc(u.mesh.position, yaw, u.def?.colors?.a || 16766238, u.scl, u.comboStep, u.def.weapon, u.def.el);
+    slashArc(u.mesh.position, yaw, u.def?.colors?.a || 16766238, u.scl, u.comboStep, u.def.weapon, u.def.el, u.def?.colors?.p);
     if (u.mesh.position.distanceTo(tgt.mesh.position) < u.range + 0.65) {
       aiActions.dealDamage(u, tgt, u.dmg * (u.comboStep === 3 ? 1.15 : 1), { basicAttack: true });
       aiActions.lunge(u, tgt);
@@ -10866,110 +11228,101 @@ function projectileImpactFx(pos, color, style) {
   }
 }
 function buildProjectileVisual(u, pc) {
-  const pm = getProjMats(pc);
   const g = new THREE.Group();
   const w = u.def.weapon || "", el = u.def.el || "";
-  let spinMesh = null, spinSpeed = 10, style = "orb";
+  const matBeam = (c, op = 0.95) => new THREE.MeshBasicMaterial({ color: c, map: getVfxTex("beam"), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const matTex = (tk, c, op = 0.95) => new THREE.MeshBasicMaterial({ color: c, map: getVfxTex(tk), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const addCrossBeam = (len, wid, col, whiteCore = true) => {
+    const m1 = new THREE.Mesh(FX_PLANE, matBeam(col, 0.92));
+    m1.rotation.x = Math.PI / 2;
+    m1.scale.set(wid, len, 1);
+    g.add(m1);
+    const m2 = new THREE.Mesh(FX_PLANE, matBeam(col, 0.92));
+    m2.rotation.set(Math.PI / 2, 0, 0);
+    m2.rotation.y = Math.PI / 2;
+    m2.scale.set(wid, len, 1);
+    g.add(m2);
+    if (whiteCore) {
+      const c1 = new THREE.Mesh(FX_PLANE, matBeam(16777215, 0.95));
+      c1.rotation.x = Math.PI / 2;
+      c1.scale.set(wid * 0.45, len * 0.85, 1);
+      g.add(c1);
+    }
+  };
+  let spinMesh = null, spinSpeed = 12, style = "arcane";
   if (w === "bow") {
     style = "arrow";
-    const shaft = new THREE.Mesh(PROJ_ARROW_SHAFT, pm[0]);
-    shaft.rotation.x = Math.PI / 2;
-    g.add(shaft);
-    const head = new THREE.Mesh(PROJ_ARROW_HEAD, PROJ_WHITE_MAT);
-    head.rotation.x = Math.PI / 2;
-    head.position.z = 0.54;
-    g.add(head);
-    const aura = new THREE.Mesh(PROJ_BOLT_GEO, pm[1]);
-    aura.rotation.x = Math.PI / 2;
-    aura.scale.set(1.5, 0.85, 1.5);
-    g.add(aura);
+    addCrossBeam(1.65, 0.34, pc, true);
+    const tip = new THREE.Mesh(FX_PLANE, matTex("flare", 16777215, 1));
+    tip.position.z = 0.65;
+    tip.scale.setScalar(0.85);
+    g.add(tip);
+    spinMesh = tip;
+    spinSpeed = 6;
   } else if (el === "tech") {
     style = "laser";
-    const core = new THREE.Mesh(PROJ_BOLT_GEO, PROJ_WHITE_MAT);
-    core.rotation.x = Math.PI / 2;
-    core.scale.set(0.65, 1.05, 0.65);
-    g.add(core);
-    const outer = new THREE.Mesh(PROJ_BOLT_GEO, pm[2]);
-    outer.rotation.x = Math.PI / 2;
-    outer.scale.set(1.45, 1.15, 1.45);
-    g.add(outer);
-    const ringM = new THREE.Mesh(PROJ_RING_GEO, pm[0]);
+    addCrossBeam(2.1, 0.52, pc, true);
+    const ringM = new THREE.Mesh(FX_PLANE, matTex("rune", pc, 0.9));
     ringM.position.z = -0.35;
+    ringM.scale.setScalar(0.75);
     g.add(ringM);
     spinMesh = ringM;
-    spinSpeed = 14;
+    spinSpeed = 16;
   } else if (el === "ice") {
     style = "ice";
-    const front = new THREE.Mesh(PROJ_SHARD_GEO, PROJ_WHITE_MAT);
-    front.rotation.x = Math.PI / 2;
-    front.position.z = 0.25;
-    g.add(front);
-    const back = new THREE.Mesh(PROJ_SHARD_GEO, pm[0]);
-    back.rotation.x = -Math.PI / 2;
-    back.position.z = -0.25;
-    g.add(back);
-    const halo = new THREE.Mesh(PROJ_RING_GEO, pm[2]);
-    g.add(halo);
-    spinMesh = halo;
-    spinSpeed = 11;
+    addCrossBeam(1.55, 0.56, 10485759, true);
+    const glint = new THREE.Mesh(FX_PLANE, matTex("flare", 13434879, 0.95));
+    glint.scale.setScalar(1.05);
+    g.add(glint);
+    spinMesh = glint;
+    spinSpeed = 10;
   } else if (el === "lightning") {
     style = "lightning";
-    const spear = new THREE.Mesh(PROJ_SHARD_GEO, PROJ_WHITE_MAT);
-    spear.rotation.x = Math.PI / 2;
-    spear.scale.set(0.75, 1.45, 0.75);
-    g.add(spear);
-    const arc = new THREE.Mesh(PROJ_RING_GEO, pm[0]);
+    addCrossBeam(1.85, 0.62, pc, true);
+    const arc = new THREE.Mesh(FX_PLANE, matTex("flare", 16777215, 1));
     arc.scale.setScalar(1.25);
     g.add(arc);
     spinMesh = arc;
-    spinSpeed = 20;
+    spinSpeed = 24;
   } else if (el === "fire") {
     style = "fire";
-    const core = new THREE.Mesh(PROJ_G, PROJ_WHITE_MAT);
-    core.scale.setScalar(0.85);
-    g.add(core);
-    const blaze = new THREE.Mesh(PROJ_GG, pm[2]);
-    blaze.scale.set(1.1, 1.1, 1.75);
+    addCrossBeam(1.45, 0.72, 16744192, true);
+    const blaze = new THREE.Mesh(FX_PLANE, matTex("glow", pc, 0.95));
+    blaze.scale.setScalar(1.35);
     g.add(blaze);
-    const halo = new THREE.Mesh(PROJ_RING_GEO, pm[0]);
-    halo.rotation.x = 0.6;
-    g.add(halo);
-    spinMesh = halo;
-    spinSpeed = 13;
+    spinMesh = blaze;
+    spinSpeed = 12;
   } else if (el === "dark") {
     style = "dark";
-    const core = new THREE.Mesh(PROJ_G, pm[0]);
-    core.scale.setScalar(1.2);
+    const core = new THREE.Mesh(FX_PLANE, matTex("glow", pc, 0.92));
+    core.scale.setScalar(1.25);
     g.add(core);
-    const voidRing = new THREE.Mesh(PROJ_DISC_GEO, pm[2]);
-    voidRing.rotation.x = 0.9;
-    g.add(voidRing);
-    spinMesh = voidRing;
-    spinSpeed = -15;
+    const sigil = new THREE.Mesh(FX_PLANE, matTex("rune", 11167231, 0.95));
+    sigil.scale.setScalar(1.15);
+    g.add(sigil);
+    spinMesh = sigil;
+    spinSpeed = -14;
   } else if (el === "light" || el === "magic" || w === "staff") {
     style = "arcane";
-    const core = new THREE.Mesh(PROJ_G, PROJ_WHITE_MAT);
-    core.scale.setScalar(0.92);
+    const core = new THREE.Mesh(FX_PLANE, matTex("flare", 16777215, 1));
+    core.scale.setScalar(1.15);
     g.add(core);
-    const glow = new THREE.Mesh(PROJ_GG, pm[1]);
-    glow.scale.setScalar(1.2);
-    g.add(glow);
-    const rune = new THREE.Mesh(PROJ_RING_GEO, pm[0]);
-    rune.rotation.x = 0.75;
-    rune.scale.setScalar(1.25);
-    g.add(rune);
-    spinMesh = rune;
-    spinSpeed = 12;
+    const sigil = new THREE.Mesh(FX_PLANE, matTex("rune", pc, 0.92));
+    sigil.scale.setScalar(1.05);
+    g.add(sigil);
+    spinMesh = sigil;
+    spinSpeed = 14;
   } else {
     style = "chakram";
-    const disc = new THREE.Mesh(PROJ_DISC_GEO, pm[0]);
+    const disc = new THREE.Mesh(FX_PLANE, matTex("rune", pc, 0.98));
     disc.rotation.x = Math.PI / 2;
+    disc.scale.setScalar(1.1);
     g.add(disc);
-    const core = new THREE.Mesh(PROJ_G, PROJ_WHITE_MAT);
-    core.scale.setScalar(0.65);
-    g.add(core);
+    const glint = new THREE.Mesh(FX_PLANE, matTex("flare", 16777215, 0.95));
+    glint.scale.setScalar(0.8);
+    g.add(glint);
     spinMesh = disc;
-    spinSpeed = 18;
+    spinSpeed = 22;
   }
   return { mesh: g, spinMesh, spinSpeed, style };
 }
@@ -11675,7 +12028,7 @@ function tryAttack(u) {
       fireDir(u, { x: to.x, z: to.z }, isFinisher ? 1.25 : 1, true, u.team === "player" ? best : null);
       if (isFinisher) ring(u.mesh.position, slashCol, 0.9);
     } else {
-      slashArc(u.mesh.position, atkYaw, slashCol, u.scl, u.comboStep, u.def.weapon, u.def.el);
+      slashArc(u.mesh.position, atkYaw, slashCol, u.scl, u.comboStep, u.def.weapon, u.def.el, u.def.colors.p);
       dealDamage(u, best, u.dmg * (isFinisher ? 1.35 : 1), { basicAttack: true, crit: isFinisher });
       lunge(u, best);
       if (isFinisher) {
@@ -11699,7 +12052,7 @@ function tryAttack(u) {
     const p = u.mesh.position.clone().addScaledVector(new THREE.Vector3(aim.x, 0, aim.z), u.range * 0.8);
     if (u.def.type === "ranged") fireDir(u, aim, isFinisher ? 1.25 : 1);
     else {
-      slashArc(u.mesh.position, atkYaw, slashCol, u.scl, u.comboStep, u.def.weapon, u.def.el);
+      slashArc(u.mesh.position, atkYaw, slashCol, u.scl, u.comboStep, u.def.weapon, u.def.el, u.def.colors.p);
       if (u.def.id === "kael") {
         const punchPos = p.clone();
         punchPos.y += 0.85 * u.scl;
@@ -12984,8 +13337,8 @@ function startGameLoop() {
       p.life -= dt;
       p.tr = (p.tr || 0) - dt;
       if (p.tr <= 0 && battleStore.effects.length < fxLimit) {
-        p.tr = 0.035;
-        trailPuff(p.mesh.position, p.src.def.colors.a);
+        p.tr = 0.024;
+        trailStreak(p.mesh.position, p.vel, p.src.def.colors.a, p.style === "laser" || p.style === "fire" ? 0.32 : 0.22);
       }
       let hit = false;
       for (let ti = 0; ti < units.length; ti++) {
@@ -13008,6 +13361,9 @@ function startGameLoop() {
       }
       if (hit || p.life <= 0) {
         unitsG.remove(p.mesh);
+        p.mesh.traverse((o) => {
+          if (o.isMesh && o.material) o.material.dispose();
+        });
         projectiles.splice(i, 1);
       }
     }
@@ -13027,10 +13383,23 @@ function startGameLoop() {
         m.position.z += d.vz * dt;
         d.vy -= d.g * dt;
         if (d.sp) {
-          m.scale.set(0.03, 0.03, 0.05 + 0.3 * L);
+          m.scale.set(0.14, 0.25 + 0.65 * L, 1);
           m.lookAt(m.position.x + d.vx, m.position.y + d.vy, m.position.z + d.vz);
-        } else m.scale.setScalar(d.sz * (0.4 + 0.6 * L));
+          m.rotateX(Math.PI / 2);
+        } else {
+          if (d.bb) m.quaternion.copy(camera.quaternion);
+          m.scale.setScalar(d.sz * (0.45 + 0.65 * L));
+        }
         m.material.opacity = L * 0.9;
+      } else if (e.kind === "shader") {
+        const t = Math.min(1, 1 - d.life / d.ml), k = d.ease ? 1 - (1 - t) * (1 - t) : t, a = d.s0, b = d.s1;
+        m.scale.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
+        if (m.material.uniforms) {
+          if (m.material.uniforms.uProgress) m.material.uniforms.uProgress.value = t;
+          if (m.material.uniforms.uTime) m.material.uniforms.uTime.value += dt;
+        }
+        if (d.spin) m.rotation.z += d.spin * dt;
+        if (d.spy) m.rotation.y += d.spy * dt;
       } else if (e.kind === "shock") {
         const t = 1 - d.life / d.maxLife;
         m.scale.setScalar(0.7 + t * 10);
@@ -13045,7 +13414,8 @@ function startGameLoop() {
       }
       if (d.life <= 0) {
         unitsG.remove(m);
-        releaseFxMesh(m);
+        if (d.disposeMat && m.material) m.material.dispose();
+        else releaseFxMesh(m);
         effects.splice(i, 1);
       }
     }
