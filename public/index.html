@@ -8858,22 +8858,36 @@ function sparks(pos, color, n) {
     battleStore.effects.push({ mesh: m, kind: "p" });
   }
 }
-var FX_SLASH = new THREE.RingGeometry(0.62, 1.38, 16, 1, -1.15, 2.3);
-function slashArc(pos, yaw, color, scale, comboStep) {
+var FX_SLASH = markShared(new THREE.RingGeometry(0.62, 1.38, 18, 1, -1.2, 2.4));
+var FX_SLASH_INNER = markShared(new THREE.RingGeometry(0.95, 1.28, 16, 1, -1.05, 2.1));
+function slashArc(pos, yaw, color, scale, comboStep, weapon, el) {
   const s = scale || 1;
-  const rx = comboStep === 3 ? -0.35 : -Math.PI / 2 + (comboStep === 2 ? -0.32 : 0.32);
-  const rz = comboStep === 2 ? -0.45 : comboStep === 3 ? 0 : 0.45;
-  fxMesh(FX_SLASH, color, pos.x + Math.sin(yaw) * 0.75 * s, pos.y + 1.05 * s, pos.z + Math.cos(yaw) * 0.75 * s, {
-    life: comboStep === 3 ? 0.28 : 0.2,
-    s0: s * 0.85,
-    s1: s * (comboStep === 3 ? 1.85 : 1.45),
-    op: comboStep === 3 ? 0.92 : 0.76,
-    rx,
-    ry: yaw,
-    rz,
-    spy: comboStep === 2 ? -9.5 : 9.5,
-    hi: 1
-  });
+  const fx = pos.x + Math.sin(yaw) * 0.85 * s, fy = pos.y + 1.05 * s, fz = pos.z + Math.cos(yaw) * 0.85 * s;
+  const w = weapon || "";
+  if (w === "hammer") {
+    fxMesh(FX_RING, color, fx, 0.12, fz, { life: 0.36, s0: 0.45 * s, s1: (comboStep === 3 ? 2.6 : 1.7) * s, op: 0.9, rx: -Math.PI / 2, ease: 1 });
+    fxMesh(FX_DOME, 16777215, fx, 0.08, fz, { life: 0.24, s0: 0.3 * s, s1: (comboStep === 3 ? 1.7 : 1.05) * s, op: 0.52, ease: 1 });
+    for (let k = 0; k < (comboStep === 3 ? 5 : 3); k++) {
+      const a = yaw + (k - 1) * 0.8;
+      fxMesh(FX_CONE, color, fx + Math.sin(a) * 0.7 * s, 0.35 * s, fz + Math.cos(a) * 0.7 * s, { life: 0.32, s0: [0.22 * s, 0.75 * s, 0.22 * s], s1: [0.12 * s, 0.1 * s, 0.12 * s], op: 0.85, vy: 1.4 });
+    }
+  } else if (w === "sword") {
+    const rx = comboStep === 3 ? -0.32 : -Math.PI / 2 + (comboStep === 2 ? -0.34 : 0.34);
+    const rz = comboStep === 2 ? -0.48 : comboStep === 3 ? 0 : 0.48;
+    fxMesh(FX_SLASH, color, fx, fy, fz, { life: comboStep === 3 ? 0.3 : 0.22, s0: s * 0.9, s1: s * (comboStep === 3 ? 2.1 : 1.6), op: 0.92, rx, ry: yaw, rz, spy: comboStep === 2 ? -10 : 10, hi: 1 });
+    fxMesh(FX_SLASH_INNER, 16777215, fx, fy, fz, { life: comboStep === 3 ? 0.24 : 0.17, s0: s * 0.88, s1: s * (comboStep === 3 ? 1.95 : 1.5), op: 0.95, rx, ry: yaw, rz, spy: comboStep === 2 ? -11 : 11, hi: 1 });
+  } else {
+    // Fist / brawler / martial arts concussive punch wave
+    fxMesh(FX_CONE, color, fx, fy, fz, { life: 0.22, s0: [0.35 * s, 0.55 * s, 0.35 * s], s1: [0.95 * s, 1.35 * s, 0.95 * s], op: 0.75, rx: Math.PI / 2, ry: yaw, hi: 1 });
+    fxMesh(FX_TORUS, 16777215, fx, fy, fz, { life: 0.22, s0: 0.22 * s, s1: (comboStep === 3 ? 1.45 : 0.95) * s, op: 0.85, ry: yaw, hi: 1 });
+    impactStar({ x: fx, y: fy - 1.1, z: fz }, color, comboStep === 3 ? 1.55 : 0.95);
+  }
+  if (comboStep === 3) {
+    if (el === "lightning" && typeof fxBolt === "function") fxBolt(fx, fz, color, 0.08, 0);
+    else if (el === "fire") fxMesh(FX_RING, 16744192, fx, 0.15, fz, { life: 0.38, s0: 0.5 * s, s1: 2.3 * s, op: 0.85, rx: -Math.PI / 2, ease: 1 });
+    else if (el === "ice") fxMesh(FX_STAR, 10485759, fx, fy, fz, { life: 0.32, s0: 0.3 * s, s1: 1.5 * s, op: 0.92, bb: 1, spin: 5 });
+    else if (el === "dark") fxMesh(FX_TORUS, 9127187, fx, fy, fz, { life: 0.34, s0: 0.4 * s, s1: 1.7 * s, op: 0.88, rx: 0.6, spin: 9 });
+  }
 }
 function ring(pos, color, r) {
   fxMesh(FX_RING, color, pos.x, 0.08, pos.z, { life: 0.6, s0: r, s1: r * 2.2, op: 0.75, rx: -Math.PI / 2 });
@@ -9249,47 +9263,97 @@ function skFxNew(a, u, P, sc, c, fl, target, aimV) {
     }
   }
 }
+function elementalUltAura(P, T, c, el, sc) {
+  const fl = -Math.PI / 2, H = 1.15 * sc;
+  // Universal ultimate cast rune ring & energy surge pillar
+  fxMesh(FX_TORUS, c, P.x, 0.16, P.z, { life: 0.85, s0: 0.6 * sc, s1: 2.8 * sc, op: 0.9, rx: fl, spin: 7, ease: 1 });
+  fxMesh(FX_CYL, c, P.x, 2.2 * sc, P.z, { life: 0.45, s0: [1.35 * sc, 4.4 * sc, 1.35 * sc], s1: [0.18 * sc, 5.2 * sc, 0.18 * sc], op: 0.48, spy: 8 });
+  if (el === "lightning") {
+    fxBolt(T.x, T.z, c, 0.15, 0);
+    fxBolt(T.x + 0.8, T.z - 0.6, 16777215, 0.08, 0.05);
+    fxMesh(FX_RING, 16770634, T.x, 0.12, T.z, { life: 0.55, s0: 0.6, s1: 4.5, op: 0.9, rx: fl, ease: 1 });
+  } else if (el === "fire") {
+    fxMesh(FX_DOME, 16744192, T.x, 0.05, T.z, { life: 0.55, s0: 0.6, s1: 3.8, op: 0.62, ease: 1 });
+    fxMesh(FX_TORUS, 16766238, T.x, 0.5, T.z, { life: 0.65, s0: 0.8, s1: 3.6, op: 0.9, rx: fl, vy: 2.8, spin: 9 });
+  } else if (el === "ice") {
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * 6.283;
+      fxMesh(FX_CONE, 10485759, T.x + Math.cos(a) * 1.9, 0.7, T.z + Math.sin(a) * 1.9, { life: 0.85, s0: [0.35, 0.2, 0.35], s1: [0.45, 1.9, 0.45], op: 0.88, ease: 1, delay: i * 0.025 });
+    }
+  } else if (el === "dark") {
+    fxMesh(FX_BALL, 2228279, T.x, H, T.z, { life: 0.7, s0: 2.2, s1: 0.3, op: 0.72 });
+    fxMesh(FX_TORUS, 11167231, T.x, H, T.z, { life: 0.75, s0: 2.6, s1: 0.5, op: 0.92, rx: 0.7, spin: -11 });
+  } else if (el === "tech") {
+    fxMesh(FX_CYL, c, T.x, 4.5, T.z, { life: 0.55, s0: [1.6, 9, 1.6], s1: [0.12, 9, 0.12], op: 0.78 });
+    fxMesh(FX_HEX, 16777215, T.x, 0.1, T.z, { life: 0.6, s0: 0.6, s1: 3.6, op: 0.7, ease: 1 });
+  } else if (el === "light" || el === "magic") {
+    fxMesh(FX_STAR, 16777215, T.x, H + 0.3, T.z, { life: 0.65, s0: 0.5, s1: 3.2, op: 0.95, bb: 1, spin: 6 });
+    fxMesh(FX_TORUS, c, T.x, 0.2, T.z, { life: 0.75, s0: 0.7, s1: 4.2, op: 0.9, rx: fl, spin: -8, ease: 1 });
+  }
+}
 function genericSkillFx(u, P, sc, c, fl, target, aimV) {
   const units = battleStore.units;
-  const a = u.def.arch, T = target ? target.mesh.position : FX_V(P.x + aimV.x * 6, 0, P.z + aimV.z * 6), H = 1.1 * sc;
+  const a = u.def.arch, T = target ? target.mesh.position : FX_V(P.x + aimV.x * 6, 0, P.z + aimV.z * 6), H = 1.1 * sc, ay = Math.atan2(aimV.x, aimV.z);
+  elementalUltAura(P, T, c, u.def.el, sc);
   if (a === "slam") {
-    fxMesh(FX_DOME, c, P.x, 0, P.z, { life: 0.45, s0: 0.5, s1: 4.8, op: 0.5, ease: 1 });
-    fxMesh(FX_RING, 16777215, P.x, 0.1, P.z, { life: 0.6, s0: 1, s1: 5.8, op: 0.8, rx: fl, ease: 1 });
-    for (let i = 0; i < 8; i++) {
-      const q = i / 8 * 6.283;
-      fxMesh(FX_CONE, c, P.x + Math.sin(q) * 2.4, 0.5, P.z + Math.cos(q) * 2.4, { life: 0.5, s0: [0.5, 1.4, 0.5], s1: [0.3, 0.2, 0.3], op: 0.8, delay: 0.05 });
+    fxMesh(FX_DOME, c, P.x, 0, P.z, { life: 0.52, s0: 0.6, s1: 5.4, op: 0.58, ease: 1 });
+    fxMesh(FX_RING, 16777215, P.x, 0.12, P.z, { life: 0.68, s0: 1, s1: 6.4, op: 0.9, rx: fl, ease: 1 });
+    fxMesh(FX_RING, c, P.x, 0.16, P.z, { life: 0.78, s0: 0.6, s1: 7.2, op: 0.75, rx: fl, ease: 1, delay: 0.08 });
+    impactStar(P, 16777215, 2.8);
+    for (let i = 0; i < 12; i++) {
+      const q = i / 12 * 6.283;
+      fxMesh(FX_CONE, i % 2 ? 16777215 : c, P.x + Math.sin(q) * 2.8, 0.65, P.z + Math.cos(q) * 2.8, { life: 0.6, s0: [0.55, 1.9, 0.55], s1: [0.28, 0.15, 0.28], op: 0.88, delay: 0.04 });
     }
   } else if (a === "beam") {
-    fxLine(FX_V(P.x, H, P.z), FX_V(T.x, H, T.z), c, 0.45, { life: 0.5, op: 0.9, shrink: 0.1 });
-    fxLine(FX_V(P.x, H, P.z), FX_V(T.x, H, T.z), 16777215, 0.18, { life: 0.45, op: 1, shrink: 0.1 });
-    impactStar(T, c, 3);
-    fxMesh(FX_RING, c, T.x, 0.1, T.z, { life: 0.5, s0: 0.6, s1: 3.5, op: 0.8, rx: fl, ease: 1 });
-  } else if (a === "dash") {
-    for (let k = 0; k < 8; k++) fxMesh(FX_SPH, c, P.x - aimV.x * k * 0.5, H, P.z - aimV.z * k * 0.5, { life: 0.5, s0: 4, s1: 0.5, op: 0.7, delay: k * 0.02 });
-    fxMesh(FX_RING, c, P.x, 0.1, P.z, { life: 0.5, s0: 0.8, s1: 4, op: 0.8, rx: fl, ease: 1 });
-    impactStar(P, 16777215, 2.2);
-  } else if (a === "barrage") {
-    for (let i = -3; i <= 3; i++) fxMesh(FX_STAR, c, P.x + aimV.x * 1.5 + aimV.z * i * 0.4, H, P.z + aimV.z * 1.5 - aimV.x * i * 0.4, { life: 0.45, s0: 0.2, s1: 1.1, op: 0.9, bb: 1, rz: i, delay: Math.abs(i) * 0.03 });
-  } else if (a === "heal") {
-    for (let i = 0; i < 10; i++) {
-      const q = i / 10 * 6.283;
-      fxMesh(FX_SPH, c, P.x + Math.cos(q) * 2.5, 0.2, P.z + Math.sin(q) * 2.5, { life: 0.9, s0: 3, s1: 0.8, op: 0.8, vy: 3, delay: i * 0.04 });
+    fxLine(FX_V(P.x, H, P.z), FX_V(T.x, H, T.z), c, 0.62, { life: 0.58, op: 0.92, shrink: 0.1 });
+    fxLine(FX_V(P.x, H, P.z), FX_V(T.x, H, T.z), 16777215, 0.24, { life: 0.5, op: 1, shrink: 0.1 });
+    for (let k = 1; k <= 3; k++) {
+      const f = k / 4;
+      fxMesh(FX_TORUS, c, P.x + (T.x - P.x) * f, H, P.z + (T.z - P.z) * f, { life: 0.52, s0: 0.35, s1: 1.5, op: 0.92, ry: ay, spin: k % 2 ? 12 : -12, delay: k * 0.03 });
     }
-    fxMesh(FX_RING, c, P.x, 0.1, P.z, { life: 0.8, s0: 1, s1: 7, op: 0.7, rx: fl, ease: 1 });
+    fxMesh(FX_DOME, c, T.x, 0.05, T.z, { life: 0.52, s0: 0.5, s1: 3.4, op: 0.58, ease: 1 });
+    impactStar(T, 16777215, 3.4);
+    fxMesh(FX_RING, c, T.x, 0.1, T.z, { life: 0.55, s0: 0.6, s1: 4.2, op: 0.85, rx: fl, ease: 1 });
+  } else if (a === "dash") {
+    for (let k = 0; k < 7; k++) {
+      const sx = P.x - aimV.x * k * 0.65, sz = P.z - aimV.z * k * 0.65;
+      fxMesh(FX_SPH, c, sx, H, sz, { life: 0.48, s0: 4.5, s1: 0.5, op: 0.72, delay: k * 0.02 });
+      if (k % 2 === 0) slashArc({ x: sx, y: 0, z: sz }, ay, c, sc * 1.15, (k % 3) + 1, "sword", u.def.el);
+    }
+    fxMesh(FX_RING, c, P.x, 0.1, P.z, { life: 0.55, s0: 0.8, s1: 4.8, op: 0.88, rx: fl, ease: 1 });
+    impactStar(P, 16777215, 2.8);
+  } else if (a === "barrage") {
+    for (let i = -3; i <= 3; i++) {
+      const px = P.x + aimV.x * 1.6 + aimV.z * i * 0.52, pz = P.z + aimV.z * 1.6 - aimV.x * i * 0.52;
+      fxMesh(FX_TORUS, c, px, H + 0.15 * Math.abs(i), pz, { life: 0.55, s0: 0.15, s1: 0.72, op: 0.9, ry: ay, spin: 10, delay: Math.abs(i) * 0.03 });
+      fxMesh(FX_STAR, 16777215, px, H + 0.15 * Math.abs(i), pz, { life: 0.45, s0: 0.2, s1: 1.05, op: 0.95, bb: 1, rz: i, delay: Math.abs(i) * 0.03 });
+    }
+  } else if (a === "heal") {
+    fxMesh(FX_DOME, c, P.x, 0, P.z, { life: 1.05, s0: 1.2, s1: 6.2, op: 0.28, ease: 1 });
+    for (let i = 0; i < 12; i++) {
+      const q = i / 12 * 6.283;
+      fxMesh(FX_SPH, i % 2 ? 16777215 : c, P.x + Math.cos(q) * 2.8, 0.2, P.z + Math.sin(q) * 2.8, { life: 0.95, s0: 3.2, s1: 0.8, op: 0.88, vy: 3.4, delay: i * 0.035 });
+    }
+    fxMesh(FX_TORUS, 16777215, P.x, 0.9, P.z, { life: 0.95, s0: 1.5, s1: 5.5, op: 0.7, rx: fl, vy: 1.5, spin: 5 });
+    fxMesh(FX_RING, c, P.x, 0.1, P.z, { life: 0.85, s0: 1, s1: 7.5, op: 0.8, rx: fl, ease: 1 });
   } else if (a === "shield") {
-    fxMesh(FX_DOME, c, P.x, 0, P.z, { life: 1.2, s0: 3, s1: 4, op: 0.35, pw: 0.5 });
-    fxMesh(FX_RING, c, P.x, 0.1, P.z, { life: 0.8, s0: 1, s1: 6, op: 0.8, rx: fl, ease: 1 });
-    fxMesh(FX_TORUS, 16777215, P.x, 1.4, P.z, { life: 1, s0: 2.2, s1: 2.6, op: 0.6, rx: fl, spin: 3 });
+    fxMesh(FX_HEX, c, P.x, 0, P.z, { life: 1.25, s0: 2.2, s1: 4.5, op: 0.42, pw: 0.5 });
+    fxMesh(FX_RING, c, P.x, 0.1, P.z, { life: 0.85, s0: 1, s1: 6.4, op: 0.85, rx: fl, ease: 1 });
+    fxMesh(FX_TORUS, 16777215, P.x, 1.35, P.z, { life: 1.1, s0: 2.1, s1: 2.9, op: 0.78, rx: fl, spin: 5 });
+    fxMesh(FX_TORUS, c, P.x, 1.35, P.z, { life: 1.1, s0: 2.4, s1: 3.1, op: 0.65, rx: 0.7, spin: -6 });
   } else if (a === "summon") {
-    fxMesh(FX_RING, c, P.x + 1.1, 0.1, P.z + 0.8, { life: 0.8, s0: 0.5, s1: 2.5, op: 0.9, rx: fl, ease: 1 });
-    fxMesh(FX_TORUS, c, P.x + 1.1, 1, P.z + 0.8, { life: 0.8, s0: 1.2, s1: 0.4, op: 0.8, rx: fl, spin: 5 });
+    fxMesh(FX_RING, c, P.x + 1.1, 0.1, P.z + 0.8, { life: 0.9, s0: 0.5, s1: 3.2, op: 0.95, rx: fl, ease: 1 });
+    fxMesh(FX_TORUS, 16777215, P.x + 1.1, 0.4, P.z + 0.8, { life: 0.9, s0: 1.8, s1: 0.6, op: 0.88, rx: fl, vy: 2.4, spin: 9 });
+    fxMesh(FX_CYL, c, P.x + 1.1, 2.4, P.z + 0.8, { life: 0.7, s0: [1.4, 4.8, 1.4], s1: [0.1, 5.2, 0.1], op: 0.62 });
   } else if (a === "drain") {
-    const f2 = units.filter((t) => t.team !== u.team && t.alive).slice(0, 3);
+    const f2 = units.filter((t) => t.team !== u.team && t.alive).slice(0, 4);
     f2.forEach((t) => {
-      fxLine(FX_V(t.mesh.position.x, H, t.mesh.position.z), FX_V(P.x, H, P.z), c, 0.15, { life: 0.7, op: 0.8, shrink: 1 });
-      impactStar(t.mesh.position, c, 1.5);
+      fxLine(FX_V(t.mesh.position.x, H, t.mesh.position.z), FX_V(P.x, H, P.z), c, 0.24, { life: 0.75, op: 0.9, shrink: 1 });
+      fxLine(FX_V(t.mesh.position.x, H, t.mesh.position.z), FX_V(P.x, H, P.z), 16777215, 0.09, { life: 0.65, op: 0.95, shrink: 1 });
+      impactStar(t.mesh.position, c, 1.9);
     });
-    fxMesh(FX_BALL, c, P.x, H, P.z, { life: 0.6, s0: 3, s1: 0.6, op: 0.4 });
+    fxMesh(FX_TORUS, c, P.x, H, P.z, { life: 0.75, s0: 3.2, s1: 0.4, op: 0.85, rx: 0.7, spin: 12 });
+    fxMesh(FX_BALL, c, P.x, H, P.z, { life: 0.65, s0: 3, s1: 0.6, op: 0.45 });
   } else skFxNew(a, u, P, sc, c, fl, target, aimV);
 }
 function skillFx(u, id, target, aimV) {
@@ -10203,7 +10267,7 @@ function tryAttackAI(u, tgt) {
   const yaw = Math.atan2(tgt.mesh.position.x - u.mesh.position.x, tgt.mesh.position.z - u.mesh.position.z);
   u.mesh.rotation.y = yaw;
   if (u.def.type === "melee") {
-    slashArc(u.mesh.position, yaw, u.def?.colors?.a || 16766238, u.scl, u.comboStep);
+    slashArc(u.mesh.position, yaw, u.def?.colors?.a || 16766238, u.scl, u.comboStep, u.def.weapon, u.def.el);
     if (u.mesh.position.distanceTo(tgt.mesh.position) < u.range + 0.65) {
       aiActions.dealDamage(u, tgt, u.dmg * (u.comboStep === 3 ? 1.15 : 1), { basicAttack: true });
       aiActions.lunge(u, tgt);
@@ -10742,20 +10806,161 @@ function healUnit(u, amt, source) {
   burst(u.mesh.position, 7328690, 5);
 }
 var PROJ_G = new THREE.SphereGeometry(0.17, 12, 10);
-var PROJ_GG = new THREE.SphereGeometry(0.29, 10, 8);
+var PROJ_GG = markShared(new THREE.SphereGeometry(0.29, 10, 8));
+var PROJ_ARROW_SHAFT = markShared(new THREE.CylinderGeometry(0.028, 0.028, 0.95, 6));
+var PROJ_ARROW_HEAD = markShared(new THREE.ConeGeometry(0.095, 0.28, 5));
+var PROJ_BOLT_GEO = markShared(new THREE.CylinderGeometry(0.065, 0.065, 1.15, 7));
+var PROJ_SHARD_GEO = markShared(new THREE.ConeGeometry(0.14, 0.62, 5));
+var PROJ_RING_GEO = markShared(new THREE.TorusGeometry(0.26, 0.042, 6, 18));
+var PROJ_DISC_GEO = markShared(new THREE.TorusGeometry(0.32, 0.055, 6, 16));
+var PROJ_WHITE_MAT = new THREE.MeshBasicMaterial({ color: 16777215 });
 var PROJ_M = {};
+function getProjMats(pc) {
+  return PROJ_M[pc] || (PROJ_M[pc] = [
+    new THREE.MeshBasicMaterial({ color: pc }),
+    new THREE.MeshBasicMaterial({ color: pc, transparent: true, opacity: 0.34, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: pc, transparent: true, opacity: 0.75, depthWrite: false })
+  ]);
+}
+function buildProjectileVisual(u, pc) {
+  const pm = getProjMats(pc);
+  const g = new THREE.Group();
+  const w = u.def.weapon || "", el = u.def.el || "";
+  let spinMesh = null, spinSpeed = 10, style = "orb";
+  if (w === "bow") {
+    style = "arrow";
+    const shaft = new THREE.Mesh(PROJ_ARROW_SHAFT, pm[0]);
+    shaft.rotation.x = Math.PI / 2;
+    g.add(shaft);
+    const head = new THREE.Mesh(PROJ_ARROW_HEAD, PROJ_WHITE_MAT);
+    head.rotation.x = Math.PI / 2;
+    head.position.z = 0.54;
+    g.add(head);
+    const aura = new THREE.Mesh(PROJ_BOLT_GEO, pm[1]);
+    aura.rotation.x = Math.PI / 2;
+    aura.scale.set(1.5, 0.85, 1.5);
+    g.add(aura);
+  } else if (el === "tech") {
+    style = "laser";
+    const core = new THREE.Mesh(PROJ_BOLT_GEO, PROJ_WHITE_MAT);
+    core.rotation.x = Math.PI / 2;
+    core.scale.set(0.65, 1.05, 0.65);
+    g.add(core);
+    const outer = new THREE.Mesh(PROJ_BOLT_GEO, pm[2]);
+    outer.rotation.x = Math.PI / 2;
+    outer.scale.set(1.45, 1.15, 1.45);
+    g.add(outer);
+    const ringM = new THREE.Mesh(PROJ_RING_GEO, pm[0]);
+    ringM.position.z = -0.35;
+    g.add(ringM);
+    spinMesh = ringM;
+    spinSpeed = 14;
+  } else if (el === "ice") {
+    style = "ice";
+    const front = new THREE.Mesh(PROJ_SHARD_GEO, PROJ_WHITE_MAT);
+    front.rotation.x = Math.PI / 2;
+    front.position.z = 0.25;
+    g.add(front);
+    const back = new THREE.Mesh(PROJ_SHARD_GEO, pm[0]);
+    back.rotation.x = -Math.PI / 2;
+    back.position.z = -0.25;
+    g.add(back);
+    const halo = new THREE.Mesh(PROJ_RING_GEO, pm[2]);
+    g.add(halo);
+    spinMesh = halo;
+    spinSpeed = 11;
+  } else if (el === "lightning") {
+    style = "lightning";
+    const spear = new THREE.Mesh(PROJ_SHARD_GEO, PROJ_WHITE_MAT);
+    spear.rotation.x = Math.PI / 2;
+    spear.scale.set(0.75, 1.45, 0.75);
+    g.add(spear);
+    const arc = new THREE.Mesh(PROJ_RING_GEO, pm[0]);
+    arc.scale.setScalar(1.25);
+    g.add(arc);
+    spinMesh = arc;
+    spinSpeed = 20;
+  } else if (el === "fire") {
+    style = "fire";
+    const core = new THREE.Mesh(PROJ_G, PROJ_WHITE_MAT);
+    core.scale.setScalar(0.85);
+    g.add(core);
+    const blaze = new THREE.Mesh(PROJ_GG, pm[2]);
+    blaze.scale.set(1.1, 1.1, 1.75);
+    g.add(blaze);
+    const halo = new THREE.Mesh(PROJ_RING_GEO, pm[0]);
+    halo.rotation.x = 0.6;
+    g.add(halo);
+    spinMesh = halo;
+    spinSpeed = 13;
+  } else if (el === "dark") {
+    style = "dark";
+    const core = new THREE.Mesh(PROJ_G, pm[0]);
+    core.scale.setScalar(1.2);
+    g.add(core);
+    const voidRing = new THREE.Mesh(PROJ_DISC_GEO, pm[2]);
+    voidRing.rotation.x = 0.9;
+    g.add(voidRing);
+    spinMesh = voidRing;
+    spinSpeed = -15;
+  } else if (el === "light" || el === "magic" || w === "staff") {
+    style = "arcane";
+    const core = new THREE.Mesh(PROJ_G, PROJ_WHITE_MAT);
+    core.scale.setScalar(0.92);
+    g.add(core);
+    const glow = new THREE.Mesh(PROJ_GG, pm[1]);
+    glow.scale.setScalar(1.2);
+    g.add(glow);
+    const rune = new THREE.Mesh(PROJ_RING_GEO, pm[0]);
+    rune.rotation.x = 0.75;
+    rune.scale.setScalar(1.25);
+    g.add(rune);
+    spinMesh = rune;
+    spinSpeed = 12;
+  } else {
+    style = "chakram";
+    const disc = new THREE.Mesh(PROJ_DISC_GEO, pm[0]);
+    disc.rotation.x = Math.PI / 2;
+    g.add(disc);
+    const core = new THREE.Mesh(PROJ_G, PROJ_WHITE_MAT);
+    core.scale.setScalar(0.65);
+    g.add(core);
+    spinMesh = disc;
+    spinSpeed = 18;
+  }
+  return { mesh: g, spinMesh, spinSpeed, style };
+}
 function fireDir(u, dir, mult, basicAttack, target) {
   SND.sfx("shoot");
-  const from = u.mesh.position.clone();
-  from.y = 1.2 * u.scl;
   const d = new THREE.Vector3(dir.x, 0, dir.z).normalize();
-  const pc = u.def.colors.a, pm = PROJ_M[pc] || (PROJ_M[pc] = [new THREE.MeshBasicMaterial({ color: pc }), new THREE.MeshBasicMaterial({ color: pc, transparent: true, opacity: 0.22 })]);
-  const m = new THREE.Mesh(PROJ_G, pm[0]);
-  const glow = new THREE.Mesh(PROJ_GG, pm[1]);
-  m.add(glow);
-  m.position.copy(from);
-  unitsG.add(m);
-  battleStore.projectiles.push({ mesh: m, vel: d.multiplyScalar(20), team: u.team, src: u, dmg: u.dmg * mult, life: 1.6, basicAttack: !!basicAttack, homing: target || null });
+  const yaw = Math.atan2(d.x, d.z);
+  const from = u.mesh.position.clone();
+  from.x += d.x * 0.65 * u.scl;
+  from.z += d.z * 0.65 * u.scl;
+  from.y = 1.2 * u.scl;
+  const pc = u.def.colors.a;
+  const built = buildProjectileVisual(u, pc);
+  built.mesh.position.copy(from);
+  built.mesh.rotation.y = yaw;
+  unitsG.add(built.mesh);
+  if (battleStore.effects.length < getFxLimit()) {
+    fxMesh(FX_TORUS, pc, from.x, from.y, from.z, { life: 0.16, s0: 0.12, s1: 0.52, op: 0.85, ry: yaw, hi: 1 });
+  }
+  const speed = built.style === "laser" || built.style === "arrow" ? 26 : built.style === "lightning" ? 24 : 21;
+  battleStore.projectiles.push({
+    mesh: built.mesh,
+    spinMesh: built.spinMesh,
+    spinSpeed: built.spinSpeed,
+    style: built.style,
+    speed,
+    vel: d.multiplyScalar(speed),
+    team: u.team,
+    src: u,
+    dmg: u.dmg * mult,
+    life: 1.6,
+    basicAttack: !!basicAttack,
+    homing: target || null
+  });
 }
 function aoeHit(u, radius, mult, stun) {
   battleStore.units.forEach((t) => {
@@ -11425,7 +11630,7 @@ function tryAttack(u) {
       fireDir(u, { x: to.x, z: to.z }, isFinisher ? 1.25 : 1, true, u.team === "player" ? best : null);
       if (isFinisher) ring(u.mesh.position, slashCol, 0.9);
     } else {
-      slashArc(u.mesh.position, atkYaw, slashCol, u.scl, u.comboStep);
+      slashArc(u.mesh.position, atkYaw, slashCol, u.scl, u.comboStep, u.def.weapon, u.def.el);
       dealDamage(u, best, u.dmg * (isFinisher ? 1.35 : 1), { basicAttack: true, crit: isFinisher });
       lunge(u, best);
       if (isFinisher) {
@@ -11447,7 +11652,7 @@ function tryAttack(u) {
     const p = u.mesh.position.clone().addScaledVector(new THREE.Vector3(aim.x, 0, aim.z), u.range * 0.8);
     if (u.def.type === "ranged") fireDir(u, aim, isFinisher ? 1.25 : 1);
     else {
-      slashArc(u.mesh.position, atkYaw, slashCol, u.scl, u.comboStep);
+      slashArc(u.mesh.position, atkYaw, slashCol, u.scl, u.comboStep, u.def.weapon, u.def.el);
       if (u.def.id === "kael") {
         const punchPos = p.clone();
         punchPos.y += 0.85 * u.scl;
@@ -12716,18 +12921,21 @@ function startGameLoop() {
     const projectiles = battleStore.projectiles;
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
+      const pSpd = p.speed || 20;
       if (p.homing && p.homing.alive) {
         const hp2 = p.homing.mesh.position, hx2 = hp2.x - p.mesh.position.x, hz2 = hp2.z - p.mesh.position.z, hl = Math.hypot(hx2, hz2) || 1;
-        const k = Math.min(1, dt * 6), nx = p.vel.x / 20 + (hx2 / hl - p.vel.x / 20) * k, nz = p.vel.z / 20 + (hz2 / hl - p.vel.z / 20) * k, nl = Math.hypot(nx, nz) || 1;
-        p.vel.x = nx / nl * 20;
-        p.vel.z = nz / nl * 20;
+        const k = Math.min(1, dt * 6), nx = p.vel.x / pSpd + (hx2 / hl - p.vel.x / pSpd) * k, nz = p.vel.z / pSpd + (hz2 / hl - p.vel.z / pSpd) * k, nl = Math.hypot(nx, nz) || 1;
+        p.vel.x = nx / nl * pSpd;
+        p.vel.z = nz / nl * pSpd;
       }
+      p.mesh.rotation.y = Math.atan2(p.vel.x, p.vel.z);
+      if (p.spinMesh) p.spinMesh.rotation.z += dt * (p.spinSpeed || 12);
       const sx = p.mesh.position.x, sy = p.mesh.position.y, sz = p.mesh.position.z;
       p.mesh.position.addScaledVector(p.vel, dt);
       p.life -= dt;
       p.tr = (p.tr || 0) - dt;
       if (p.tr <= 0 && battleStore.effects.length < fxLimit) {
-        p.tr = 0.03;
+        p.tr = 0.035;
         trailPuff(p.mesh.position, p.src.def.colors.a);
       }
       let hit = false;
