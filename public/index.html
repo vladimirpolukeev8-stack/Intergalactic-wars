@@ -1538,7 +1538,9 @@ function sfx(name,arg){
  }
 }
 function stopBuild(){if(!ctx||!build)return;const t=ctx.currentTime;build.forEach(g=>{g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(.0001,t,.03);});build=null;}
-return {menu(){danger=0;playFileTrack('lobby',MENU_T);},battle(lv){playFileTrack('battle',battleTrack(lv));},stinger,sfx,stopBuild,danger(x){danger=x;},vols};
+let gachaDucked=false;
+function gachaAudio(active){if(!ctx)return;const t=ctx.currentTime;if(active){if(gachaDucked)return;gachaDucked=true;musB.gain.cancelScheduledValues(t);musB.gain.setTargetAtTime(0,t,.035);sfxB.gain.cancelScheduledValues(t);sfxB.gain.setTargetAtTime(0,t,.025);if(fileActive){fileActive.gain.gain.cancelScheduledValues(t);fileActive.gain.gain.setTargetAtTime(0,t,.035);}}else{if(!gachaDucked)return;gachaDucked=false;vols();}}
+return {menu(){danger=0;playFileTrack('lobby',MENU_T);},battle(lv){playFileTrack('battle',battleTrack(lv));},stinger,sfx,stopBuild,gachaAudio,danger(x){danger=x;},vols};
 })();
 /* ---------- three base (alpha: меню прозрачное, стекло блюрит 3D и свечения корпуса) ---------- */
 const scene=new THREE.Scene();
@@ -2583,7 +2585,7 @@ const BUILDERS={hulk:ch_hulk,kael:ch_mario,dorn:ch_naruto,echo:ch_pikachu,lyra:c
 const HS={kael:.72,vega:1.02,dorn:.9,echo:.55,lyra:.95,borr:1.18,mira:.95,nyx:.9,sol:1.0,atlas:1.55,spider:1.0,sonic:.7,katniss:.95,shrek:1.0,saitama:1.0,vader:1.22,kratos:1.12,kirby:.48};
 CHARS.forEach(c=>{if(c.m)HS[c.id]=c.m.s||1;});
 /* canonical heights (m) -> final uniform model scale; native model height is measured once per id so every builder lands on the same scale */
-const CANON_H={kael:1.55,vega:1.7,dorn:1.65,echo:.4,lyra:1.7,borr:1.98,mira:1.65,nyx:1.6,sol:1.75,atlas:9,spider:1.78,sonic:.9,katniss:1.65,shrek:2.1,saitama:1.75,vader:2.03,kratos:1.95,kirby:.2,luigi:1.65,bart:1.3,homer:1.8,sponge:.3,tails:.8,megaman:1.3,deku:1.66,luffy:1.74,widow:1.7,joker:1.95,rem:1.54,dk:1.8,scorpion:1.83,aquaman:1.85,wolverine:1.6,deadpool:1.88,sasuke:1.82,strange:1.88,flash:1.83,zoro:1.8,ichigo:1.74,chief:2.13,panther:1.83,cap:1.88,bowser:2,hulk:2.44,ironman:1.85,batman:1.88,wonder:1.78,vegeta:1.64,superman:1.91,gojo:1.9};
+const CANON_H={kael:1.55,vega:1.7,dorn:1.65,echo:.4,lyra:1.7,borr:1.98,mira:1.65,nyx:1.6,sol:1.75,atlas:9,spider:1.78,sonic:.9,katniss:1.65,shrek:2.1,saitama:1.75,vader:2.03,kratos:1.95,kirby:1.15,luigi:1.65,bart:1.3,homer:1.8,sponge:.3,tails:.8,megaman:1.3,deku:1.66,luffy:1.74,widow:1.7,joker:1.95,rem:1.54,dk:1.8,scorpion:1.83,aquaman:1.85,wolverine:1.6,deadpool:1.88,sasuke:1.82,strange:1.88,flash:1.83,zoro:1.8,ichigo:1.74,chief:2.13,panther:1.83,cap:1.88,bowser:2,hulk:2.44,ironman:1.85,batman:1.88,wonder:1.78,vegeta:1.64,superman:1.91,gojo:1.9};
 CHARS.forEach(c=>{if(c.m&&c.m.ch)CANON_H[c.id]=c.m.ch;});
 const HREF=1.9,NATIVE_H={};
 function heightScale(id,g){const h=CANON_H[id];if(!h)return HS[id]||1;
@@ -3718,7 +3720,7 @@ function renderSummon(){
 let gTimers=[],gSess=0;
 function gClear(){gTimers.forEach(clearTimeout);gTimers=[];}
 function gT(fn,ms,sess){gTimers.push(setTimeout(()=>{if(sess===gSess&&document.getElementById('gRoot'))fn();},ms));}
-function gClose(){SND.stopBuild();gClear();gSess++;$('#modal').classList.remove('on','gachaVideoModal');$('#modalBox').classList.remove('gachaVideoBox');}
+function gClose(){SND.gachaAudio(false);SND.stopBuild();gClear();gSess++;$('#modal').classList.remove('on','gachaVideoModal');$('#modalBox').classList.remove('gachaVideoBox');}
 function gReduced(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
 function gStageHtml(col){
  let b='';for(let k=0;k<8;k++)b+='<i style="--r:'+k*45+'deg"></i>';
@@ -3757,8 +3759,9 @@ function openSkinCrate(){
  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
  $('#modal').classList.add('on','gachaVideoModal');
  $('#modalBox').classList.add('gachaVideoBox');
+ SND.gachaAudio(true);
  const revealEl=$('#gRevealVideo');
- const finishReveal=()=>{if(!$('#gRoot'))return;show();};
+ const finishReveal=()=>{if(!$('#gRoot'))return;SND.gachaAudio(false);show();};
  $('#gSkip').onclick=finishReveal;
  if(gReduced()){finishReveal();return;}
  revealEl.src=revealVideo;
@@ -3796,7 +3799,7 @@ function summon(n){
  };
  const showReward=(index)=>{
   if(!$('#gRoot'))return;
-  rewardIndex=index;gClear();SND.stopBuild();SND.sfx('gCard',res[index].def.rar);
+  rewardIndex=index;gClear();SND.stopBuild();
   const r=res[index];
   box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gRewardScreen"><div class="gStars"></div><h2>ПЕРСОНАЖ ПОЛУЧЕН</h2><div class="crateSingleCard">'+gCardHtml(r,index,false)+'</div><div class="crateRewardActions"><button class="btn" id="crateClaim">ЗАБРАТЬ</button><button class="btn primary" id="crateTeam">В ОТРЯД</button></div></div>';
   const advance=()=>{if(index+1<res.length)showReward(index+1);else finishSummon();};
@@ -3818,8 +3821,9 @@ function summon(n){
  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
  $('#modal').classList.add('on','gachaVideoModal');
  $('#modalBox').classList.add('gachaVideoBox');
+ SND.gachaAudio(true);
  const revealEl=$('#gRevealVideo');
- const finishReveal=()=>{if(!$('#gRoot'))return;showReward(0);};
+ const finishReveal=()=>{if(!$('#gRoot'))return;SND.gachaAudio(false);showReward(0);};
  $('#gSkip').onclick=finishReveal;
  if(gReduced()){finishReveal();return;}
  revealEl.src=revealVideo;
