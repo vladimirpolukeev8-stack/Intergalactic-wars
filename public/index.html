@@ -8554,7 +8554,13 @@ function arenaHeightAt(x, z) {
   return battleStore.arenaH ? battleStore.arenaH(x, z) : 0;
 }
 function makeArenaHeightFn() {
-  return () => 0;
+  return (x, z) => {
+    const r = Math.hypot(x, z);
+    if (r >= 5.1) return 0;
+    if (r <= 4.35) return 0.16;
+    const t = (5.1 - r) / 0.75;
+    return 0.16 * t * t * (3 - 2 * t);
+  };
 }
 function getBiomeEnvMap(bi, B) {
   if (_biomeEnvCache[bi]) return _biomeEnvCache[bi];
@@ -8906,6 +8912,7 @@ function buildArena(lv) {
     });
     const skyDome = new THREE.Mesh(new THREE.SphereGeometry(165, 24, 16), skyMat);
     arenaG.add(skyDome);
+    battleStore.skyMat = skyMat;
     battleStore.arenaAnim.push((now, dt) => {
       skyMat.uniforms.uTime.value += dt;
     });
@@ -8990,6 +8997,20 @@ function buildArena(lv) {
   centerGlow.rotation.x = -Math.PI / 2;
   centerGlow.position.y = 0.032;
   arenaG.add(centerGlow);
+  // Crisp elevated central sanctuary dais (+0.16 smooth bevel, clean architectural relief)
+  const daisGeo = new THREE.CylinderGeometry(4.45, 5.05, 0.17, platSides);
+  const daisMesh = new THREE.Mesh(daisGeo, MS(B.rim, { roughness: metal ? 0.25 : 0.48, metalness: metal ? 0.72 : 0.28, envMapIntensity: 1.9 }));
+  daisMesh.position.y = 0.085;
+  daisMesh.receiveShadow = true;
+  arenaG.add(daisMesh);
+  const daisRing = new THREE.Mesh(new THREE.TorusGeometry(4.48, 0.07, 6, platSides), glowMat);
+  daisRing.rotation.x = Math.PI / 2;
+  daisRing.position.y = 0.175;
+  arenaG.add(daisRing);
+  // Cover group populated after unit spawns by spawnArenaCovers() so covers never spawn on units or spawn points
+  battleStore.obstacles = [];
+  battleStore.coverGroup = new THREE.Group();
+  arenaG.add(battleStore.coverGroup);
   // Monumental Grand Biome Portal Arch towering behind the arena
   {
     const archG = new THREE.Group();
@@ -9470,6 +9491,71 @@ function buildArena(lv) {
       pg.attributes.position.needsUpdate = true;
     });
   }
+  // Living Sky & Atmospheric Events (#5: meteors, sky lightning, floating lanterns, torch sparks)
+  if (lv.bi === 2 || lv.bi === 12) {
+    // Shooting meteors / comets streaking across the sky
+    const meteors = [];
+    for (let mi = 0; mi < 3; mi++) {
+      const mg = new THREE.Group();
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), new THREE.MeshBasicMaterial({ color: 16777215, fog: false }));
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.32, 9.5, 6), new THREE.MeshBasicMaterial({ color: C(B.flame), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, fog: false }));
+      tail.rotation.x = Math.PI / 2;
+      tail.position.z = -4.8;
+      mg.add(head); mg.add(tail);
+      arenaG.add(mg);
+      const st = { g: mg, t: mi * 2.7, dur: 4.5 + mi * 1.3, x0: -75 + mi * 30, y0: 46 + mi * 9, z0: -95 - mi * 15, vx: 36 + mi * 6, vy: -12, vz: 10 };
+      meteors.push(st);
+    }
+    battleStore.arenaAnim.push((now, dt) => {
+      for (const m of meteors) {
+        m.t += dt;
+        if (m.t > m.dur) m.t = -2.5 - Math.random() * 4;
+        const vis = m.t >= 0 && m.t <= 2.4;
+        m.g.visible = vis;
+        if (vis) {
+          m.g.position.set(m.x0 + m.vx * m.t, m.y0 + m.vy * m.t, m.z0 + m.vz * m.t);
+          m.g.lookAt(m.g.position.x + m.vx, m.g.position.y + m.vy, m.g.position.z + m.vz);
+        }
+      }
+    });
+  } else if (lv.bi === 0 || lv.bi === 9) {
+    // Distant atmospheric sky lightning flashes
+    const boltMat = new THREE.MeshBasicMaterial({ color: lv.bi === 9 ? 14221162 : 16773320, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, fog: false });
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.55, 58, 5), boltMat);
+    bolt.position.set(34, 28, -72);
+    bolt.rotation.z = 0.24;
+    arenaG.add(bolt);
+    let lt = 3.5;
+    battleStore.arenaAnim.push((now, dt) => {
+      lt -= dt;
+      if (lt <= 0) {
+        lt = 5.5 + Math.random() * 6;
+        bolt.position.x = (Math.random() - 0.5) * 90;
+        boltMat.opacity = 0.92;
+      } else if (boltMat.opacity > 0.01) {
+        boltMat.opacity = Math.max(0, boltMat.opacity - dt * 5.2);
+      }
+    });
+  } else if (lv.bi === 5 || lv.bi === 8 || lv.bi === 11) {
+    // Gently rising golden sky lanterns / glowing temple fireflies around the arena
+    const lanterns = [];
+    const lMat = new THREE.MeshBasicMaterial({ color: C(B.flame), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, fog: false });
+    for (let li = 0; li < Math.round(14 * LOW); li++) {
+      const a = li / 14 * Math.PI * 2, rad = 24 + r() * 16;
+      const lm = new THREE.Mesh(new THREE.SphereGeometry(0.32 + r() * 0.2, 8, 6), lMat);
+      const y0 = 1 + r() * 18;
+      lm.position.set(Math.cos(a) * rad, y0, Math.sin(a) * rad);
+      arenaG.add(lm);
+      lanterns.push({ m: lm, a, rad, y: y0, spd: 0.75 + r() * 0.65, ph: r() * 6 });
+    }
+    battleStore.arenaAnim.push((now, dt) => {
+      for (const l of lanterns) {
+        l.y += l.spd * dt;
+        if (l.y > 24) l.y = 0.8;
+        l.m.position.set(Math.cos(l.a + Math.sin(now / 2200 + l.ph) * 0.08) * l.rad, l.y, Math.sin(l.a + Math.sin(now / 2200 + l.ph) * 0.08) * l.rad);
+      }
+    });
+  }
   // Stage signature feature landmark
   {
     const f = lv.feat, F = (geo, mat, x, y, z) => {
@@ -9532,6 +9618,323 @@ function buildArena(lv) {
         bg.rotation.y += dt * 0.8;
       });
     }
+  }
+}
+function spawnArenaCovers(lv, units, cfg) {
+  if (!battleStore.coverGroup || !lv) return;
+  disposeObject3D(battleStore.coverGroup);
+  battleStore.coverGroup.clear();
+  battleStore.obstacles = [];
+  battleStore.covers = [];
+  battleStore.jumpPads = [];
+  battleStore.runes = [];
+  battleStore.runeTimer = 6.5;
+  const gfxCfg = getGraphicsConfig();
+  const B = lv.biome;
+  const rnd = cfg && cfg.online ? rng(lv.seed ^ 7919) : Math.random;
+  const C = (c) => new THREE.Color(c);
+  const MS = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: C(c) }, o || {}));
+  const metal = lv.bi === 2 || lv.bi === 7;
+  const fc = C(B.flame);
+  const pilMat = MS(B.pillar, { roughness: metal ? 0.24 : 0.62, metalness: metal ? 0.78 : 0.22, envMapIntensity: 1.65 });
+  const darkMat = MS(B.edge, { roughness: 0.46, metalness: 0.28, envMapIntensity: 1.5 });
+  const trimMat = MS(B.ring, { roughness: 0.28, metalness: 0.58, envMapIntensity: 1.9 });
+  const glowMat = new THREE.MeshStandardMaterial({ color: fc, emissive: fc, emissiveIntensity: 1.75, roughness: 0.18, metalness: 0.2 });
+  const holoMat = new THREE.MeshStandardMaterial({ color: fc, emissive: fc, emissiveIntensity: 1.2, transparent: true, opacity: 0.38, roughness: 0.12, metalness: 0.45 });
+  const cryMat = MS(B.pillar, { emissive: B.ring, emissiveIntensity: lv.bi === 10 ? 0.52 : 0.24, roughness: 0.12, metalness: 0.38, flatShading: true, envMapIntensity: 2.3 });
+  const aliveUnits = (units || []).filter((u) => u && u.mesh);
+  const placed = battleStore.obstacles;
+  const targetCount = 5 + Math.floor(rnd() * 3); // 5..7 varied covers per battle
+  const types = ["wall", "lcorner", "arch", "obelisk", "crates", "crescent"];
+  const isValidCircles = (circles) => {
+    for (let i = 0; i < circles.length; i++) {
+      const c = circles[i];
+      const dist0 = Math.hypot(c.x, c.z);
+      if (dist0 < 5.7 + c.r || dist0 > 18.2 - c.r) return false;
+      // Never block standard player/enemy spawn lanes (also protects survival waves!)
+      if (Math.abs(c.x) < 4.4 + c.r && Math.abs(c.z) >= 4.2 && Math.abs(c.z) <= 15.2) return false;
+      // Never spawn on or right next to any actual unit
+      for (let ui = 0; ui < aliveUnits.length; ui++) {
+        const up = aliveUnits[ui].mesh.position;
+        if (Math.hypot(c.x - up.x, c.z - up.z) < c.r + 3.0) return false;
+      }
+      // Never overlap or crowd other cover obstacles
+      for (let oi = 0; oi < placed.length; oi++) {
+        const ob = placed[oi];
+        if (Math.hypot(c.x - ob.x, c.z - ob.z) < c.r + ob.r + 3.1) return false;
+      }
+    }
+    return true;
+  };
+  let spawned = 0;
+  for (let attempt = 0; attempt < 120 && spawned < targetCount; attempt++) {
+    const kind = types[(spawned + Math.floor(rnd() * types.length)) % types.length];
+    const ang = rnd() * Math.PI * 2;
+    const rad = 7.8 + rnd() * 9.2;
+    const ox = Math.cos(ang) * rad, oz = Math.sin(ang) * rad;
+    const yaw = rnd() * Math.PI * 2;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const localToWorld = (lx, lz, r, h) => ({ x: ox + rx * lx + fx * lz, z: oz + rz * lx + fz * lz, r, h: h || 2.2 });
+    let circles = [];
+    if (kind === "wall") {
+      circles = [localToWorld(-1.45, 0, 0.9), localToWorld(0, 0, 0.9), localToWorld(1.45, 0, 0.9)];
+    } else if (kind === "lcorner") {
+      circles = [localToWorld(0, 0, 0.95), localToWorld(1.5, 0, 0.85), localToWorld(0, 1.5, 0.85)];
+    } else if (kind === "arch") {
+      // Walk-through arch: only the two side pillars block!
+      circles = [localToWorld(-1.85, 0, 0.82, 3.6), localToWorld(1.85, 0, 0.82, 3.6)];
+    } else if (kind === "obelisk") {
+      circles = [localToWorld(0, 0, 1.15, 3.8)];
+    } else if (kind === "crates") {
+      circles = [localToWorld(-0.7, 0.15, 0.95, 1.7), localToWorld(0.75, -0.2, 0.88, 1.4)];
+    } else {
+      circles = [localToWorld(-1.35, -0.45, 0.85), localToWorld(0, 0.25, 0.92), localToWorld(1.35, -0.45, 0.85)];
+    }
+    if (!isValidCircles(circles)) continue;
+    const cg = new THREE.Group();
+    cg.position.set(ox, 0, oz);
+    cg.rotation.y = yaw;
+    const covObj = {
+      group: cg,
+      circles,
+      hp: 6,
+      maxHp: 6,
+      stage: 0,
+      alive: true,
+      baseX: ox,
+      baseZ: oz,
+      baseYaw: yaw,
+      shakeT: 0,
+      color: B.flame,
+      r: 1.5
+    };
+    for (const c of circles) {
+      c.cover = covObj;
+      placed.push(c);
+    }
+    battleStore.covers.push(covObj);
+    const ph = spawned * 1.37;
+    if (kind === "wall") {
+      if (lv.bi === 2 || lv.bi === 7) {
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.36, 1.1), darkMat);
+        plinth.position.y = 0.18; cg.add(plinth);
+        const low = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.72, 0.76), pilMat);
+        low.position.y = 0.64; low.castShadow = gfxCfg.shadows; cg.add(low);
+        const holo = new THREE.Mesh(new THREE.BoxGeometry(3.55, 1.15, 0.14), holoMat);
+        holo.position.y = 1.54; cg.add(holo);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.1, 0.24), glowMat);
+        rail.position.y = 2.14; cg.add(rail);
+        for (const sx of [-1, 1]) {
+          const p = new THREE.Mesh(new THREE.BoxGeometry(0.44, 2.28, 0.84), pilMat);
+          p.position.set(sx * 1.98, 1.14, 0); p.castShadow = gfxCfg.shadows; cg.add(p);
+          const s = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.82, 0.9), glowMat);
+          s.position.set(sx * 1.98, 1.14, 0); cg.add(s);
+        }
+      } else if (lv.bi === 3 || lv.bi === 10) {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.42, 1.1), darkMat);
+        base.position.y = 0.21; cg.add(base);
+        [[-1.5, 1.35, 0.36, 0.24], [-0.9, 1.95, 0.46, 0.12], [-0.25, 2.35, 0.54, 0.04], [0.38, 2.2, 0.52, -0.06], [1.0, 1.8, 0.45, -0.15], [1.55, 1.28, 0.35, -0.25]].forEach(([bx, bh, bw, rz], i2) => {
+          const m = new THREE.Mesh(new THREE.OctahedronGeometry(bw, 0), i2 % 3 === 1 ? glowMat : cryMat);
+          m.scale.set(0.95, bh / bw * 0.58, 0.72); m.position.set(bx, bh * 0.5, i2 % 2 ? 0.12 : -0.1);
+          m.rotation.z = rz; m.castShadow = gfxCfg.shadows; cg.add(m);
+        });
+      } else {
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.4, 1.2), darkMat);
+        plinth.position.y = 0.2; cg.add(plinth);
+        const w = new THREE.Mesh(new THREE.BoxGeometry(3.7, 1.45, 0.85), pilMat);
+        w.position.y = 1.06; w.castShadow = gfxCfg.shadows; cg.add(w);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.22, 0.94), glowMat);
+        band.position.y = 1.1; cg.add(band);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.22, 1.0), trimMat);
+        cap.position.y = 1.88; cg.add(cap);
+        for (const sx of [-1, 1]) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.64, 2.2, 1.12), darkMat);
+          b.position.set(sx * 1.9, 1.1, 0); b.castShadow = gfxCfg.shadows; cg.add(b);
+        }
+      }
+    } else if (kind === "lcorner") {
+      // L-shaped tactical fortress corner protecting from two angles
+      const cPil = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.35, 1.15), darkMat);
+      cPil.position.set(0, 1.175, 0); cPil.castShadow = gfxCfg.shadows; cg.add(cPil);
+      const cCap = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.24, 1.32), trimMat);
+      cCap.position.set(0, 2.42, 0); cg.add(cCap);
+      const wingA = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.55, 0.82), pilMat);
+      wingA.position.set(1.2, 0.78, 0); wingA.castShadow = gfxCfg.shadows; cg.add(wingA);
+      const glowA = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.2, 0.88), glowMat);
+      glowA.position.set(1.2, 0.86, 0); cg.add(glowA);
+      const wingB = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.55, 2.1), pilMat);
+      wingB.position.set(0, 0.78, 1.2); wingB.castShadow = gfxCfg.shadows; cg.add(wingB);
+      const glowB = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.2, 1.9), glowMat);
+      glowB.position.set(0, 0.86, 1.2); cg.add(glowB);
+    } else if (kind === "arch") {
+      // Walk-through twin-pillar tactical gate / portal arch
+      for (const sx of [-1, 1]) {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.88, 0.45, 8), darkMat);
+        base.position.set(sx * 1.85, 0.225, 0); cg.add(base);
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.58, 3.2, 8), pilMat);
+        col.position.set(sx * 1.85, 1.9, 0); col.castShadow = gfxCfg.shadows; cg.add(col);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.08, 6, 16), glowMat);
+        ring.rotation.x = Math.PI / 2; ring.position.set(sx * 1.85, 2.2, 0); cg.add(ring);
+      }
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.55, 1.05), darkMat);
+      lintel.position.set(0, 3.65, 0); lintel.castShadow = gfxCfg.shadows; cg.add(lintel);
+      const topGlow = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 1.12), glowMat);
+      topGlow.position.set(0, 3.65, 0); cg.add(topGlow);
+    } else if (kind === "obelisk") {
+      // Tall stepped glowing obelisk / crystal totem with orbiting halo
+      const step1 = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 0.42, 8), darkMat);
+      step1.position.y = 0.21; cg.add(step1);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.82, 3.2, 6), lv.bi === 3 || lv.bi === 10 ? cryMat : pilMat);
+      shaft.position.y = 1.95; shaft.castShadow = gfxCfg.shadows; cg.add(shaft);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.95, 6), trimMat);
+      tip.position.y = 4.02; cg.add(tip);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.07, 6, 20), glowMat);
+      halo.rotation.x = Math.PI / 2; halo.position.y = 2.8; cg.add(halo);
+      battleStore.arenaAnim.push((now) => {
+        halo.position.y = 2.8 + Math.sin(now / 600 + ph) * 0.22;
+        halo.rotation.z = now * 0.0018 + ph;
+      });
+    } else if (kind === "crates") {
+      // Asymmetric stacked tactical crates / carved altar blocks + glowing energy core
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.45, 1.45), pilMat);
+      b1.position.set(-0.68, 0.725, 0.15); b1.rotation.y = 0.22; b1.castShadow = gfxCfg.shadows; cg.add(b1);
+      const b1Trim = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.16, 1.52), trimMat);
+      b1Trim.position.set(-0.68, 1.42, 0.15); b1Trim.rotation.y = 0.22; cg.add(b1Trim);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.05, 1.25), darkMat);
+      b2.position.set(0.76, 0.525, -0.2); b2.rotation.y = -0.35; b2.castShadow = gfxCfg.shadows; cg.add(b2);
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.75, 10), glowMat);
+      core.position.set(0.76, 1.42, -0.2); cg.add(core);
+    } else {
+      // Curved crescent shield bunker cradling a pulsing energy relic
+      const segs = [[-1.32, -0.42, 0.46], [0, 0.18, 0], [1.32, -0.42, -0.46]];
+      segs.forEach(([sx, sz, ry]) => {
+        const s = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.65, 0.72), pilMat);
+        s.position.set(sx, 0.825, sz); s.rotation.y = ry; s.castShadow = gfxCfg.shadows; cg.add(s);
+        const t = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.2, 0.82), trimMat);
+        t.position.set(sx, 1.72, sz); t.rotation.y = ry; cg.add(t);
+      });
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), glowMat);
+      orb.position.set(0, 2.25, 0.15); cg.add(orb);
+      battleStore.arenaAnim.push((now) => {
+        orb.rotation.y = now * 0.002 + ph;
+        orb.position.y = 2.25 + Math.sin(now / 650 + ph) * 0.16;
+      });
+    }
+    battleStore.coverGroup.add(cg);
+    spawned++;
+  }
+  // Spawn 2 random glowing Jump Pads on opposite-ish flanks (safe from covers, center, and spawn lanes)
+  const padMat = MS(B.edge, { roughness: 0.25, metalness: 0.78, envMapIntensity: 2.0 });
+  const padGlow = new THREE.MeshStandardMaterial({ color: 4456447, emissive: 4456447, emissiveIntensity: 1.85, roughness: 0.15 });
+  const padBeamMat = new THREE.MeshBasicMaterial({ color: 4456447, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  for (let pi = 0; pi < 2; pi++) {
+    for (let att = 0; att < 50; att++) {
+      const a = (pi === 0 ? 0 : Math.PI) + (rnd() - 0.5) * 1.4;
+      const rad = 8.5 + rnd() * 7.8;
+      const px = Math.cos(a) * rad, pz = Math.sin(a) * rad;
+      if (!isValidCircles([{ x: px, z: pz, r: 1.35 }])) continue;
+      if (battleStore.jumpPads.some((jp) => Math.hypot(jp.x - px, jp.z - pz) < 9.5)) continue;
+      const pg = new THREE.Group();
+      pg.position.set(px, 0.04, pz);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.5, 0.14, 16), padMat);
+      pg.add(disc);
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.08, 6, 20), padGlow);
+      r1.rotation.x = Math.PI / 2; r1.position.y = 0.12; pg.add(r1);
+      const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.06, 6, 16), glowMat);
+      r2.rotation.x = Math.PI / 2; r2.position.y = 0.26; pg.add(r2);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.2, 2.4, 12, 1, true), padBeamMat);
+      beam.position.y = 1.25; pg.add(beam);
+      battleStore.coverGroup.add(pg);
+      const ph = pi * 2.1;
+      battleStore.arenaAnim.push((now) => {
+        r2.position.y = 0.28 + Math.sin(now / 320 + ph) * 0.14;
+        r1.rotation.z = now * 0.002 + ph;
+      });
+      battleStore.jumpPads.push({ x: px, z: pz, r: 1.5, group: pg, cd: 0 });
+      break;
+    }
+  }
+}
+function damageCover(cov, amount, hitPos) {
+  if (!cov || !cov.alive) return;
+  cov.hp -= Math.max(1, amount || 1);
+  cov.shakeT = 0.24;
+  const p = hitPos || new THREE.Vector3(cov.baseX, 1.1, cov.baseZ);
+  burst(p, cov.color || 16751162, 10);
+  if (cov.hp <= 0) {
+    cov.alive = false;
+    // Remove all collision circles of this cover so fighters can now walk through!
+    battleStore.obstacles = battleStore.obstacles.filter((o) => o.cover !== cov);
+    burst(new THREE.Vector3(cov.baseX, 1.0, cov.baseZ), cov.color || 16751162, 26);
+    ring(new THREE.Vector3(cov.baseX, 0.1, cov.baseZ), cov.color || 16751162, 2.8);
+    if (cov.group && cov.group.parent) {
+      disposeObject3D(cov.group);
+      cov.group.parent.remove(cov.group);
+    }
+    return;
+  }
+  const ratio = cov.hp / cov.maxHp;
+  const newStage = ratio <= 0.34 ? 2 : ratio <= 0.67 ? 1 : 0;
+  if (newStage !== cov.stage) {
+    cov.stage = newStage;
+    const g = cov.group;
+    if (g) {
+      if (newStage === 1) {
+        // Stage 1: cracked & slightly sunken/tilted + fracture glow
+        g.scale.set(1, 0.88, 1);
+        g.rotation.z = (cov.baseX >= 0 ? 1 : -1) * 0.06;
+        g.rotation.x = 0.04;
+        burst(new THREE.Vector3(cov.baseX, 1.2, cov.baseZ), 16777215, 14);
+      } else if (newStage === 2) {
+        // Stage 2: heavily crumbling — upper trim/parts break off, deeper tilt
+        g.scale.set(0.95, 0.68, 0.95);
+        g.rotation.z = (cov.baseX >= 0 ? -1 : 1) * 0.14;
+        g.rotation.x = -0.09;
+        for (let ci = g.children.length - 1; ci >= 0; ci--) {
+          if (g.children[ci].position.y > 1.75) g.children[ci].visible = false;
+        }
+        burst(new THREE.Vector3(cov.baseX, 1.1, cov.baseZ), cov.color || 16751162, 18);
+      }
+    }
+  }
+}
+function spawnBattleRune() {
+  if (!battleStore.coverGroup || !battleStore.runes) return;
+  if (battleStore.runes.length >= 2) return;
+  const kinds = [
+    { id: "heal", col: 4060572, label: "РУНА ХИЛА" },
+    { id: "fury", col: 16739125, label: "РУНА ЯРОСТИ" },
+    { id: "ult", col: 16767316, label: "РУНА СИЛЫ" }
+  ];
+  const k = kinds[Math.floor(Math.random() * kinds.length)];
+  const obsList = battleStore.obstacles || [];
+  const pads = battleStore.jumpPads || [];
+  for (let att = 0; att < 40; att++) {
+    // Fair neutral zone: |z| <= 4.4 so both teams have roughly equal distance!
+    const rx = (Math.random() * 2 - 1) * 15.5;
+    const rz = (Math.random() * 2 - 1) * 4.4;
+    if (Math.hypot(rx, rz) > 17.0) continue;
+    if (obsList.some((o) => Math.hypot(o.x - rx, o.z - rz) < o.r + 1.8)) continue;
+    if (pads.some((jp) => Math.hypot(jp.x - rx, jp.z - rz) < 2.8)) continue;
+    if (battleStore.runes.some((rn) => Math.hypot(rn.x - rx, rn.z - rz) < 6.0)) continue;
+    const rg = new THREE.Group();
+    rg.position.set(rx, arenaHeightAt(rx, rz), rz);
+    const mat = new THREE.MeshStandardMaterial({ color: k.col, emissive: k.col, emissiveIntensity: 2.0, roughness: 0.15, metalness: 0.3 });
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), mat);
+    orb.position.y = 1.25;
+    rg.add(orb);
+    const rRing = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.06, 6, 20), mat);
+    rRing.rotation.x = Math.PI / 2;
+    rRing.position.y = 0.25;
+    rg.add(rRing);
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, 3.2, 10, 1, true), new THREE.MeshBasicMaterial({ color: k.col, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    pillar.position.y = 1.6;
+    rg.add(pillar);
+    battleStore.coverGroup.add(rg);
+    ring(new THREE.Vector3(rx, 0.1, rz), k.col, 2.2);
+    battleStore.runes.push({ x: rx, z: rz, kind: k.id, col: k.col, label: k.label, group: rg, orb, rRing, t: 0, life: 22 });
+    break;
   }
 }
 
@@ -11897,6 +12300,26 @@ function dealDamage(src, tgt, amount, opts) {
   if (atl) dmg *= 0.9;
   let wasBlocked = false;
   if (!opts.trueDmg && tgt.guardActive && (tgt.guardEnergy == null || tgt.guardEnergy > 0) && !(tgt.guardBreakT > 0)) {
+    const isParry = performance.now() - (tgt._guardStartT || 0) <= 280;
+    if (isParry) {
+      SND.sfx("crit");
+      tgt.shieldPulse = 1.4;
+      pulseCombatLight(tgt.mesh.position, 16767316, 6.2, 16);
+      ring(tgt.mesh.position, 16767316, 2.6);
+      burst(tgt.mesh.position, 16767316, 20);
+      sparks(tgt.mesh.position, 16777215, 14);
+      flash(16767316, 0.22);
+      hitStop(135);
+      battleStore.fovPunch = -6.5;
+      battleStore.shake = Math.max(battleStore.shake, 0.22);
+      spawnDmg(tgt.mesh.position, "ПАРИРОВАНИЕ!", "crit");
+      if (src && src.alive && src !== tgt && tgt.mesh.position.distanceTo(src.mesh.position) < 5.8) {
+        src.fx.stun = Math.max(src.fx.stun || 0, 1.25);
+        const kb = src.mesh.position.clone().sub(tgt.mesh.position).setY(0);
+        if (kb.lengthSq() > 1e-4) src.mesh.position.addScaledVector(kb.normalize(), 2.2);
+      }
+      return;
+    }
     const blocked = dmg * 0.8;
     dmg -= blocked;
     wasBlocked = true;
@@ -12046,6 +12469,12 @@ function dealDamage(src, tgt, amount, opts) {
     tgt.bar.style.display = "none";
     SND.sfx("kill");
     pulseCombatLight(tp, fcol, 6.8, 16);
+    if (tgt.isBoss || (tgt.team !== "player" && !units.some((u) => u.team !== "player" && u.alive))) {
+      battleStore.slowMoT = 0.85;
+      battleStore.fovPunch = -9.5;
+      battleStore.shake = Math.max(battleStore.shake, 0.42);
+      ring(tp, 16767316, 4.2);
+    }
     burst(tp, fcol, 22);
     sparks(tp, 16777215, 14);
     ring(tp, fcol, 2.6);
@@ -12255,6 +12684,12 @@ function aoeHit(u, radius, mult, stun) {
     burst(u.mesh.position, 15015192, 7);
   } else ring(u.mesh.position, u.def.colors.a, radius);
   battleStore.shake = Math.max(battleStore.shake, 0.25);
+  if (battleStore.covers && battleStore.covers.length) {
+    const up = u.mesh.position;
+    battleStore.covers.forEach((cov) => {
+      if (cov.alive && Math.hypot(cov.baseX - up.x, cov.baseZ - up.z) < radius + 1.8) damageCover(cov, 2, up);
+    });
+  }
 }
 function skillFinish(u, seconds) {
   u.skillActive = true;
@@ -13071,6 +13506,8 @@ function startBattle(cfg) {
   battleStore.QA.simT = 0;
   battleStore.arenaHazard.t = 10;
   battleStore.arenaHazard.active = false;
+  battleStore.climaxTriggered = false;
+  battleStore.slowMoT = 0;
   hazardIndicator.visible = false;
   battleStore.curLv = levelInfo(cfg.idx);
   const curLv = battleStore.curLv;
@@ -13173,6 +13610,7 @@ function startBattle(cfg) {
     spawnModeEnemies(cfg, curLv, sc);
   }
   formUp("enemy");
+  spawnArenaCovers(curLv, battleStore.units, cfg);
   battleG.visible = true;
   arenaG.visible = true;
   unitsG.visible = true;
@@ -13477,6 +13915,7 @@ function bGuard(on) {
     u.guardCd = 1.6;
   }
   if (want && !was) {
+    u._guardStartT = performance.now();
     SND.sfx("shield");
     ring(u.mesh.position, 5814527, 1.15);
   }
@@ -13812,6 +14251,9 @@ function startGameLoop() {
     if (battleStore.hitStopT > 0) {
       battleStore.hitStopT -= dt;
       dt *= 0.12;
+    } else if (battleStore.slowMoT > 0) {
+      battleStore.slowMoT = Math.max(0, battleStore.slowMoT - dt);
+      dt *= 0.28;
     }
     hudAccumulator += dt;
     const updateHud = hudAccumulator >= 0.08;
@@ -13827,8 +14269,34 @@ function startGameLoop() {
       if (u.alive) _aliveUnits.push(u);
     }
     if (!battleStore.battleOver) battleStore.QA.simT += dt;
+    // Arena Climax (triggers when boss < 50% HP or after 24s of intense combat)
+    if (!battleStore.battleOver && !battleStore.climaxTriggered) {
+      const bossHalf = _enemyUnits.some((e) => e.alive && e.isBoss && e.hp <= e.max * 0.5);
+      if (bossHalf || battleStore.QA.simT > 24) {
+        battleStore.climaxTriggered = true;
+        if (rimL) rimL.intensity = 1.95;
+        if (battleStore.skyMat && battleStore.skyMat.uniforms && battleStore.skyMat.uniforms.uNebula) {
+          battleStore.skyMat.uniforms.uNebula.value = 1.75;
+        }
+        battleStore.shake = Math.max(battleStore.shake, 0.35);
+        pulseCombatLight(new THREE.Vector3(0, 2, 0), battleStore.curLv ? battleStore.curLv.biome.flame : 16751162, 7.5, 28);
+        say2("АРЕНА ПРОБУЖДАЕТСЯ · КУЛЬМИНАЦИЯ!");
+      }
+    }
     if (!battleStore.battleOver) {
       const hz = battleStore.arenaHazard;
+      const bi = battleStore.curLv ? battleStore.curLv.bi : 0;
+      const hzSpec = bi === 4 || bi === 0
+        ? { type: "lava", col: 16734746, msg: "ВНИМАНИЕ: ЛАВОВЫЙ ГЕЙЗЕР!" }
+        : bi === 3 || bi === 10
+        ? { type: "ice", col: 6287615, msg: "ВНИМАНИЕ: ЛЕДЯНАЯ БУРЯ!" }
+        : bi === 7 || bi === 2
+        ? { type: "laser", col: 2814207, msg: "ВНИМАНИЕ: ОРБИТАЛЬНЫЙ ЛАЗЕР!" }
+        : bi === 12
+        ? { type: "void", col: 11565823, msg: "ВНИМАНИЕ: ГРАВИТАЦИОННАЯ ВОРОНКА!" }
+        : bi === 8 || bi === 5 || bi === 1
+        ? { type: "bless", col: 5238152, msg: "СТОЛБ БЛАГОСЛОВЕНИЯ — ВСТАНЬ В КРУГ!" }
+        : { type: "storm", col: 16756838, msg: "ВНИМАНИЕ: СТИХИЙНЫЙ ВИХРЬ!" };
       if (!hz.active) {
         hz.t -= dt;
         if (hz.t <= 0) {
@@ -13837,30 +14305,62 @@ function startGameLoop() {
           hz.x = hp ? hp.x : (Math.random() - 0.5) * 12;
           hz.z = hp ? hp.z : (Math.random() - 0.5) * 12;
           hz.active = true;
-          hz.warn = 1.25;
+          hz.warn = 1.35;
+          hz.type = hzSpec.type;
+          hz.col = hzSpec.col;
+          hazardIndicator.material.color.setHex(hzSpec.col);
           hazardIndicator.position.set(hz.x, arenaHeightAt(hz.x, hz.z) + 0.12, hz.z);
           hazardIndicator.visible = true;
-          tele(hz.x, hz.z, hz.r, 1450, "hazard");
-          say2("ВНИМАНИЕ: ОПАСНАЯ ЗОНА");
+          tele(hz.x, hz.z, hz.r, 1450, hzSpec.type === "bless" ? "heal" : "hazard");
+          say2(hzSpec.msg);
         }
       } else {
         hz.warn -= dt;
         hazardIndicator.material.opacity = 0.42 + Math.sin(now / 75) * 0.28;
+        // Void singularity pulls nearby fighters inward during telegraph!
+        if (hz.type === "void") {
+          for (let i = 0; i < units.length; i++) {
+            const u = units[i];
+            if (!u.alive) continue;
+            const dx = hz.x - u.mesh.position.x, dz = hz.z - u.mesh.position.z, dd = Math.hypot(dx, dz);
+            if (dd > 0.4 && dd < hz.r * 2.1) {
+              u.mesh.position.x += dx / dd * 4.2 * dt;
+              u.mesh.position.z += dz / dd * 4.2 * dt;
+            }
+          }
+        }
         if (hz.warn <= 0) {
           hazardIndicator.visible = false;
           for (let i = 0; i < units.length; i++) {
             const u = units[i];
             if (u.alive && Math.hypot(u.mesh.position.x - hz.x, u.mesh.position.z - hz.z) < hz.r) {
-              dealDamage(null, u, u.max * 0.11, { trueDmg: true });
-              u.fx.slow = Math.max(u.fx.slow, 0.7);
+              if (hz.type === "bless") {
+                healUnit(u, u.max * 0.18, u);
+                spawnDmg(u.mesh.position, "БЛАГОСЛОВЕНИЕ", "heal");
+              } else {
+                const pct = hz.type === "laser" ? 0.14 : 0.11;
+                dealDamage(null, u, u.max * pct, { trueDmg: true });
+                if (hz.type === "lava") {
+                  u.fx.burn = Math.max(u.fx.burn || 0, 3.5);
+                  u.fx.dps = Math.max(u.fx.dps || 0, u.max * 0.025);
+                } else if (hz.type === "ice") {
+                  u.fx.slow = Math.max(u.fx.slow || 0, 3.2);
+                } else {
+                  u.fx.slow = Math.max(u.fx.slow || 0, 0.9);
+                }
+              }
             }
           }
-          _hazV.set(hz.x, 0.2, hz.z);
-          burst(_hazV, 16732476, 24);
-          _hazV.set(hz.x, 0.05, hz.z);
-          ring(_hazV, 16732476, hz.r);
+          _hazV.set(hz.x, 0.25, hz.z);
+          burst(_hazV, hz.col || 16732476, 28);
+          pulseCombatLight(_hazV, hz.col || 16732476, 6.5, 18);
+          if (hz.type === "laser" || hz.type === "lava" || hz.type === "bless") {
+            fxMesh(FX_CYL, hz.col, hz.x, 6.5, hz.z, { life: 0.48, s0: hz.r * 0.55, s1: 0.15, sy0: 13, sy1: 14, op: 0.82 });
+          }
+          _hazV.set(hz.x, 0.08, hz.z);
+          ring(_hazV, hz.col || 16732476, hz.r);
           hz.active = false;
-          hz.t = 10 + Math.random() * 3;
+          hz.t = (battleStore.climaxTriggered ? 7.5 : 10) + Math.random() * 3;
         }
       }
     }
@@ -14083,6 +14583,23 @@ function startGameLoop() {
               }
             }
           }
+          // Bots actively contest nearby Battle Runes (especially Heal when wounded!)
+          if (battleStore.runes && battleStore.runes.length) {
+            let bestR = null, bestD = 99;
+            for (let ri = 0; ri < battleStore.runes.length; ri++) {
+              const rn = battleStore.runes[ri];
+              const rd = Math.hypot(rn.x - up.x, rn.z - up.z);
+              const wantDist = rn.kind === "heal" ? (u.hp < u.max * 0.78 ? 16 : 6) : 11;
+              if (rd < wantDist && rd < bestD) {
+                bestD = rd;
+                bestR = rn;
+              }
+            }
+            if (bestR && bestD > 0.2) {
+              wx = (bestR.x - up.x) / bestD * 2.4;
+              wz = (bestR.z - up.z) / bestD * 2.4;
+            }
+          }
           const wl = Math.hypot(wx, wz);
           if (wl > 0.08) {
             mvx = wx / wl;
@@ -14098,6 +14615,68 @@ function startGameLoop() {
           if (ai.dodgeCd <= 0 && u.cds.dash <= 0) aiDodge(u, nf);
         }
         if (moving && !u.dsh) {
+          const obsList = battleStore.obstacles;
+          if (obsList && obsList.length) {
+            const ux = u.mesh.position.x, uz = u.mesh.position.z;
+            const pad = 0.52 * (u.scl || 1) + 0.36;
+            const rayClear = (dx, dz, lookD) => {
+              const ex = ux + dx * lookD, ez = uz + dz * lookD;
+              if (ex * ex + ez * ez > 19.4 * 19.4) return -2;
+              let minC = 99;
+              for (let oi = 0; oi < obsList.length; oi++) {
+                const ob = obsList[oi];
+                const ox = ob.x - ux, oz = ob.z - uz;
+                const proj = Math.max(0, Math.min(lookD, ox * dx + oz * dz));
+                const cx = ox - dx * proj, cz = oz - dz * proj;
+                const c = Math.hypot(cx, cz) - (ob.r + pad);
+                if (c < minC) minC = c;
+              }
+              return minC;
+            };
+            u._avoidT = Math.max(0, (u._avoidT || 0) - dt);
+            u._stuckT = (u._stuckT || 0) + dt;
+            if (u._stuckT >= 0.28) {
+              const moved = Math.hypot(ux - (u._lastX ?? ux), uz - (u._lastZ ?? uz));
+              u._lastX = ux;
+              u._lastZ = uz;
+              u._stuckT = 0;
+              if (moved < 0.22) {
+                u._avoidSide = u._avoidSide || (Math.random() < 0.5 ? 1 : -1);
+                u._avoidT = 0.9;
+              }
+            }
+            const lookD = 3.2;
+            const fwdClear = rayClear(mvx, mvz, lookD);
+            if (fwdClear < 0 || u._avoidT > 0) {
+              const rot = (dx, dz, a) => {
+                const ca = Math.cos(a), sa = Math.sin(a);
+                return [dx * ca - dz * sa, dx * sa + dz * ca];
+              };
+              if (u._avoidT <= 0) {
+                const [lx, lz] = rot(mvx, mvz, 1.12);
+                const [rx, rz] = rot(mvx, mvz, -1.12);
+                u._avoidSide = rayClear(lx, lz, lookD) >= rayClear(rx, rz, lookD) ? 1 : -1;
+                u._avoidT = 0.85;
+              }
+              const s = u._avoidSide || 1;
+              const angles = fwdClear < 0
+                ? [0.62 * s, 1.12 * s, 1.62 * s, 2.1 * s, -0.62 * s, -1.12 * s, -1.62 * s]
+                : [0, 0.52 * s, 0.95 * s, 1.45 * s];
+              let bestX = mvx, bestZ = mvz, bestC = -99;
+              for (let ai2 = 0; ai2 < angles.length; ai2++) {
+                const [tx, tz] = rot(mvx, mvz, angles[ai2]);
+                const c = rayClear(tx, tz, lookD);
+                if (c > bestC) {
+                  bestC = c;
+                  bestX = tx;
+                  bestZ = tz;
+                }
+                if (c > 0.15) break;
+              }
+              mvx = bestX;
+              mvz = bestZ;
+            }
+          }
           const sp = spd(u) * u.mvK;
           u.mesh.position.x += mvx * sp * dt;
           u.mesh.position.z += mvz * sp * dt;
@@ -14173,12 +14752,43 @@ function startGameLoop() {
         u.mesh.position.z += u.lgz * ls;
         u.lg -= ls;
       }
+      u._padCd = Math.max(0, (u._padCd || 0) - dt);
+      let padArcY = 0;
+      if (u.jumpPad) {
+        const jp = u.jumpPad;
+        jp.t += dt;
+        const p2 = Math.min(1, jp.t / jp.dur);
+        u.mesh.position.x += jp.vx * dt;
+        u.mesh.position.z += jp.vz * dt;
+        padArcY = Math.sin(p2 * Math.PI) * jp.h;
+        if (battleStore.effects.length < fxLimit && Math.random() < 0.45) trailPuff(u.mesh.position, 4456447);
+        if (jp.t >= jp.dur) {
+          u.jumpPad = null;
+          ring(u.mesh.position, 4456447, 1.8);
+          burst(u.mesh.position, 4456447, 10);
+        }
+      } else if (battleStore.jumpPads && battleStore.jumpPads.length && u._padCd <= 0 && !u.dsh) {
+        for (let pi = 0; pi < battleStore.jumpPads.length; pi++) {
+          const pad = battleStore.jumpPads[pi];
+          if (Math.hypot(u.mesh.position.x - pad.x, u.mesh.position.z - pad.z) < pad.r) {
+            let lx = moving ? mvx : -pad.x, lz = moving ? mvz : -pad.z;
+            const ll = Math.hypot(lx, lz) || 1;
+            lx /= ll; lz /= ll;
+            u.jumpPad = { vx: lx * 16.5, vz: lz * 16.5, t: 0, dur: 0.72, h: 4.8 };
+            u._padCd = 2.8;
+            SND.sfx("dash");
+            ring(new THREE.Vector3(pad.x, 0.1, pad.z), 4456447, 2.4);
+            burst(new THREE.Vector3(pad.x, 0.5, pad.z), 4456447, 16);
+            break;
+          }
+        }
+      }
       const rr = Math.hypot(u.mesh.position.x, u.mesh.position.z);
       if (rr > 20) {
         u.mesh.position.x *= 20 / rr;
         u.mesh.position.z *= 20 / rr;
       }
-      u.mesh.position.y = arenaHeightAt(u.mesh.position.x, u.mesh.position.z) + (u.mesh.userData.runBob || 0) + (u.mesh.userData.cy || 0);
+      u.mesh.position.y = arenaHeightAt(u.mesh.position.x, u.mesh.position.z) + padArcY + (u.mesh.userData.runBob || 0) + (u.mesh.userData.cy || 0);
     }
     for (let i = 0; i < units.length; i++) {
       const a = units[i];
@@ -14193,6 +14803,20 @@ function startGameLoop() {
           a.mesh.position.z -= uz;
           b.mesh.position.x += ux;
           b.mesh.position.z += uz;
+        }
+      }
+      const obsList = battleStore.obstacles;
+      if (obsList && obsList.length && !(a.jumpPad && a.mesh.position.y > 1.5)) {
+        const ur = 0.52 * (a.scl || 1);
+        for (let oi = 0; oi < obsList.length; oi++) {
+          const ob = obsList[oi];
+          const dx = a.mesh.position.x - ob.x, dz = a.mesh.position.z - ob.z;
+          const dd = Math.hypot(dx, dz), minD = ob.r + ur;
+          if (dd < minD) {
+            const nx = dd > 1e-4 ? dx / dd : 1, nz = dd > 1e-4 ? dz / dd : 0;
+            a.mesh.position.x = ob.x + nx * minD;
+            a.mesh.position.z = ob.z + nz * minD;
+          }
         }
       }
     }
@@ -14217,6 +14841,19 @@ function startGameLoop() {
         trailStreak(p.mesh.position, p.vel, p.src.def.colors.a, p.style === "laser" || p.style === "fire" ? 0.32 : 0.22);
       }
       let hit = false;
+      const obsList = battleStore.obstacles;
+      if (obsList && obsList.length && p.mesh.position.y < 2.4) {
+        for (let oi = 0; oi < obsList.length; oi++) {
+          const ob = obsList[oi];
+          const odx = p.mesh.position.x - ob.x, odz = p.mesh.position.z - ob.z;
+          if (odx * odx + odz * odz < ob.r * ob.r) {
+            projectileImpactFx(p.mesh.position, p.src.def.colors.a, p.style);
+            if (ob.cover) damageCover(ob.cover, 1, p.mesh.position);
+            hit = true;
+            break;
+          }
+        }
+      }
       for (let ti = 0; ti < units.length; ti++) {
         const t = units[ti];
         if (!hit && t.team !== p.team && t.alive && !(t.ifr > 0)) {
@@ -14241,6 +14878,68 @@ function startGameLoop() {
           if (o.isMesh && o.material) o.material.dispose();
         });
         projectiles.splice(i, 1);
+      }
+    }
+    // Update cover impact shake
+    if (battleStore.covers && battleStore.covers.length) {
+      for (let ci = 0; ci < battleStore.covers.length; ci++) {
+        const cov = battleStore.covers[ci];
+        if (cov.alive && cov.shakeT > 0) {
+          cov.shakeT = Math.max(0, cov.shakeT - dt);
+          const s = cov.shakeT * 0.45;
+          cov.group.position.x = cov.baseX + (Math.random() - 0.5) * s;
+          cov.group.position.z = cov.baseZ + (Math.random() - 0.5) * s;
+          if (cov.shakeT <= 0) {
+            cov.group.position.x = cov.baseX;
+            cov.group.position.z = cov.baseZ;
+          }
+        }
+      }
+    }
+    // Balanced Battle Runes (max 2 active, neutral fair-distance zone, random spawn every 11-15s)
+    if (!battleStore.battleOver) {
+      battleStore.runeTimer = (battleStore.runeTimer == null ? 6.5 : battleStore.runeTimer) - dt;
+      if (battleStore.runeTimer <= 0) {
+        spawnBattleRune();
+        battleStore.runeTimer = 11 + Math.random() * 4;
+      }
+    }
+    if (battleStore.runes && battleStore.runes.length) {
+      for (let ri = battleStore.runes.length - 1; ri >= 0; ri--) {
+        const rn = battleStore.runes[ri];
+        rn.t += dt;
+        rn.life -= dt;
+        rn.orb.rotation.y += dt * 2.2;
+        rn.orb.position.y = 1.25 + Math.sin(rn.t * 3.5) * 0.22;
+        rn.rRing.rotation.z -= dt * 1.6;
+        let taken = false;
+        for (let ui = 0; ui < units.length; ui++) {
+          const u = units[ui];
+          if (!u.alive) continue;
+          if (Math.hypot(u.mesh.position.x - rn.x, u.mesh.position.z - rn.z) < 1.75) {
+            if (rn.kind === "heal") healUnit(u, u.max * 0.22, u);
+            else if (rn.kind === "fury") {
+              u.fx.buf = Math.max(u.fx.buf || 1, 1.35);
+              u.fx.bufT = Math.max(u.fx.bufT || 0, 5);
+              u.fx.speedBoost = Math.max(u.fx.speedBoost || 0, 5);
+            } else if (rn.kind === "ult") {
+              u.skillHits = Math.min(5, (u.skillHits || 0) + 2);
+            }
+            SND.sfx("heal");
+            ring(u.mesh.position, rn.col, 2.5);
+            burst(u.mesh.position, rn.col, 18);
+            spawnDmg(u.mesh.position, rn.label, "heal");
+            taken = true;
+            break;
+          }
+        }
+        if (taken || rn.life <= 0) {
+          if (rn.group && rn.group.parent) {
+            disposeObject3D(rn.group);
+            rn.group.parent.remove(rn.group);
+          }
+          battleStore.runes.splice(ri, 1);
+        }
       }
     }
     const effects = battleStore.effects;
