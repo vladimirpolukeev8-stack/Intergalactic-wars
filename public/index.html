@@ -89,9 +89,9 @@ body.in-battle #content,body.in-battle #scr-battle{background:transparent!import
 #snav button{border:1px solid rgba(132,164,255,.18);border-radius:13px 5px 13px 5px;background:linear-gradient(120deg,rgba(30,43,82,.58),rgba(9,13,30,.78))}
 #snav button span{background:linear-gradient(90deg,#86e9ff,#b8a8ff,#ff9cdd);-webkit-background-clip:text;background-clip:text;color:transparent}
 #snav button.on{border-color:rgba(143,196,255,.62);box-shadow:0 0 16px rgba(97,147,255,.2)}
-.hRow>div:first-child h1{display:inline-flex;align-items:center;gap:9px;padding:10px 17px;border:1px solid rgba(143,178,255,.34);border-radius:15px 5px 15px 5px;background:linear-gradient(115deg,rgba(38,55,105,.52),rgba(11,17,39,.82));box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 18px rgba(98,139,255,.11)}
+.hRow>div:first-child h1{display:inline-flex;align-items:center;gap:0;padding:10px 17px;border:1px solid rgba(143,178,255,.34);border-radius:15px 5px 15px 5px;background:linear-gradient(115deg,rgba(38,55,105,.52),rgba(11,17,39,.82));box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 18px rgba(98,139,255,.11)}
 .hRow>div:first-child h1 em{background:linear-gradient(90deg,#7de9ff,#b6a6ff,#ff9edb);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
-.hRow>div:first-child h1:before{content:'✧';font-size:.9em;color:#a9d8ff;text-shadow:0 0 12px #829dff}
+.hRow>div:first-child h1:before{content:'✧';margin-right:9px;font-size:.9em;color:#a9d8ff;text-shadow:0 0 12px #829dff}
 .settingsGear{border-color:rgba(144,174,255,.42)!important;background:linear-gradient(145deg,rgba(42,58,110,.8),rgba(11,16,38,.92))!important;box-shadow:0 0 16px rgba(109,151,255,.2)}
 .settingsGear svg{color:#c6d9ff;filter:drop-shadow(0 0 5px #789fff)}
 
@@ -398,10 +398,12 @@ background:linear-gradient(#101013,#0b0b0d) padding-box,linear-gradient(135deg,r
 .kv b{font-weight:800;font-family:'Unbounded';font-size:12px}
 .setRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0}
 .setRow .lbl{font-size:12px;color:var(--muted);font-weight:600}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;width:158px}
-.seg button{padding:9px;border-radius:9px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:var(--muted)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;min-width:158px}
+.seg button{padding:9px 10px;border-radius:9px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:var(--muted);white-space:nowrap}
 .seg button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#160a01;box-shadow:0 6px 18px -6px rgba(255,122,26,.8)}
 input[type=range]{width:44%;accent-color:var(--acc)}
+@media(max-width:900px){.heroGrid,.summonWrap,.profGrid{grid-template-columns:1fr}}
+@media(max-width:560px){.gate{padding:18px}.chRow{grid-template-columns:76px 1fr 38px;gap:8px}.sumBtns{grid-template-columns:1fr}.setRow{flex-direction:column;align-items:stretch;gap:8px}.setRow .seg{width:100%;min-width:0}.seg button{padding:9px 6px;font-size:10px;letter-spacing:.6px}.setRow input[type=range]{width:100%;max-width:none}}
 /* ---------- арена ---------- */
 .devBox{text-align:center;padding:40px 22px}
 .devBox h2{letter-spacing:2px;margin:14px 0 10px;font-size:clamp(17px,2.6vw,24px)}
@@ -455,6 +457,8 @@ input[type=range]{width:44%;accent-color:var(--acc)}
 #comboHud{position:absolute;top:calc(116px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:7px 14px;border:1px solid rgba(255,183,90,.45);border-radius:999px;background:rgba(15,9,5,.78);color:#ffd18b;font:800 11px 'Unbounded';letter-spacing:1px;text-shadow:0 0 12px rgba(255,122,26,.6);box-shadow:0 5px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .18s;pointer-events:none;white-space:nowrap}
 #comboHud.on{opacity:1}
 #guardHud{position:absolute;bottom:calc(100px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid rgba(110,198,255,.42);border-radius:999px;background:rgba(8,18,34,.82);color:#9be8ff;font:800 10px 'Unbounded';letter-spacing:1px;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap;z-index:42}
+body.touch #guardHud{top:calc(122px + env(safe-area-inset-top));bottom:auto}
+@media(max-width:760px){#guardHud{top:calc(122px + env(safe-area-inset-top));bottom:auto}}
 #guardHud.on{opacity:1}
 #guardHud.broken{border-color:rgba(255,95,82,.58);background:rgba(36,10,12,.86);color:#ff9e96}
 #guardHud .guardTrack{width:84px;height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
@@ -7139,33 +7143,56 @@ function playGachaReveal(video, src, onFinish, onFallback) {
     if (video.currentTime > 0.15 && video.readyState >= 2) framePresented();
   };
   const start = () => {
-    if (finished || playRequested || video.readyState < 2) return;
+    if (finished || playRequested) return;
     playRequested = true;
-    video.muted = true;
-    video.defaultMuted = true;
-    video.volume = 0;
+    video.muted = false;
+    video.defaultMuted = false;
+    video.volume = 1;
     let attempt;
     try {
       attempt = video.play();
     } catch (e) {
-      finish(true);
+      retryMuted();
       return;
     }
     if (attempt && typeof attempt.then === "function") {
       attempt.catch(() => {
-        if (!finished) finish(true);
+        if (!finished) retryMuted();
       });
     }
   };
+  const retryMuted = () => {
+    if (finished) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.volume = 1;
+    let retry;
+    try {
+      retry = video.play();
+    } catch (e) {
+      finish(true);
+      return;
+    }
+    if (retry && typeof retry.catch === "function") retry.catch(() => finish(true));
+  };
   const onEnded = () => finish(false);
   const onErr = () => finish(true);
-  video.muted = true;
-  video.defaultMuted = true;
-  video.volume = 0;
+  video.muted = false;
+  video.defaultMuted = false;
+  video.volume = 1;
   video.autoplay = true;
   video.playsInline = true;
   video.controls = false;
-  video.setAttribute("muted", "");
+  video.removeAttribute("muted");
+  video.addEventListener("click", () => {
+    if (video.muted) {
+      video.muted = false;
+      video.defaultMuted = false;
+      video.volume = 1;
+      const p = video.play();
+      if (p && p.catch) p.catch(() => {});
+    }
+  });
   video.setAttribute("playsinline", "");
   video.setAttribute("webkit-playsinline", "");
   video.preload = "auto";
@@ -7181,10 +7208,9 @@ function playGachaReveal(video, src, onFinish, onFallback) {
   watchdog = setTimeout(() => finish(true), 12e3);
   video.src = src;
   video.load();
-  if (video.readyState >= 2) {
-    start();
-    watchForFrame();
-  }
+  // Trigger play() synchronously inside the user click gesture so audible video is allowed.
+  start();
+  if (video.readyState >= 2) watchForFrame();
   return {
     skip: () => finish(false),
     cancel: cancelOnly
@@ -7273,6 +7299,7 @@ function openSkinCrate() {
   box.innerHTML = '<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
   $("#modal").classList.add("on", "gachaVideoModal");
   $("#modalBox").classList.add("gachaVideoBox");
+  SND.gachaAudio(true);
   const revealEl = $("#gRevealVideo");
   const finishReveal = () => {
     if (!$("#gRoot")) return;
@@ -7378,6 +7405,7 @@ function summon(n) {
   box.innerHTML = '<div id="gRoot" class="gRoot gFullscreen gVideoScreen"><video id="gRevealVideo" playsinline autoplay preload="auto"></video><button class="btn gVideoSkip" id="gSkip">ПРОПУСТИТЬ</button></div>';
   $("#modal").classList.add("on", "gachaVideoModal");
   $("#modalBox").classList.add("gachaVideoBox");
+  SND.gachaAudio(true);
   const revealEl = $("#gRevealVideo");
   const finishReveal = () => {
     if (!$("#gRoot")) return;
