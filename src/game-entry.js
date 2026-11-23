@@ -11,7 +11,10 @@ export default {
     }
 
     const response = await env.ASSETS.fetch(request);
-    if (request.method === "GET" && (url.pathname === "/" || url.pathname.endsWith(".html"))) {
+    const isClientAsset =
+      url.pathname.startsWith("/client/") &&
+      (url.pathname.endsWith(".js") || url.pathname.endsWith(".css"));
+    if (request.method === "GET" && (url.pathname === "/" || url.pathname.endsWith(".html") || isClientAsset)) {
       const headers = new Headers(response.headers);
       headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
       headers.set("Pragma", "no-cache");

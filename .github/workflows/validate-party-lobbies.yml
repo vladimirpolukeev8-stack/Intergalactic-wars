@@ -5,12 +5,14 @@ on:
     branches: [feature/party-lobbies-social-ui]
     paths:
       - "src/index.js"
+      - "src/game-entry.js"
       - "public/index.html"
       - ".github/workflows/validate-party-lobbies.yml"
   pull_request:
     branches: [main]
     paths:
       - "src/index.js"
+      - "src/game-entry.js"
       - "public/index.html"
       - ".github/workflows/validate-party-lobbies.yml"
 
@@ -27,7 +29,9 @@ jobs:
         with:
           node-version: 24
       - name: Check online Worker syntax
-        run: node --check src/index.js
+        run: |
+          node --check src/index.js
+          node --check src/game-entry.js
       - name: Extract and check inline game scripts
         run: |
           python3 - <<'PY'
@@ -53,5 +57,5 @@ jobs:
           ! grep -q 'try{renderMenu();' public/index.html
           grep -q 'data-social-tab="friends"' public/index.html
           grep -q 'data-social-tab="clans"' public/index.html
-          grep -Fq "socialRequest('/rooms/ticket',{})" public/index.html
-          grep -Fq "lobbyChanged&&curScreen==='menu'" public/index.html
+          grep -Fq "socialRequest(\"/rooms/ticket\", {})" public/index.html
+          grep -Fq "lobbyChanged && routerStore.curScreen === \"menu\"" public/index.html

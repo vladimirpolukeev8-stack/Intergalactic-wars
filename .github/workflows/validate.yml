@@ -32,6 +32,6 @@ jobs:
             .map((match) => match[1])
             .filter((script) => script.trim().length > 0);
           if (scripts.length === 0) throw new Error("No inline JavaScript found in public/index.html");
-          fs.writeFileSync("/tmp/igw-inline.js", scripts.join("\n"));
+          scripts.forEach((script, idx) => fs.writeFileSync(`/tmp/igw-inline-${idx}.mjs`, script));
           NODE
-          node --check /tmp/igw-inline.js
+          for file in /tmp/igw-inline-*.mjs; do node --check "$file"; done
