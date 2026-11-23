@@ -688,7 +688,7 @@ export class AccountStore {
       return Response.json({ok:true,inviteId:row.invite_id,userId:row.user_id,peerId:row.peer_id,mode:row.mode});
     }
     if (url.pathname === "/session/create" && request.method === "POST") {
-      const body = await request.json();
+      const body = await request.json().catch(() => null);
       const user = body?.user;
       if (!user || !/^\d{1,24}$/.test(String(user.id))) return Response.json({ error: "Invalid user" }, { status: 400 });
       const now = Date.now();
@@ -1224,7 +1224,12 @@ export class AccountStore {
       const prior = this.ctx.storage.sql.exec("SELECT granted_at FROM account_promotions WHERE telegram_id=?", session.telegram_id).toArray()[0];
       const existing = this.ctx.storage.sql.exec("SELECT data_json,updated_at FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
       const body = await request.json().catch(()=>({}));
-      let profile = existing ? JSON.parse(existing.data_json || "{}") : (body.state && typeof body.state === "object" && !Array.isArray(body.state) ? body.state : {});
+      let profile = {};
+      if (existing) {
+        try { profile = JSON.parse(existing.data_json || "{}"); } catch { profile = {}; }
+      } else if (body.state && typeof body.state === "object" && !Array.isArray(body.state)) {
+        profile = body.state;
+      }
       if (!profile || typeof profile !== "object" || Array.isArray(profile)) profile = {};
       const skinIds = Array.isArray(body.skinIds) ? body.skinIds.filter(x=>typeof x==="string"&&x.length<=100).slice(0,2000) : [];
       const titleIds = Array.isArray(body.titleIds) ? body.titleIds.filter(x=>typeof x==="string"&&x.length<=100).slice(0,100) : [];
@@ -1244,13 +1249,14 @@ export class AccountStore {
     }
     if (url.pathname === "/profile" && request.method === "GET") {
       const row = this.ctx.storage.sql.exec("SELECT data_json, updated_at FROM profiles WHERE telegram_id = ?", session.telegram_id).toArray()[0];
-      let profile=row?JSON.parse(row.data_json):null;
+      let profile = null;
+      if (row) { try { profile = JSON.parse(row.data_json); } catch { profile = null; } }
       const ledger=this.ctx.storage.sql.exec("SELECT rating,wins,losses,matches FROM ranked_ratings WHERE user_id=?",session.telegram_id).toArray()[0];
       if(profile&&ledger)profile.rating=Number(ledger.rating)||0;
       return Response.json({ profile, updatedAt: row?.updated_at || 0 });
     }
     if (url.pathname === "/profile" && request.method === "PUT") {
-      const body = await request.json();
+      const body = await request.json().catch(() => null);
       if (!body || typeof body !== "object" || Array.isArray(body) || !body.state || typeof body.state !== "object" || Array.isArray(body.state)) return Response.json({ error: "Invalid profile state" }, { status: 400 });
       const now = Date.now();
       const ledger=this.ctx.storage.sql.exec("SELECT rating FROM ranked_ratings WHERE user_id=?",session.telegram_id).toArray()[0];

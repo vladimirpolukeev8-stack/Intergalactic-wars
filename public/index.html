@@ -1037,8 +1037,8 @@ function openModal(html) {
 function closeModal() {
   const modal = $("#modal");
   const box = $("#modalBox");
-  if (modal) modal.classList.remove("on");
-  if (box) box.classList.remove("clanDetailBox");
+  if (modal) modal.classList.remove("on", "gachaVideoModal");
+  if (box) box.classList.remove("clanDetailBox", "ranked-result-win", "ranked-result-loss", "gachaVideoBox");
 }
 
 // public/client/shared/lib/math.js
@@ -6644,7 +6644,9 @@ function lobbyMemberHtml(member, room) {
   }).join("");
   return '<div class="lobbyMember"><div class="socialAvatar ' + profileFrameClass(member.frameId) + '">' + (member.photoUrl ? '<img src="' + socialEsc(member.photoUrl) + '" alt="">' : "✦") + "</div><b>" + socialEsc(member.firstName || member.username || "Игрок") + "</b><small>" + (leader ? "ЛИДЕР" : member.ready ? "ГОТОВ" : "ОЖИДАЕТ") + '</small><div class="lobbySquadMini">' + (roster || "<small>ОТРЯД НЕ СОБРАН</small>") + "</div>" + (self ? '<button class="btn lobbyReadyBtn ' + (member.ready ? "ready" : "") + '" data-social-action="room-ready" data-value="' + (member.ready ? "0" : "1") + '">' + (member.ready ? "СНЯТЬ ГОТОВНОСТЬ" : "ГОТОВ") + "</button>" : "") + "</div>";
 }
+var lobbyRenderSeq = 0;
 async function renderLobby() {
+  const seq = ++lobbyRenderSeq;
   const root = $("#scr-menu");
   if (!root) return;
   root.innerHTML = '<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Собери отряд и отправляйся в онлайн-сражение</div></div><span class="tag">PARTY SYSTEM</span></div><div class="socialLoading card glass">ЗАГРУЖАЕМ ЛОББИ…</div>';
@@ -6655,6 +6657,7 @@ async function renderLobby() {
   }
   try {
     const [data, friends] = await Promise.all([socialRequest("/rooms"), socialRequest("/")]);
+    if (seq !== lobbyRenderSeq || routerStore.curScreen !== "menu") return;
     socialStore.roomSnapshot = data;
     socialStore.socialSnapshot = friends;
     const room = data.room;
@@ -6674,6 +6677,7 @@ async function renderLobby() {
     root.innerHTML = '<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Отряд собран — выбери режим или пригласи друзей.</div></div><span class="tag ok">' + (leader ? "ТЫ ЛИДЕР" : "В ОТРЯДЕ") + '</span></div><div class="lobbyHero"><div class="lobbyTop"><div><h2>ОТРЯД ' + String(room.id).slice(0, 8).toUpperCase() + '</h2><div class="mut">' + ({ public: "ОТКРЫТОЕ ЛОББИ", friends: "ТОЛЬКО ДЛЯ ДРУЗЕЙ", private: "ПО ПРИГЛАШЕНИЮ" }[room.visibility] || "ЛОББИ") + " · " + (room.members || []).length + "/" + roomCap + '</div></div><div class="lobbyMemberActions">' + (leader ? '<button class="btn" data-lobby-visibility>ИЗМЕНИТЬ ДОСТУП</button>' : "") + '<button class="btn" data-social-action="room-leave">ПОКИНУТЬ</button></div></div><div class="lobbyMembers">' + members + slots + '</div><div class="lobbyTop"><span class="tag">' + (room.mode ? modeNames[room.mode] || room.mode : "РЕЖИМ НЕ ВЫБРАН") + '</span><span class="mut">' + (room.members || []).filter((m) => m.ready).length + "/" + (room.members || []).length + ' ГОТОВЫ</span></div><div class="lobbyActions">' + (leader ? '<button class="btn" data-lobby-invite-open>ПРИГЛАСИТЬ</button><button class="btn" data-lobby-mode-open>РЕЖИМ</button><button class="btn primary" data-lobby-play ' + (!["queueing", "connecting"].includes(room.status) && (room.members || []).some((m) => !m.ready) ? "disabled" : "") + ">" + (["queueing", "connecting"].includes(room.status) ? "ПОИСК…" : "ИГРАТЬ") + "</button>" : '<button class="btn" disabled>ПРИГЛАШАЕТ ЛИДЕР</button><button class="btn primary" disabled>ОЖИДАЕМ ЛИДЕРА</button>') + '</div></div><div class="lobbyBelow"><section class="lobbyInfoCard"><h3>ПРИГЛАСИТЬ ДРУЗЕЙ</h3><div class="lobbyInviteList">' + inviteRows + '</div></section><section class="lobbyInfoCard"><h3>УПРАВЛЕНИЕ ОТРЯДОМ</h3><p class="mut">Лидер управляет доступом и запускает подбор. После выхода лидера управление автоматически передаётся следующему участнику.</p>' + (leader ? '<button class="btn" style="margin-top:12px" data-lobby-visibility>' + (room.visibility === "public" ? "ЗАКРЫТЬ ЛОББИ" : room.visibility === "friends" ? "ОТКРЫТЬ ДЛЯ ВСЕХ" : "ОТКРЫТЬ ЛОББИ") + "</button>" : "") + "</section></div>";
     if (room.status === "queueing") joinPartyQueue(room);
   } catch (error) {
+    if (seq !== lobbyRenderSeq || routerStore.curScreen !== "menu") return;
     root.innerHTML = '<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Ошибка загрузки комнаты</div></div></div><div class="card glass socialError">' + socialEsc(error.message) + '<button class="btn" data-social-action="lobby-refresh">ПОВТОРИТЬ</button></div>';
   }
 }
@@ -6788,7 +6792,9 @@ function initLobbyEvents() {
 }
 
 // public/client/features/social/ui/social-hub.js
+var socialRenderSeq = 0;
 async function renderSocial() {
+  const seq = ++socialRenderSeq;
   const root = $("#scr-social");
   if (!root) return;
   root.innerHTML = '<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Друзья и кланы</div></div><span class="tag">TELEGRAM ONLINE</span></div><div class="socialLoading card glass">ЗАГРУЖАЕМ…</div>';
@@ -6799,6 +6805,7 @@ async function renderSocial() {
   }
   try {
     const [data, clans] = await Promise.all([socialRequest("/"), socialRequest("/clans")]);
+    if (seq !== socialRenderSeq || routerStore.curScreen !== "social") return;
     socialStore.socialSnapshot = data;
     socialStore.clanSnapshot = clans;
     const leaderboard = socialStore.socialTab === "leaderboard" ? await socialRequest("/leaderboard") : { players: [] };
@@ -6806,6 +6813,7 @@ async function renderSocial() {
     const clanMembers = data.clan ? await socialRequest("/clans/members") : { members: [] };
     const canManage = data.clan && ["leader", "coleader"].includes(data.clan.role);
     const requests = canManage ? await socialRequest("/clans/requests") : { requests: [] };
+    if (seq !== socialRenderSeq || routerStore.curScreen !== "social") return;
     const mainTabs = '<div class="socialHubTabs"><button class="btn ' + (socialStore.socialTab === "friends" ? "active" : "") + '" data-social-tab="friends">ДРУЗЬЯ</button><button class="btn ' + (socialStore.socialTab === "clans" ? "active" : "") + '" data-social-tab="clans">КЛАНЫ</button></div>';
     let body = "";
     if (socialStore.socialTab === "friends") {
@@ -6852,6 +6860,7 @@ async function renderSocial() {
     const clanInv = (data.clanInvites || []).map((x) => '<div class="socialPerson"><b>[' + socialEsc(x.tag) + "] " + socialEsc(x.clanName) + "</b><small>Приглашение от " + socialEsc(x.from) + '</small><button class="btn primary" data-social-action="clan-invite-accept" data-id="' + socialEsc(x.id) + '">ВСТУПИТЬ</button><button class="btn" data-social-action="clan-invite-decline" data-id="' + socialEsc(x.id) + '">ОТКЛОНИТЬ</button></div>').join("");
     root.innerHTML = '<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Играй вместе. Создавай кланы.</div></div><span class="tag ok">АККАУНТ ПОДКЛЮЧЁН</span></div>' + mainTabs + body + (clanInv ? '<div class="card glass" style="margin-top:14px"><div class="socialSubhead">ПРИГЛАШЕНИЯ В КЛАНЫ</div>' + clanInv + "</div>" : "");
   } catch (error) {
+    if (seq !== socialRenderSeq || routerStore.curScreen !== "social") return;
     root.innerHTML = '<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1></div></div><div class="card glass socialError">' + socialEsc(error.message) + '<button class="btn" data-social-action="refresh">ПОВТОРИТЬ</button></div>';
   }
 }
@@ -7254,7 +7263,8 @@ function openSkinCrate() {
   }
   state.crystals -= cost;
   const roll = Math.random() * 100, rar = roll < 70 ? 1 : roll < 95 ? 2 : 3;
-  const pool = SKINS.filter((x) => x.rar === rar), sk = pool[Math.floor(Math.random() * pool.length)], ch = byId(sk.charId);
+  const rawPool = SKINS.filter((x) => x.rar === rar), pool = rawPool.length ? rawPool : SKINS;
+  const sk = pool[Math.floor(Math.random() * pool.length)], ch = byId(sk?.charId) || CHARS[0];
   const isNew = !state.skinOwned.includes(sk.id);
   if (isNew) state.skinOwned.push(sk.id);
   else state.coins += [0, 80, 180, 400][sk.rar] || 80;
@@ -7344,7 +7354,8 @@ function summon(n) {
     else if (state.sinceEpic >= 15 && rar < 3) rar = 3;
     if (rar >= 3) state.sinceEpic = 0;
     if (rar >= 4) state.sinceLeg = 0;
-    const pool = CHARS.filter((c) => c.rar === rar);
+    const rawPool = CHARS.filter((c) => c.rar === rar);
+    const pool = rawPool.length ? rawPool : CHARS;
     const def = pool[Math.floor(Math.random() * pool.length)];
     const isNew = !state.owned.includes(def.id);
     if (isNew) state.owned.push(def.id);
@@ -7393,7 +7404,10 @@ function summon(n) {
       if (advanceLocked || rewardIndex !== index) return;
       advanceLocked = true;
       const id = r.def.id;
-      if (!state.team.includes(id)) state.team[2] = id;
+      if (!state.team.includes(id)) {
+        const empty = state.team.indexOf(null);
+        state.team[empty >= 0 ? empty : 2] = id;
+      }
       save();
       if (summonCallbacks.onCharacterAdded) summonCallbacks.onCharacterAdded();
       say2("ПЕРСОНАЖ ДОБАВЛЕН В ОТРЯД");
@@ -11924,7 +11938,18 @@ function initBattleInput() {
     if (m) battleStore.keys[m] = false;
     if (e.code === "KeyX" || e.code === "ShiftLeft" || e.code === "ShiftRight") bGuard(false);
   });
-  addEventListener("blur", clearKeys);
+  addEventListener("blur", () => {
+    clearKeys();
+    battleStore.dragLook = false;
+    bGuard(false);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      clearKeys();
+      battleStore.dragLook = false;
+      bGuard(false);
+    }
+  });
   renderer.domElement.addEventListener("mousedown", (e) => {
     if (battleStore.mode !== "battle" || playerStore.state.control !== "pc") return;
     if (e.button === 2) {
@@ -12975,7 +13000,9 @@ function initTasksEvents() {
 
 // public/client/pages/top/ui/top-page.js
 var topBoard = "mmr";
+var topRenderSeq = 0;
 async function renderTop() {
+  const seq = ++topRenderSeq;
   const root = $("#scr-top");
   if (!root) return;
   const tabs = [["mmr", "ММР", "СЕЗОН"], ["character", "ПЕРСОНАЖ", "ОСНОВНОЙ"], ["hours", "ЧАСЫ", "В ИГРЕ"]];
@@ -12986,6 +13013,7 @@ async function renderTop() {
   }
   try {
     const data = await socialRequest("/top?board=" + encodeURIComponent(topBoard));
+    if (seq !== topRenderSeq || routerStore.curScreen !== "top") return;
     const list = data.players || [];
     const sub = topBoard === "mmr" ? "Топ игроков по рейтингу MMR" : topBoard === "character" ? "Самые побеждающие игроки на основном персонаже" : "Лидеры по времени в игре";
     root.innerHTML = '<div class="hRow"><div><h1>ТО<em>П</em></h1><div class="sub">' + sub + '</div></div><span class="tag">TELEGRAM ONLINE</span></div><div class="topBoardTabs">' + tabs.map((x) => '<button class="topBoardTab ' + (topBoard === x[0] ? "active" : "") + '" data-top-board="' + x[0] + '">' + x[1] + "<span>" + x[2] + "</span></button>").join("") + '</div><div class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>ТАБЛИЦА ЛИДЕРОВ</h2><p class="mut">Нажми на игрока, чтобы открыть профиль</p></div><span class="socialCount">' + list.length + '</span></div><div class="topBoardList" id="topBoardListHost"></div></div>';
@@ -13016,6 +13044,7 @@ async function renderTop() {
       }
     });
   } catch (err) {
+    if (seq !== topRenderSeq || routerStore.curScreen !== "top") return;
     root.innerHTML = '<div class="hRow"><div><h1>ТО<em>П</em></h1></div></div><div class="card glass socialError">' + socialEsc(err.message || "Не удалось загрузить рейтинг") + '<button class="btn" data-top-retry>ПОВТОРИТЬ</button></div>';
   }
 }
