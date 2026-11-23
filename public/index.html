@@ -238,18 +238,18 @@ input[type=range]{width:44%;accent-color:var(--acc)}
 @media(max-width:520px){.modeGrid{grid-template-columns:1fr}.modeCard{min-height:205px}}
 
 /* ---------- boot ---------- */
-#scr-boot{position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(6,6,7,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#scr-boot{position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 35%,rgba(95,64,190,.22),transparent 58%),linear-gradient(180deg,rgba(5,7,22,.48),rgba(8,5,20,.62));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow:hidden}
 #scr-boot.on{display:flex}
-#scr-boot h1{font-size:clamp(26px,6vw,40px);font-weight:800;letter-spacing:5px;text-align:center;line-height:1.15}
-#scr-boot h1 span{color:var(--acc);text-shadow:0 0 26px rgba(255,122,26,.6)}
-#scr-boot .bsub{color:var(--muted);letter-spacing:3px;font-size:11px;margin-bottom:14px}
-.bootCard{width:min(340px,88vw);background:var(--glassBg);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;align-items:center;gap:14px;color:var(--text);text-align:left;backdrop-filter:blur(18px);box-shadow:var(--glassSh);transition:.16s}
-.bootCard:hover{border-color:rgba(255,122,26,.45)}
+#scr-boot h1{font-size:clamp(26px,6vw,40px);font-weight:900;letter-spacing:5px;text-align:center;line-height:1.15;color:#f4f0ff;text-shadow:0 0 22px rgba(157,126,255,.36)}
+#scr-boot h1 span{background:linear-gradient(100deg,#ffb15c 0%,#ff7a1a 45%,#b58cff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 18px rgba(255,122,26,.45))}
+#scr-boot .bsub{color:#c7c2e7;letter-spacing:3px;font-size:11px;margin-bottom:14px;text-shadow:0 1px 8px #080816}
+.bootCard{width:min(380px,88vw);background:linear-gradient(135deg,rgba(17,22,55,.78),rgba(25,13,49,.68));border:1px solid rgba(153,143,255,.35);border-radius:20px;padding:19px;display:flex;align-items:center;gap:14px;color:#f5f2ff;text-align:left;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 12px 38px rgba(5,4,22,.42),inset 0 1px 0 rgba(255,255,255,.08);transition:.18s}
+.bootCard:hover{border-color:rgba(255,153,77,.7);box-shadow:0 0 0 1px rgba(255,153,77,.15),0 14px 42px rgba(93,61,190,.24)}
 .bootCard:active{transform:scale(.97)}
-.bootCard svg{width:30px;height:30px;color:var(--acc2)}
-.bootCard b{display:block;font-size:14px;margin-bottom:3px;font-family:'Unbounded';font-weight:600}
-.bootCard span span{color:var(--muted);font-size:11.5px;line-height:1.5}
-.bootCard.last{border-color:rgba(255,122,26,.6);box-shadow:0 0 0 1px rgba(255,122,26,.25),0 12px 34px -16px rgba(255,122,26,.7)}
+.bootCard svg{width:30px;height:30px;color:#ffad68;stroke:currentColor;filter:drop-shadow(0 0 8px rgba(255,132,67,.42));flex:0 0 auto}
+.bootCard b{display:block;font-size:14px;margin-bottom:3px;font-family:'Unbounded';font-weight:700;color:#fff}
+.bootCard span span{color:#c6c1df;font-size:11.5px;line-height:1.5}
+.bootCard.last{border-color:rgba(255,151,83,.72);box-shadow:0 0 0 1px rgba(255,151,83,.2),0 12px 34px -16px rgba(255,122,26,.55)}
 /* ---------- бой (HUD поверх 3D) ---------- */
 #scr-battle{position:fixed;inset:0;z-index:40;pointer-events:none}
 #scr-battle.on{display:block}
@@ -330,7 +330,7 @@ body.pc #hints{display:block}
 #modal.gachaVideoModal{z-index:99999;padding:0;background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
 #modal.gachaVideoModal .box.gachaVideoBox{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;max-width:none;overflow:visible;padding:0;margin:0;border:0;border-radius:0;background:#000;box-shadow:none}
 .gRoot.gVideoScreen{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;padding:0;margin:0;border:0;border-radius:0;background:#000;z-index:100000;overflow:hidden}
-.gVideoScreen #gRevealVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center center;background:#000}
+.gVideoScreen #gRevealVideo{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;object-fit:cover;object-position:center center;background:#000;display:block}
 .gVideoSkip{position:absolute;z-index:3;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);min-width:150px;background:rgba(8,8,12,.78);border-color:rgba(255,255,255,.35);backdrop-filter:blur(12px)}
 .gRoot.gRewardScreen{gap:14px;padding:clamp(16px,4vh,34px)}
 .gRewardScreen .crateSingleCard{width:min(82vw,340px);max-height:62vh;display:flex;justify-content:center;align-items:center}
@@ -3742,24 +3742,23 @@ function playGachaReveal(video,src,onFinish,onFallback){
  const start=()=>{
   if(finished||started||video.readyState<2)return;
   started=true;
+  video.muted=true;
   const attempt=video.play();
-  if(attempt&&attempt.catch)attempt.catch(()=>{
-   video.muted=true;
-   const retry=video.play();
-   if(retry&&retry.catch)retry.catch(()=>finish(true));
-  });
+  if(attempt&&attempt.catch)attempt.catch(()=>finish(true));
  };
- video.muted=false;video.autoplay=true;video.playsInline=true;
+ const startedPlayback=()=>{if(!finished)clearWatch();};
+ video.muted=true;video.autoplay=true;video.playsInline=true;video.controls=false;
  video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
  video.preload='auto';
- video.addEventListener('loadeddata',start,{once:true});
- video.addEventListener('canplay',start,{once:true});
+ video.addEventListener('loadeddata',start);
+ video.addEventListener('canplay',start);
+ video.addEventListener('canplaythrough',start);
+ video.addEventListener('playing',startedPlayback);
  video.addEventListener('ended',()=>finish(false),{once:true});
  video.addEventListener('error',()=>finish(true),{once:true});
  video.src=src;video.load();
- // This is only a load watchdog. Never end a video merely because it
- // has played for eight seconds: some reveal clips are longer than that.
- watchdog=setTimeout(()=>{watchdog=0;if(!started||video.readyState<2)finish(true);},20000);
+ // Only guard initial loading. Never interrupt a clip that has begun playing.
+ watchdog=setTimeout(()=>{if(!started||video.paused||video.readyState<2)finish(true);},25000);
  if(video.readyState>=2)start();
 }
 function gStageHtml(col){
