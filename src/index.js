@@ -599,9 +599,9 @@ export class AccountStore {
       const profileRow=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",userId).toArray()[0];
       let reportProfile={};try{reportProfile=JSON.parse(profileRow?.data_json||"{}");}catch{}
       const first=Array.isArray(reportProfile.team)?reportProfile.team.find(x=>typeof x==="string"&&x):"";
-      const firstIsOwned=!!first&&Array.isArray(reportProfile.owned)&&reportProfile.owned.includes(first);
-      if(!firstIsOwned)mainCharacterId="";
-      else if(mainCharacterId!==first)mainCharacterId=first;
+      // The first saved squad slot is authoritative. Older profiles may not
+      // have an "owned" array, so do not discard a valid primary character ID.
+      mainCharacterId=first||"";
       if (!/^[0-9a-f-]{36}$/i.test(matchId) || !/^[0-9]{1,24}$/.test(userId) || !["win","loss"].includes(result)) return Response.json({error:"Invalid ranked result report"},{status:400});
       const match = this.ctx.storage.sql.exec("SELECT player_a,player_b,status FROM ranked_matches WHERE match_id=?", matchId).toArray()[0];
       if (!match || ![match.player_a,match.player_b].includes(userId)) return Response.json({error:"Match or participant not found"},{status:404});
@@ -1255,6 +1255,11 @@ export class AccountStore {
       const now = Date.now();
       const ledger=this.ctx.storage.sql.exec("SELECT rating FROM ranked_ratings WHERE user_id=?",session.telegram_id).toArray()[0];
       if(ledger)body.state.rating=Number(ledger.rating)||0;
+      // Character MMR is server-authoritative: keep it when an older client
+      // uploads a stale local profile after a ranked result is settled.
+      const existingRow=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",session.telegram_id).toArray()[0];
+      let existingProfile={};try{existingProfile=JSON.parse(existingRow?.data_json||"{}");}catch{}
+      if(existingProfile.heroStats&&typeof existingProfile.heroStats==="object")body.state.heroStats=existingProfile.heroStats;
       const data = JSON.stringify(body.state);
       if (data.length > 524288) return Response.json({ error: "Profile payload too large" }, { status: 413 });
       this.ctx.storage.sql.exec("INSERT INTO profiles (telegram_id, data_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json, updated_at=excluded.updated_at", session.telegram_id, data, now);
