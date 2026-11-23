@@ -3756,7 +3756,6 @@ function playGachaReveal(video,src,onFinish,onFallback){
  video.addEventListener('canplay',start,{once:true});
  video.addEventListener('ended',()=>finish(false),{once:true});
  video.addEventListener('error',()=>finish(true),{once:true});
- video.addEventListener('playing',()=>{if(watchdog&&!started){clearTimeout(watchdog);watchdog=0;}});
  video.src=src;video.load();
  // This is only a load watchdog. Never end a video merely because it
  // has played for eight seconds: some reveal clips are longer than that.
@@ -3806,9 +3805,7 @@ function openSkinCrate(){
  const fallbackReveal=()=>{
   if(!$('#gRoot'))return;
   SND.gachaAudio(false);
-  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen">'+gStageHtml(col)+'<h2>ОТКРЫТИЕ ОБЛИКА</h2><div class="mut">'+sk.name+'</div></div>';
-  const fallbackSess=gSess;gOpen(fallbackSess);
-  gT(show,8200,fallbackSess);
+  show();
  };
  $('#gSkip').onclick=finishReveal;
  if(gReduced()){finishReveal();return;}
@@ -3878,9 +3875,7 @@ function summon(n){
  const fallbackReveal=()=>{
   if(!$('#gRoot'))return;
   SND.gachaAudio(false);
-  box.innerHTML='<div id="gRoot" class="gRoot gFullscreen">'+gStageHtml(col)+'<h2>ПОЛУЧЕНИЕ ПЕРСОНАЖА</h2></div>';
-  const fallbackSess=gSess;gOpen(fallbackSess);
-  gT(()=>showReward(0),8200,fallbackSess);
+  showReward(0);
  };
  $('#gSkip').onclick=finishReveal;
  if(gReduced()){finishReveal();return;}
