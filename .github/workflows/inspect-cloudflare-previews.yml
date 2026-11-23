@@ -62,3 +62,9 @@ jobs:
               production_branch: .result.git_repository.branch
             }'
           done
+          for build in d2246ffa-8d20-4f54-946e-8bf19c57f12a 7a6d0822-1e2f-493d-93ef-09582dc05e4f; do
+            echo "=== Cloudflare build log $build ==="
+            curl --silent --show-error \
+              "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/builds/builds/$build/logs" \
+              -H "Authorization: Bearer $CF_API_TOKEN" | jq .
+          done
