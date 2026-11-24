@@ -722,7 +722,8 @@ export class AccountStore {
         let profile={};try{profile=JSON.parse(row.data_json||"{}");}catch{}
         if(!row.data_json){const saved=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",row.telegram_id).toArray()[0];try{profile=JSON.parse(saved?.data_json||"{}");}catch{}}
         let xp=Math.max(0,Number(profile.accountXp)||0),level=1,need=250;while(level<100&&xp>=need){xp-=need;level++;need=250+level*75;}
-        return { id: row.telegram_id, username: row.username || "", firstName: row.first_name || "", photoUrl: row.photo_url || "", online: Number(row.presence_at || 0) > now - 45000, frameId:String(profile.profileFrameId||""), level };
+        const rating=Math.max(0,Number.isFinite(Number(profile.rating))?Math.round(Number(profile.rating)):0);
+        return { id: row.telegram_id, username: row.username || "", firstName: row.first_name || "", photoUrl: row.photo_url || "", online: Number(row.presence_at || 0) > now - 45000, frameId:String(profile.profileFrameId||""), level, rating };
       };
       const roomCard = (roomId) => {
         const room = this.ctx.storage.sql.exec("SELECT id,leader_id,visibility,status,mode,created_at FROM party_rooms WHERE id=? AND status IN ('open','queueing','connecting')", roomId).toArray()[0];
@@ -1065,11 +1066,13 @@ export class AccountStore {
         return Response.json({ok:result.rowsWritten===1});
       }
       if (path === "/social/clans" && request.method === "GET") {
-        const q=String(url.searchParams.get("q")||"").trim().slice(0,40);
-        const rows=this.ctx.storage.sql.exec("SELECT c.id,c.name,c.tag,c.owner_id,c.description,c.avatar_url,c.visibility,c.rating,COUNT(m.telegram_id) AS members FROM clans c LEFT JOIN clan_members m ON m.clan_id=c.id WHERE (?='' OR lower(c.name) LIKE lower(?) OR lower(c.tag) LIKE lower(?)) GROUP BY c.id ORDER BY c.rating DESC,members DESC,c.created_at ASC LIMIT 50",q,q+"%",q+"%").toArray();
-        const clans=rows.map(r=>{const ratings=this.ctx.storage.sql.exec("SELECT p.data_json FROM clan_members m LEFT JOIN profiles p ON p.telegram_id=m.telegram_id WHERE m.clan_id=?",r.id).toArray();const rating=ratings.reduce((sum,x)=>{let n=0;try{const v=Number(JSON.parse(x.data_json||"{}").rating);n=Number.isFinite(v)?Math.max(0,v):0;}catch{}return sum+n;},0);return {id:r.id,name:r.name,tag:r.tag,description:r.description,avatarUrl:r.avatar_url,visibility:r.visibility,rating,members:r.members,ownerId:r.owner_id};});
+        const q=String(url.searchParams.get("q")||"").trim().slice(0,40).toLowerCase();
+        const rows=this.ctx.storage.sql.exec("SELECT c.id,c.name,c.tag,c.owner_id,c.description,c.avatar_url,c.visibility,c.rating,COUNT(m.telegram_id) AS members FROM clans c LEFT JOIN clan_members m ON m.clan_id=c.id GROUP BY c.id ORDER BY members DESC,c.created_at ASC LIMIT 100").toArray();
+        let clans=rows.map(r=>{const ratings=this.ctx.storage.sql.exec("SELECT p.data_json FROM clan_members m LEFT JOIN profiles p ON p.telegram_id=m.telegram_id WHERE m.clan_id=?",r.id).toArray();const rating=ratings.reduce((sum,x)=>{let n=0;try{const v=Number(JSON.parse(x.data_json||"{}").rating);n=Number.isFinite(v)?Math.max(0,v):0;}catch{}return sum+n;},0);return {id:r.id,name:r.name,tag:r.tag,description:r.description,avatarUrl:r.avatar_url,visibility:r.visibility,rating:Math.round(rating),members:Number(r.members)||0,ownerId:r.owner_id};});
         clans.sort((a,b)=>b.rating-a.rating||b.members-a.members);
-        return Response.json({clans});
+        clans.forEach((c, idx) => { c.place = idx + 1; });
+        if(q) clans=clans.filter(c=>String(c.name||"").toLowerCase().includes(q)||String(c.tag||"").toLowerCase().includes(q)||String(c.description||"").toLowerCase().includes(q));
+        return Response.json({clans:clans.slice(0,50)});
       }
       if (path === "/social/clans/detail" && request.method === "GET") {
         const id=String(url.searchParams.get("clanId")||"").slice(0,64);
@@ -1077,8 +1080,8 @@ export class AccountStore {
         const row=this.ctx.storage.sql.exec("SELECT c.id,c.name,c.tag,c.owner_id,c.description,c.avatar_url,c.visibility,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c WHERE c.id=?",id).toArray()[0];
         if(!row)return Response.json({error:"Клан не найден"},{status:404});
         const ratings=this.ctx.storage.sql.exec("SELECT p.data_json FROM clan_members m LEFT JOIN profiles p ON p.telegram_id=m.telegram_id WHERE m.clan_id=?",id).toArray();
-        const rating=ratings.reduce((sum,x)=>{let n=0;try{const v=Number(JSON.parse(x.data_json||"{}").rating);n=Number.isFinite(v)?Math.max(0,v):0;}catch{}return sum+n;},0);
-        const members=this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.role FROM clan_members m JOIN users u ON u.telegram_id=m.telegram_id WHERE m.clan_id=? ORDER BY CASE m.role WHEN 'leader' THEN 0 WHEN 'coleader' THEN 1 ELSE 2 END,m.joined_at",id).toArray().map(r=>({...userCard(r),role:r.role}));
+        const rating=Math.round(ratings.reduce((sum,x)=>{let n=0;try{const v=Number(JSON.parse(x.data_json||"{}").rating);n=Number.isFinite(v)?Math.max(0,v):0;}catch{}return sum+n;},0));
+        const members=this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.role,m.joined_at,p.data_json FROM clan_members m JOIN users u ON u.telegram_id=m.telegram_id LEFT JOIN profiles p ON p.telegram_id=m.telegram_id WHERE m.clan_id=? ORDER BY CASE m.role WHEN 'leader' THEN 0 WHEN 'coleader' THEN 1 ELSE 2 END,m.joined_at",id).toArray().map(r=>({...userCard(r),role:r.role,joinedAt:r.joined_at}));
         const own=this.ctx.storage.sql.exec("SELECT clan_id FROM clan_members WHERE telegram_id=?",me).toArray()[0]||null;
         const pending=this.ctx.storage.sql.exec("SELECT id FROM clan_join_requests WHERE clan_id=? AND user_id=? AND status='pending'",id,me).toArray().length>0;
         return Response.json({clan:{id:row.id,name:row.name,tag:row.tag,ownerId:row.owner_id,description:row.description,avatarUrl:row.avatar_url,visibility:row.visibility,rating,members:Number(row.members)||0},members,isMember:own?.clan_id===id,currentClanId:own?.clan_id||"",requestPending:pending});
@@ -1086,13 +1089,13 @@ export class AccountStore {
       if (path === "/social/clans/members" && request.method === "GET") {
         const membership=this.ctx.storage.sql.exec("SELECT clan_id FROM clan_members WHERE telegram_id=?",me).toArray()[0];
         if(!membership)return Response.json({error:"Ты не состоишь в клане"},{status:404});
-        const members=this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.role,m.joined_at FROM clan_members m JOIN users u ON u.telegram_id=m.telegram_id WHERE m.clan_id=? ORDER BY CASE m.role WHEN 'leader' THEN 0 WHEN 'coleader' THEN 1 ELSE 2 END,m.joined_at",membership.clan_id).toArray().map(r=>({...userCard(r),role:r.role,joinedAt:r.joined_at}));
+        const members=this.ctx.storage.sql.exec("SELECT u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,m.role,m.joined_at,p.data_json FROM clan_members m JOIN users u ON u.telegram_id=m.telegram_id LEFT JOIN profiles p ON p.telegram_id=m.telegram_id WHERE m.clan_id=? ORDER BY CASE m.role WHEN 'leader' THEN 0 WHEN 'coleader' THEN 1 ELSE 2 END,m.joined_at",membership.clan_id).toArray().map(r=>({...userCard(r),role:r.role,joinedAt:r.joined_at}));
         return Response.json({members});
       }
       if (path === "/social/clans/requests" && request.method === "GET") {
         const membership=this.ctx.storage.sql.exec("SELECT clan_id,role FROM clan_members WHERE telegram_id=?",me).toArray()[0];
         if(!membership||!["leader","coleader"].includes(membership.role))return Response.json({error:"Недостаточно прав"},{status:403});
-        const requests=this.ctx.storage.sql.exec("SELECT r.id,r.created_at,u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at FROM clan_join_requests r JOIN users u ON u.telegram_id=r.user_id WHERE r.clan_id=? AND r.status='pending' ORDER BY r.created_at",membership.clan_id).toArray().map(r=>({id:r.id,createdAt:r.created_at,user:userCard(r)}));
+        const requests=this.ctx.storage.sql.exec("SELECT r.id,r.created_at,u.telegram_id,u.username,u.first_name,u.photo_url,u.presence_at,p.data_json FROM clan_join_requests r JOIN users u ON u.telegram_id=r.user_id LEFT JOIN profiles p ON p.telegram_id=r.user_id WHERE r.clan_id=? AND r.status='pending' ORDER BY r.created_at",membership.clan_id).toArray().map(r=>({id:r.id,createdAt:r.created_at,user:userCard(r)}));
         return Response.json({requests});
       }
       if (path === "/social/clans/create" && request.method === "POST") {
@@ -1103,7 +1106,7 @@ export class AccountStore {
         const member=this.ctx.storage.sql.exec("SELECT clan_id FROM clan_members WHERE telegram_id=?",me).toArray()[0];
         if(member)return Response.json({error:"Сначала покинь текущий клан"},{status:409});
         const id=crypto.randomUUID();
-        try{this.ctx.storage.sql.exec("INSERT INTO clans (id,name,tag,owner_id,created_at,description,avatar_url,visibility,rating) VALUES (?,?,?,?,?,?,?,?,0)",id,name,tag,me,now,description,avatarUrl,visibility);this.ctx.storage.sql.exec("INSERT INTO clan_members (clan_id,telegram_id,role,joined_at) VALUES (?,?,'leader',?)",id,me,now);}
+        try{this.ctx.storage.sql.exec("INSERT INTO clans (id,name,tag,owner_id,created_at,description,avatar_url,visibility,rating) VALUES (?,?,?,?,?,?,?,?,0)",id,name,tag,me,now,description,avatarUrl,visibility);this.ctx.storage.sql.exec("INSERT INTO clan_members (clan_id,telegram_id,role,joined_at) VALUES (?,?,'leader',?)",id,me,now);this.ctx.storage.sql.exec("DELETE FROM clan_join_requests WHERE user_id=?",me);this.ctx.storage.sql.exec("DELETE FROM clan_invites WHERE to_id=?",me);}
         catch{return Response.json({error:"Тег уже занят или не удалось создать клан"},{status:409});}
         return Response.json({ok:true,clan:{id,name,tag,description,avatarUrl,visibility,ownerId:me,role:"leader",members:1}});
       }
@@ -1118,9 +1121,11 @@ export class AccountStore {
           this.ctx.storage.sql.exec("DELETE FROM clan_join_requests WHERE clan_id=? AND user_id=? AND status<>'pending'",id,me);
           try{this.ctx.storage.sql.exec("INSERT INTO clan_join_requests (id,clan_id,user_id,status,created_at) VALUES (?,?,?,'pending',?)",crypto.randomUUID(),id,me,now);}
           catch{return Response.json({error:"Заявка уже отправлена"},{status:409});}
-          return Response.json({ok:true,requested:true,message:"Заявка отправлена руководству клана"});
+          return Response.json({ok:true,requested:true,pending:true,message:"Заявка отправлена руководству клана"});
         }
         this.ctx.storage.sql.exec("INSERT INTO clan_members (clan_id,telegram_id,role,joined_at) VALUES (?,?,'member',?)",id,me,now);
+        this.ctx.storage.sql.exec("DELETE FROM clan_join_requests WHERE user_id=?",me);
+        this.ctx.storage.sql.exec("DELETE FROM clan_invites WHERE to_id=?",me);
         return Response.json({ok:true,joined:true});
       }
       if (path === "/social/clans/settings" && request.method === "POST") {
@@ -1137,8 +1142,16 @@ export class AccountStore {
       if (path === "/social/clans/role" && request.method === "POST") {
         const membership=this.ctx.storage.sql.exec("SELECT clan_id,role FROM clan_members WHERE telegram_id=?",me).toArray()[0];
         if(!membership||membership.role!=="leader")return Response.json({error:"Назначать должности может только лидер"},{status:403});
-        const target=String(body.target||"").slice(0,24),role=String(body.role||"");
-        if(!["member","coleader"].includes(role)||target===me)return Response.json({error:"Некорректная должность"},{status:400});
+        const target=String(body.target||body.memberId||"").slice(0,24),role=String(body.role||"");
+        if(!["member","coleader","leader"].includes(role)||target===me)return Response.json({error:"Некорректная должность"},{status:400});
+        if(role==="leader"){
+          const tRow=this.ctx.storage.sql.exec("SELECT telegram_id FROM clan_members WHERE clan_id=? AND telegram_id=?",membership.clan_id,target).toArray()[0];
+          if(!tRow)return Response.json({error:"Участник не найден"},{status:404});
+          this.ctx.storage.sql.exec("UPDATE clan_members SET role='coleader' WHERE clan_id=? AND telegram_id=?",membership.clan_id,me);
+          this.ctx.storage.sql.exec("UPDATE clan_members SET role='leader' WHERE clan_id=? AND telegram_id=?",membership.clan_id,target);
+          this.ctx.storage.sql.exec("UPDATE clans SET owner_id=? WHERE id=?",target,membership.clan_id);
+          return Response.json({ok:true,transferred:true});
+        }
         const updated=this.ctx.storage.sql.exec("UPDATE clan_members SET role=? WHERE clan_id=? AND telegram_id=? AND role<>'leader'",role,membership.clan_id,target);
         if(updated.rowsWritten!==1)return Response.json({error:"Участник не найден или это лидер"},{status:404});
         return Response.json({ok:true});
@@ -1146,12 +1159,12 @@ export class AccountStore {
       if (path === "/social/clans/kick" && request.method === "POST") {
         const membership=this.ctx.storage.sql.exec("SELECT clan_id,role FROM clan_members WHERE telegram_id=?",me).toArray()[0];
         if(!membership||!["leader","coleader"].includes(membership.role))return Response.json({error:"Недостаточно прав"},{status:403});
-        const target=String(body.target||"").slice(0,24),targetRow=this.ctx.storage.sql.exec("SELECT role FROM clan_members WHERE clan_id=? AND telegram_id=?",membership.clan_id,target).toArray()[0];
+        const target=String(body.target||body.memberId||"").slice(0,24),targetRow=this.ctx.storage.sql.exec("SELECT role FROM clan_members WHERE clan_id=? AND telegram_id=?",membership.clan_id,target).toArray()[0];
         if(!targetRow||target===me||targetRow.role==="leader"||(membership.role==="coleader"&&targetRow.role==="coleader"))return Response.json({error:"Нельзя исключить этого участника"},{status:403});
         this.ctx.storage.sql.exec("DELETE FROM clan_members WHERE clan_id=? AND telegram_id=?",membership.clan_id,target);
         return Response.json({ok:true});
       }
-      if (path === "/social/clans/requests/respond" && request.method === "POST") {
+      if ((path === "/social/clans/requests/respond" || path === "/social/clans/request-respond") && request.method === "POST") {
         const membership=this.ctx.storage.sql.exec("SELECT clan_id,role FROM clan_members WHERE telegram_id=?",me).toArray()[0];
         if(!membership||!["leader","coleader"].includes(membership.role))return Response.json({error:"Недостаточно прав"},{status:403});
         const id=String(body.requestId||"").slice(0,64),accept=body.accept===true;
@@ -1162,6 +1175,8 @@ export class AccountStore {
           const size=this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM clan_members WHERE clan_id=?",membership.clan_id).toArray()[0]?.n||0;
           if(size>=50)return Response.json({error:"В клане уже 50 участников"},{status:409});
           this.ctx.storage.sql.exec("INSERT INTO clan_members (clan_id,telegram_id,role,joined_at) VALUES (?,?,'member',?)",membership.clan_id,req.user_id,now);
+          this.ctx.storage.sql.exec("DELETE FROM clan_join_requests WHERE user_id=? AND id<>?",req.user_id,id);
+          this.ctx.storage.sql.exec("DELETE FROM clan_invites WHERE to_id=?",req.user_id);
         }
         this.ctx.storage.sql.exec("UPDATE clan_join_requests SET status=? WHERE id=? AND clan_id=?",accept?"accepted":"declined",id,membership.clan_id);
         return Response.json({ok:true});
@@ -1172,7 +1187,7 @@ export class AccountStore {
         if(membership.role==="leader"){
           const next=this.ctx.storage.sql.exec("SELECT telegram_id FROM clan_members WHERE clan_id=? AND telegram_id<>? ORDER BY CASE role WHEN 'coleader' THEN 0 ELSE 1 END,joined_at LIMIT 1",membership.clan_id,me).toArray()[0];
           if(next){this.ctx.storage.sql.exec("UPDATE clan_members SET role='leader' WHERE clan_id=? AND telegram_id=?",membership.clan_id,next.telegram_id);this.ctx.storage.sql.exec("UPDATE clans SET owner_id=? WHERE id=?",next.telegram_id,membership.clan_id);}
-          else this.ctx.storage.sql.exec("DELETE FROM clans WHERE id=?",membership.clan_id);
+          else{this.ctx.storage.sql.exec("DELETE FROM clans WHERE id=?",membership.clan_id);this.ctx.storage.sql.exec("DELETE FROM clan_invites WHERE clan_id=?",membership.clan_id);this.ctx.storage.sql.exec("DELETE FROM clan_join_requests WHERE clan_id=?",membership.clan_id);}
         }
         this.ctx.storage.sql.exec("DELETE FROM clan_members WHERE clan_id=? AND telegram_id=?",membership.clan_id,me);
         return Response.json({ok:true});
@@ -1184,11 +1199,12 @@ export class AccountStore {
         const targetUser=this.ctx.storage.sql.exec("SELECT telegram_id FROM users WHERE telegram_id=? OR lower(username)=lower(?) LIMIT 1",target,target).toArray()[0];
         if(!targetUser||targetUser.telegram_id===me)return Response.json({error:"Игрок не найден"},{status:404});
         if(this.ctx.storage.sql.exec("SELECT telegram_id FROM clan_members WHERE telegram_id=?",targetUser.telegram_id).toArray().length)return Response.json({error:"Игрок уже состоит в клане"},{status:409});
+        this.ctx.storage.sql.exec("DELETE FROM clan_invites WHERE clan_id=? AND to_id=? AND status<>'pending'",membership.clan_id,targetUser.telegram_id);
         try{this.ctx.storage.sql.exec("INSERT INTO clan_invites (id,clan_id,from_id,to_id,status,created_at) VALUES (?,?,?,?,'pending',?)",crypto.randomUUID(),membership.clan_id,me,targetUser.telegram_id,now);}
         catch{return Response.json({error:"Приглашение уже отправлено"},{status:409});}
         return Response.json({ok:true});
       }
-      if (path === "/social/clans/invite/respond" && request.method === "POST") {
+      if ((path === "/social/clans/invite/respond" || path === "/social/clans/respond") && request.method === "POST") {
         const id=String(body.inviteId||"").slice(0,64),accept=body.accept===true;
         const invite=this.ctx.storage.sql.exec("SELECT clan_id FROM clan_invites WHERE id=? AND to_id=? AND status='pending'",id,me).toArray()[0];
         if(!invite)return Response.json({error:"Приглашение не найдено"},{status:404});
@@ -1198,6 +1214,8 @@ export class AccountStore {
           const size=this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM clan_members WHERE clan_id=?",invite.clan_id).toArray()[0]?.n||0;
           if(size>=50)return Response.json({error:"В клане уже 50 участников"},{status:409});
           this.ctx.storage.sql.exec("INSERT INTO clan_members (clan_id,telegram_id,role,joined_at) VALUES (?,?,'member',?)",invite.clan_id,me,now);
+          this.ctx.storage.sql.exec("DELETE FROM clan_join_requests WHERE user_id=?",me);
+          this.ctx.storage.sql.exec("DELETE FROM clan_invites WHERE to_id=? AND id<>?",me,id);
         }
         this.ctx.storage.sql.exec("UPDATE clan_invites SET status=? WHERE id=? AND to_id=?",accept?"accepted":"declined",id,me);
         return Response.json({ok:true});
