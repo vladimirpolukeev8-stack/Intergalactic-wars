@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readMeteorWalletSnapshot } from "../src/meteor-wallet-store.js";
 import {
   initializeMeteorStarsTestLedger,
   createMeteorStarsTestOrder,
@@ -13,6 +14,8 @@ class MemorySql {
     this.orders = new Map();
     this.wallets = new Map();
     this.transactions = new Map();
+    this.productionWallets = new Map();
+    this.productionTransactions = [];
     this.failTransactionInsert = false;
   }
   exec(query, ...p) {
