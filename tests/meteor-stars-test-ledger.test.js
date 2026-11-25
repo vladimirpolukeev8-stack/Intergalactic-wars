@@ -1,0 +1,184 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  initializeMeteorStarsTestLedger,
+  createMeteorStarsTestOrder,
+  settleMeteorStarsTestPayment,
+  getMeteorStarsTestWallet,
+  listMeteorStarsTestTransactions,
+} from "../src/meteor-stars-test-ledger.js";
+
+class MemorySql {
+  constructor() {
+    this.orders = new Map();
+    this.wallets = new Map();
+    this.transactions = new Map();
+    this.failTransactionInsert = false;
+  }
+  exec(query, ...p) {
+    const q = query.replace(/\s+/g, " ").trim();
+    if (q.startsWith("CREATE ")) return { toArray: () => [] };
+    if (q.startsWith("INSERT INTO meteor_test_orders")) {
+      const [order_id, telegram_id, pack_id, stars_amount, meteors, payload, status, created_at] = p;
+      this.orders.set(order_id, { order_id, telegram_id, pack_id, stars_amount, meteors, payload, status, created_at });
+      return { toArray: () => [] };
+    }
+    if (q.startsWith("SELECT order_id,telegram_id,pack_id")) {
+      const row = this.orders.get(p[0]);
+      return { toArray: () => row ? [{ ...row }] : [] };
+    }
+    if (q.startsWith("SELECT transaction_id FROM meteor_test_transactions WHERE provider_charge_id")) {
+      const row = [...this.transactions.values()].find(x => x.provider_charge_id === p[0]);
+      return { toArray: () => row ? [{ transaction_id: row.transaction_id }] : [] };
+    }
+    if (q.startsWith("SELECT balance FROM meteor_test_wallets")) {
+      const row = this.wallets.get(p[0]);
+      return { toArray: () => row ? [{ balance: row.balance }] : [] };
+    }
+    if (q.startsWith("INSERT INTO meteor_test_wallets")) {
+      const [telegram_id, balance, updated_at] = p;
+      this.wallets.set(telegram_id, { balance, updated_at });
+      return { toArray: () => [] };
+    }
+    if (q.startsWith("INSERT INTO meteor_test_transactions")) {
+      if (this.failTransactionInsert) throw new Error("simulated ledger insert failure");
+      const [transaction_id, order_id, telegram_id, provider, provider_charge_id, stars_amount, meteors, balance_after, created_at, details_json] = p;
+      if ([...this.transactions.values()].some(x => x.provider_charge_id === provider_charge_id)) {
+        throw new Error("unique provider charge constraint");
+      }
+      this.transactions.set(transaction_id, { transaction_id, order_id, telegram_id, provider, provider_charge_id, stars_amount, meteors, balance_after, created_at, details_json });
+      return { toArray: () => [] };
+    }
+    if (q.startsWith("UPDATE meteor_test_orders SET status='settled'")) {
+      const [settled_at, order_id] = p;
+      const row = this.orders.get(order_id);
+      if (row?.status === "pending") Object.assign(row, { status: "settled", settled_at });
+      return { toArray: () => [] };
+    }
+    if (q.startsWith("SELECT balance,updated_at FROM meteor_test_wallets")) {
+      const row = this.wallets.get(p[0]);
+      return { toArray: () => row ? [{ ...row }] : [] };
+    }
+    if (q.startsWith("SELECT transaction_id,order_id,provider_charge_id")) {
+      return { toArray: () => [...this.transactions.values()]
+        .filter(x => x.telegram_id === p[0])
+        .sort((a,b) => b.created_at-a.created_at)
+        .slice(0,p[1])
+        .map(x => ({ ...x })) };
+    }
+    throw new Error("Unhandled SQL in test fake: " + q);
+  }
+}
+class MemoryStorage {
+  constructor() { this.sql = new MemorySql(); }
+  transactionSync(callback) {
+    const snapshot = {
+      orders: structuredClone(this.sql.orders),
+      wallets: structuredClone(this.sql.wallets),
+      transactions: structuredClone(this.sql.transactions),
+    };
+    try { return callback(); }
+    catch (error) {
+      this.sql.orders = snapshot.orders;
+      this.sql.wallets = snapshot.wallets;
+      this.sql.transactions = snapshot.transactions;
+      throw error;
+    }
+  }
+}
+function payment(order, overrides = {}) {
+  return {
+    date: 1795710000,
+    from: { id: Number(order.telegramId) },
+    successful_payment: {
+      currency: "XTR",
+      total_amount: order.starsAmount,
+      invoice_payload: order.payload,
+      telegram_payment_charge_id: "persistent-charge-1",
+      ...overrides,
+    },
+  };
+}
+function fixture(storage) {
+  initializeMeteorStarsTestLedger(storage);
+  return createMeteorStarsTestOrder(storage, {
+    telegramId: "123456789", packId: "meteor_50", starsAmount: 75, meteors: 50,
+  }, 1795710000000);
+}
+
+test("creates persistent test orders with TEST_ONLY payloads", () => {
+  const storage = new MemoryStorage();
+  const order = fixture(storage);
+  assert.match(order.payload, /^TEST_ONLY:meteor:/);
+  assert.equal(storage.sql.orders.get(order.orderId).status, "pending");
+  assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 0);
+});
+
+test("settles payment atomically into dedicated test wallet and transaction ledger", () => {
+  const storage = new MemoryStorage();
+  const order = fixture(storage);
+  const result = settleMeteorStarsTestPayment(storage, order.orderId, payment(order), 1795710001000);
+  assert.equal(result.ok, true);
+  assert.equal(result.credited, 50);
+  assert.equal(result.balance, 50);
+  assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 50);
+  const rows = listMeteorStarsTestTransactions(storage, order.telegramId);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].provider, "telegram_stars_test");
+  assert.equal(rows[0].provider_charge_id, "persistent-charge-1");
+  assert.equal(storage.sql.orders.get(order.orderId).status, "settled");
+});
+
+test("replayed charge is idempotent and a second charge cannot settle the order", () => {
+  const storage = new MemoryStorage();
+  const order = fixture(storage);
+  const first = settleMeteorStarsTestPayment(storage, order.orderId, payment(order), 1795710001000);
+  const replay = settleMeteorStarsTestPayment(storage, order.orderId, payment(order), 1795710002000);
+  const secondCharge = settleMeteorStarsTestPayment(storage, order.orderId,
+    payment(order, { telegram_payment_charge_id: "persistent-charge-2" }), 1795710003000);
+  assert.equal(first.credited, 50);
+  assert.deepEqual(replay, { ok: true, duplicate: true, credited: 0 });
+  assert.deepEqual(secondCharge, { ok: false, reason: "order_already_settled" });
+  assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 50);
+  assert.equal(listMeteorStarsTestTransactions(storage, order.telegramId).length, 1);
+});
+
+test("rejects wrong user, amount, currency and payload without writing", () => {
+  const storage = new MemoryStorage();
+  const order = fixture(storage);
+  for (const bad of [
+    payment(order, { total_amount: 1 }),
+    payment(order, { currency: "RUB" }),
+    payment(order, { invoice_payload: "forged" }),
+  ]) {
+    assert.equal(settleMeteorStarsTestPayment(storage, order.orderId, bad).ok, false);
+  }
+  const wrongUser = payment(order);
+  wrongUser.from.id = 987654321;
+  assert.equal(settleMeteorStarsTestPayment(storage, order.orderId, wrongUser).ok, false);
+  assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 0);
+  assert.equal(listMeteorStarsTestTransactions(storage, order.telegramId).length, 0);
+});
+
+test("rolls back wallet and order when transaction insert fails", () => {
+  const storage = new MemoryStorage();
+  const order = fixture(storage);
+  storage.sql.failTransactionInsert = true;
+  assert.throws(() => settleMeteorStarsTestPayment(storage, order.orderId, payment(order)));
+  assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 0);
+  assert.equal(storage.sql.orders.get(order.orderId).status, "pending");
+  assert.equal(listMeteorStarsTestTransactions(storage, order.telegramId).length, 0);
+});
+
+test("rejects invalid fixtures and query parameters", () => {
+  const storage = new MemoryStorage();
+  initializeMeteorStarsTestLedger(storage);
+  assert.throws(() => createMeteorStarsTestOrder(storage, {
+    telegramId: "abc", packId: "meteor_10", starsAmount: 1, meteors: 10,
+  }), TypeError);
+  assert.throws(() => getMeteorStarsTestWallet(storage, "bad-id"), TypeError);
+  assert.throws(() => listMeteorStarsTestTransactions(storage, "123456789", 500), TypeError);
+  assert.deepEqual(settleMeteorStarsTestPayment(storage, "missing", {}), {
+    ok: false, reason: "order_not_found",
+  });
+});

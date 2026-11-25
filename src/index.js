@@ -1,3 +1,4 @@
+import { initializeMeteorStarsTestLedger } from "./meteor-stars-test-ledger.js";
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "access-control-allow-origin": "*",
@@ -511,6 +512,7 @@ export class Matchmaker {
 export class AccountStore {
   constructor(ctx) {
     this.ctx = ctx;
+    initializeMeteorStarsTestLedger(this.ctx.storage);
     this.ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS users (telegram_id TEXT PRIMARY KEY, username TEXT NOT NULL DEFAULT '', first_name TEXT NOT NULL DEFAULT '', last_name TEXT NOT NULL DEFAULT '', photo_url TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);" +
