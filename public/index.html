@@ -60,6 +60,7 @@ background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
 .chip{display:flex;align-items:center;gap:8px;background:var(--glassBg);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
 .chip svg{width:15px;height:15px;color:var(--acc2);filter:drop-shadow(0 0 6px rgba(255,122,26,.6))}
 .chip.gem svg{color:var(--r2)}
+.chip.meteor{border-color:rgba(255,151,64,.38);color:#ffc08a}.chip.meteor>span:first-child{font-size:14px;filter:drop-shadow(0 0 5px rgba(255,126,39,.65))}
 .chip.rate svg{color:var(--good)}
 .tbRight{display:flex;align-items:center;gap:10px}
 .iconBtn{width:42px;height:42px;border-radius:13px;background:var(--glassBg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;transition:.15s;box-shadow:inset 0 1px 0 rgba(255,255,255,.07);color:var(--text)}
@@ -855,7 +856,7 @@ body.gfx-low .glass,body.gfx-low #sidebar,body.gfx-low #topbar,body.gfx-low #tab
 <button class="iconBtn" data-go="profile" title="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c2-4 6-5 8-5s6 1 8 5"/></svg></button>
 <div class="cur">
 <div class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span id="cCoins">0</span></div>
-<div class="chip gem"><svg viewBox="0 0 24 24"><path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12"/></svg><span id="cCry">0</span></div>
+<div class="chip gem"><svg viewBox="0 0 24 24"><path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12"/></svg><span id="cCry">0</span></div><div class="chip meteor"><span aria-hidden="true">☄️</span><span id="cMeteor">—</span></div>
 <div class="chip rate"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-4 8-7 9-3-1-7-4-7-9V6z"/></svg><span id="cRate">1000</span></div><div class="chip playerLevelChip"><span>УР.</span><b id="accountLevelValue">1</b></div>
 </div>
 
@@ -6575,6 +6576,7 @@ async function initializeTelegramAccount() {
       console.warn("Existing-player promotion check failed:", promoResponse.status);
     }
     cloudStore.syncReady = true;
+    refreshMeteorWallet();
     if (authCallbacks.onStartPresence) authCallbacks.onStartPresence();
     window.__igwAccount = authData.user;
     window.__igwAccountStatus = "connected";
@@ -15930,34 +15932,40 @@ async function refreshMeteorWallet() {
   const status = root && root.querySelector("#meteorWalletStatus");
   const balance = root && root.querySelector("#meteorWalletBalance");
   const history = root && root.querySelector("#meteorWalletHistory");
-  if (!root || !status || !balance || !history) return;
+  const headerBalance = $("#cMeteor");
   if (!cloudStore.token) {
-    status.textContent = "Войди через Telegram, чтобы загрузить серверный баланс.";
-    balance.textContent = "—";
-    history.innerHTML = '<div class="mut">История станет доступна после авторизации.</div>';
+    if (headerBalance) headerBalance.textContent = "—";
+    if (status) status.textContent = "Войди через Telegram, чтобы загрузить серверный баланс.";
+    if (balance) balance.textContent = "—";
+    if (history) history.innerHTML = '<div class="mut">История станет доступна после авторизации.</div>';
     return;
   }
-  status.textContent = "Загружаем баланс…";
+  if (status) status.textContent = "Загружаем баланс…";
   try {
     const response = await fetch(CLOUD_API + "/api/meteors", {
       headers: { authorization: "Bearer " + cloudStore.token }
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.error || "HTTP " + response.status);
-    balance.textContent = (Number(data.balance) || 0).toLocaleString("ru-RU");
-    status.textContent = data.paymentsEnabled ? "Баланс синхронизирован" : "Баланс синхронизирован · пополнение пока выключено";
-    const rows = Array.isArray(data.transactions) ? data.transactions : [];
-    history.innerHTML = rows.length ? rows.map((tx) => {
-      const amount = Number(tx.amount) || 0;
-      const date = new Date(Number(tx.created_at) || 0);
-      const dateText = Number.isFinite(date.getTime()) && Number(tx.created_at) > 0 ? date.toLocaleString("ru-RU") : "Дата неизвестна";
-      const label = tx.kind === "purchase" ? "Покупка Метеоров" : tx.kind === "refund" ? "Возврат" : "Операция";
-      return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)"><div><b>' + label + '</b><div class="mut" style="font-size:11px">' + dateText + '</div></div><b style="white-space:nowrap;color:' + (amount >= 0 ? "#ffbd83" : "#ff9292") + '">' + (amount > 0 ? "+" : "") + amount.toLocaleString("ru-RU") + '</b></div>';
-    }).join("") : '<div class="mut">Операций пока нет.</div>';
+    const formattedBalance = (Number(data.balance) || 0).toLocaleString("ru-RU");
+    if (headerBalance) headerBalance.textContent = formattedBalance;
+    if (balance) balance.textContent = formattedBalance;
+    if (status) status.textContent = data.paymentsEnabled ? "Баланс синхронизирован" : "Баланс синхронизирован · пополнение пока выключено";
+    if (history) {
+      const rows = Array.isArray(data.transactions) ? data.transactions : [];
+      history.innerHTML = rows.length ? rows.map((tx) => {
+        const amount = Number(tx.amount) || 0;
+        const date = new Date(Number(tx.created_at) || 0);
+        const dateText = Number.isFinite(date.getTime()) && Number(tx.created_at) > 0 ? date.toLocaleString("ru-RU") : "Дата неизвестна";
+        const label = tx.kind === "purchase" ? "Покупка Метеоров" : tx.kind === "refund" ? "Возврат" : "Операция";
+        return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)"><div><b>' + label + '</b><div class="mut" style="font-size:11px">' + dateText + '</div></div><b style="white-space:nowrap;color:' + (amount >= 0 ? "#ffbd83" : "#ff9292") + '">' + (amount > 0 ? "+" : "") + amount.toLocaleString("ru-RU") + '</b></div>';
+      }).join("") : '<div class="mut">Операций пока нет.</div>';
+    }
   } catch (error) {
-    status.textContent = "Не удалось загрузить баланс: " + String(error && error.message || error);
-    balance.textContent = "—";
-    history.innerHTML = '<div class="mut">История временно недоступна.</div>';
+    if (headerBalance) headerBalance.textContent = "—";
+    if (status) status.textContent = "Не удалось загрузить баланс: " + String(error && error.message || error);
+    if (balance) balance.textContent = "—";
+    if (history) history.innerHTML = '<div class="mut">История временно недоступна.</div>';
   }
 }
 function renderMeteorShop() {
