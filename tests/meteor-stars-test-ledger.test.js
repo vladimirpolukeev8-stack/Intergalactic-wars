@@ -20,7 +20,8 @@ class MemorySql {
   }
   exec(query, ...p) {
     const q = query.replace(/\s+/g, " ").trim();
-    if (q.startsWith("CREATE ")) return { toArray: () => [] };\n    if (q.startsWith("INSERT OR IGNORE INTO meteor_wallets")) {
+    if (q.startsWith("CREATE ")) return { toArray: () => [] };
+    if (q.startsWith("INSERT OR IGNORE INTO meteor_wallets")) {
       const [telegram_id, updated_at] = p;
       if (!this.productionWallets.has(telegram_id)) this.productionWallets.set(telegram_id, { balance: 0, updated_at });
       return { toArray: () => [] };
