@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - "src/index.js"
+      - "src/meteor-stars-validation.js"
+      - "tests/**"
+      - "package.json"
       - "wrangler.toml"
       - ".github/workflows/deploy-online-worker.yml"
   workflow_dispatch:
@@ -19,12 +22,16 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy online matchmaking and social API
+    name: Validate and deploy online Worker
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - name: Validate online Worker JavaScript
         run: node --check src/index.js
+      - name: Validate Telegram Stars test helpers
+        run: |
+          node --check src/meteor-stars-validation.js
+          npm test
       - name: Verify Telegram token belongs to a valid bot (without exposing the token)
         if: env.TELEGRAM_BOT_TOKEN != ''
         env:
