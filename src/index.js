@@ -1,4 +1,5 @@
 import { initializeMeteorStarsTestLedger } from "./meteor-stars-test-ledger.js";
+import { readMeteorWalletSnapshot } from "./meteor-wallet-store.js";
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "access-control-allow-origin": "*",
@@ -1251,24 +1252,10 @@ export class AccountStore {
     if (!session) return Response.json({ error: "Session expired" }, { status: 401 });
     this.grantSeasonReward(session.telegram_id,Date.now());
     if (url.pathname === "/meteors" && request.method === "GET") {
-      const now = Date.now();
-      this.ctx.storage.sql.exec(
-        "INSERT OR IGNORE INTO meteor_wallets (telegram_id,balance,updated_at) VALUES (?,0,?)",
-        session.telegram_id, now
-      );
-      const wallet = this.ctx.storage.sql.exec(
-        "SELECT balance,updated_at FROM meteor_wallets WHERE telegram_id=?", session.telegram_id
-      ).toArray()[0];
-      const transactions = this.ctx.storage.sql.exec(
-        "SELECT id,kind,amount,balance_after,status,provider,created_at FROM meteor_transactions WHERE telegram_id=? ORDER BY created_at DESC LIMIT 50",
-        session.telegram_id
-      ).toArray();
+      const snapshot = readMeteorWalletSnapshot(this.ctx.storage, session.telegram_id);
       return Response.json({
         ok: true,
-        currency: "METEOR",
-        balance: Number(wallet?.balance) || 0,
-        updatedAt: Number(wallet?.updated_at) || now,
-        transactions,
+        ...snapshot,
         packs: METEOR_PACKS,
         paymentsEnabled: false,
       });
