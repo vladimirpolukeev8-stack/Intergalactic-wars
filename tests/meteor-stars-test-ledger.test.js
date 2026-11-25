@@ -125,6 +125,58 @@ function fixture(storage) {
   }, 1795710000000);
 }
 
+
+test("test ledger orders, balances and history survive storage wrapper recreation", () => {
+  const originalStorage = new MemoryStorage();
+  const order = fixture(originalStorage);
+  const settled = settleMeteorStarsTestPayment(
+    originalStorage, order.orderId, payment(order), 1795710001000
+  );
+  assert.equal(settled.ok, true);
+
+  // A new wrapper models a recreated Durable Object storage handle over the
+  // same persistent SQLite backing store; it is not a live Cloudflare runtime test.
+  const restartedStorage = new MemoryStorage();
+  restartedStorage.sql = originalStorage.sql;
+  initializeMeteorStarsTestLedger(restartedStorage);
+
+  assert.equal(getMeteorStarsTestWallet(restartedStorage, order.telegramId).balance, 50);
+  assert.equal(listMeteorStarsTestTransactions(restartedStorage, order.telegramId).length, 1);
+  assert.equal(restartedStorage.sql.orders.get(order.orderId).status, "settled");
+});
+
+test("test wallets and transaction histories are isolated per Telegram player", () => {
+  const storage = new MemoryStorage();
+  const firstOrder = fixture(storage);
+  const secondOrder = createMeteorStarsTestOrder(storage, {
+    telegramId: "987654321", packId: "meteor_100", starsAmount: 150, meteors: 100,
+  }, 1795710000001);
+
+  const first = settleMeteorStarsTestPayment(
+    storage, firstOrder.orderId, payment(firstOrder, {
+      telegram_payment_charge_id: "player-one-charge",
+    }), 1795710001000
+  );
+  const second = settleMeteorStarsTestPayment(
+    storage, secondOrder.orderId, payment(secondOrder, {
+      telegram_payment_charge_id: "player-two-charge",
+    }), 1795710002000
+  );
+
+  assert.equal(first.balance, 50);
+  assert.equal(second.balance, 100);
+  assert.equal(getMeteorStarsTestWallet(storage, firstOrder.telegramId).balance, 50);
+  assert.equal(getMeteorStarsTestWallet(storage, secondOrder.telegramId).balance, 100);
+  assert.deepEqual(
+    listMeteorStarsTestTransactions(storage, firstOrder.telegramId).map(row => row.meteors),
+    [50]
+  );
+  assert.deepEqual(
+    listMeteorStarsTestTransactions(storage, secondOrder.telegramId).map(row => row.meteors),
+    [100]
+  );
+});
+
 test("creates persistent test orders with TEST_ONLY payloads", () => {
   const storage = new MemoryStorage();
   const order = fixture(storage);
