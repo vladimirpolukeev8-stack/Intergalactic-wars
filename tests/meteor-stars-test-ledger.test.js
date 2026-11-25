@@ -216,3 +216,70 @@ test("test Stars settlement cannot change the production Meteor wallet", () => {
   assert.equal(production.balance, 777);
   assert.deepEqual(production.transactions, []);
 });
+
+
+test("a Telegram charge ID cannot credit a second account or a second order", () => {
+  const storage = new MemoryStorage();
+  const firstOrder = fixture(storage);
+  const secondOrder = createMeteorStarsTestOrder(storage, {
+    telegramId: "987654321", packId: "meteor_50", starsAmount: 75, meteors: 50,
+  }, 1795710000001);
+
+  const first = settleMeteorStarsTestPayment(
+    storage, firstOrder.orderId, payment(firstOrder), 1795710001000
+  );
+  const reusedCharge = settleMeteorStarsTestPayment(
+    storage, secondOrder.orderId, payment(secondOrder), 1795710002000
+  );
+
+  assert.equal(first.credited, 50);
+  assert.deepEqual(reusedCharge, { ok: true, duplicate: true, credited: 0 });
+  assert.equal(getMeteorStarsTestWallet(storage, firstOrder.telegramId).balance, 50);
+  assert.equal(getMeteorStarsTestWallet(storage, secondOrder.telegramId).balance, 0);
+  assert.equal(listMeteorStarsTestTransactions(storage, firstOrder.telegramId).length, 1);
+  assert.equal(listMeteorStarsTestTransactions(storage, secondOrder.telegramId).length, 0);
+});
+
+test("a rejected forged payment does not reserve its charge ID", () => {
+  const storage = new MemoryStorage();
+  const order = fixture(storage);
+  const forged = payment(order, { invoice_payload: "TEST_ONLY:meteor:forged" });
+
+  const rejected = settleMeteorStarsTestPayment(storage, order.orderId, forged);
+  assert.deepEqual(rejected, { ok: false, reason: "payload_mismatch" });
+  assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 0);
+  assert.equal(listMeteorStarsTestTransactions(storage, order.telegramId).length, 0);
+
+  const legitimate = settleMeteorStarsTestPayment(
+    storage, order.orderId, payment(order), 1795710002000
+  );
+  assert.equal(legitimate.ok, true);
+  assert.equal(legitimate.credited, 50);
+  assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 50);
+  assert.equal(listMeteorStarsTestTransactions(storage, order.telegramId).length, 1);
+});
+
+test("a valid payment update cannot be applied to a different order", () => {
+  const storage = new MemoryStorage();
+  const firstOrder = fixture(storage);
+  const secondOrder = createMeteorStarsTestOrder(storage, {
+    telegramId: firstOrder.telegramId, packId: "meteor_100", starsAmount: 150, meteors: 100,
+  }, 1795710000001);
+
+  const crossOrder = settleMeteorStarsTestPayment(
+    storage, secondOrder.orderId, payment(firstOrder), 1795710001000
+  );
+  assert.deepEqual(crossOrder, { ok: false, reason: "amount_mismatch" });
+  assert.equal(getMeteorStarsTestWallet(storage, firstOrder.telegramId).balance, 0);
+  assert.equal(listMeteorStarsTestTransactions(storage, firstOrder.telegramId).length, 0);
+
+  const correctOrderPayment = payment(secondOrder, {
+    telegram_payment_charge_id: "persistent-charge-2",
+  });
+  const settled = settleMeteorStarsTestPayment(
+    storage, secondOrder.orderId, correctOrderPayment, 1795710002000
+  );
+  assert.equal(settled.ok, true);
+  assert.equal(settled.credited, 100);
+  assert.equal(getMeteorStarsTestWallet(storage, firstOrder.telegramId).balance, 100);
+});
