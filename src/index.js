@@ -7,6 +7,14 @@ const JSON_HEADERS = {
 
 const QUEUE_MODES = new Set(["ranked_duel", "boss_coop", "battle_royale"]);
 const ARENA_QUEUE_TYPES = new Set(["ranked", "team", "tournament", "survival", "raid", "royale", "friend"]);
+const METEOR_PACKS = [
+  { id: "meteor_10", meteors: 10, priceRub: 20 },
+  { id: "meteor_50", meteors: 50, priceRub: 100 },
+  { id: "meteor_100", meteors: 100, priceRub: 200 },
+  { id: "meteor_250", meteors: 250, priceRub: 500 },
+  { id: "meteor_500", meteors: 500, priceRub: 1000 },
+  { id: "meteor_1000", meteors: 1000, priceRub: 2000 },
+];
 
 function ratingWindow(rating) {
   return Math.min(500, 100 + Math.floor(Math.max(0, rating) / 500) * 50);
@@ -111,6 +119,13 @@ export default {
       let body;
       try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
       const result = await accountRequest(env, "/profile/promotion", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+
+    if (url.pathname === "/api/meteors") {
+      if (request.method !== "GET") return Response.json({ error: "Method not allowed" }, { status: 405, headers: JSON_HEADERS });
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const result = await accountRequest(env, "/meteors", "GET", undefined, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
@@ -503,6 +518,9 @@ export class AccountStore {
       "CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, expires_at INTEGER NOT NULL);" +
       "CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);" +
       "CREATE TABLE IF NOT EXISTS profiles (telegram_id TEXT PRIMARY KEY, data_json TEXT NOT NULL, updated_at INTEGER NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS meteor_wallets (telegram_id TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0), updated_at INTEGER NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS meteor_transactions (id TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL, balance_after INTEGER NOT NULL, status TEXT NOT NULL, provider TEXT NOT NULL DEFAULT '', provider_charge_id TEXT, created_at INTEGER NOT NULL, details_json TEXT NOT NULL DEFAULT '{}', UNIQUE(provider,provider_charge_id));" +
+      "CREATE INDEX IF NOT EXISTS meteor_transactions_user_created_idx ON meteor_transactions(telegram_id,created_at DESC);" +
       "CREATE TABLE IF NOT EXISTS ranked_match_tickets (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER NOT NULL DEFAULT 0);" +
       "CREATE TABLE IF NOT EXISTS ranked_matches (match_id TEXT PRIMARY KEY, player_a TEXT NOT NULL, player_b TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL, settled_at INTEGER NOT NULL DEFAULT 0);" +
       "CREATE TABLE IF NOT EXISTS ranked_match_reports (match_id TEXT NOT NULL, user_id TEXT NOT NULL, result TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(match_id,user_id));" +
@@ -1230,6 +1248,29 @@ export class AccountStore {
     const session = this.ctx.storage.sql.exec("SELECT telegram_id FROM sessions WHERE token_hash = ? AND expires_at > ?", tokenHash, Date.now()).toArray()[0];
     if (!session) return Response.json({ error: "Session expired" }, { status: 401 });
     this.grantSeasonReward(session.telegram_id,Date.now());
+    if (url.pathname === "/meteors" && request.method === "GET") {
+      const now = Date.now();
+      this.ctx.storage.sql.exec(
+        "INSERT OR IGNORE INTO meteor_wallets (telegram_id,balance,updated_at) VALUES (?,0,?)",
+        session.telegram_id, now
+      );
+      const wallet = this.ctx.storage.sql.exec(
+        "SELECT balance,updated_at FROM meteor_wallets WHERE telegram_id=?", session.telegram_id
+      ).toArray()[0];
+      const transactions = this.ctx.storage.sql.exec(
+        "SELECT id,kind,amount,balance_after,status,provider,created_at FROM meteor_transactions WHERE telegram_id=? ORDER BY created_at DESC LIMIT 50",
+        session.telegram_id
+      ).toArray();
+      return Response.json({
+        ok: true,
+        currency: "METEOR",
+        balance: Number(wallet?.balance) || 0,
+        updatedAt: Number(wallet?.updated_at) || now,
+        transactions,
+        packs: METEOR_PACKS,
+        paymentsEnabled: false,
+      });
+    }
     if (url.pathname === "/me" && request.method === "GET") {
       const user = this.ctx.storage.sql.exec("SELECT telegram_id, username, first_name, last_name, photo_url, created_at, updated_at FROM users WHERE telegram_id = ?", session.telegram_id).toArray()[0];
       return Response.json({ user: user ? { id: user.telegram_id, username: user.username, firstName: user.first_name, lastName: user.last_name, photoUrl: user.photo_url, createdAt: user.created_at, updatedAt: user.updated_at } : null });
