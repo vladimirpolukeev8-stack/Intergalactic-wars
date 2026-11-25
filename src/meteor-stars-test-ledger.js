@@ -66,6 +66,9 @@ export function settleMeteorStarsTestPayment(storage, orderId, message, now = Da
   if (typeof orderId !== "string" || orderId.length > 64) {
     return { ok: false, reason: "invalid_order_id" };
   }
+  if (!Number.isSafeInteger(now) || now <= 0) {
+    return { ok: false, reason: "invalid_settlement_timestamp" };
+  }
   return storage.transactionSync(() => {
     const order = storage.sql.exec(
       "SELECT order_id,telegram_id,pack_id,stars_amount,meteors,payload,status FROM meteor_test_orders WHERE order_id=?",

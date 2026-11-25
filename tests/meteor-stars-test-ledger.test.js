@@ -17,6 +17,8 @@ class MemorySql {
     this.productionWallets = new Map();
     this.productionTransactions = [];
     this.failTransactionInsert = false;
+    this.failWalletWrite = false;
+    this.failOrderUpdate = false;
   }
   exec(query, ...p) {
     const q = query.replace(/\s+/g, " ").trim();
@@ -51,6 +53,7 @@ class MemorySql {
       return { toArray: () => row ? [{ balance: row.balance }] : [] };
     }
     if (q.startsWith("INSERT INTO meteor_test_wallets")) {
+      if (this.failWalletWrite) throw new Error("simulated wallet write failure");
       const [telegram_id, balance, updated_at] = p;
       this.wallets.set(telegram_id, { balance, updated_at });
       return { toArray: () => [] };
@@ -65,6 +68,7 @@ class MemorySql {
       return { toArray: () => [] };
     }
     if (q.startsWith("UPDATE meteor_test_orders SET status='settled'")) {
+      if (this.failOrderUpdate) throw new Error("simulated order update failure");
       const [settled_at, order_id] = p;
       const row = this.orders.get(order_id);
       if (row?.status === "pending") Object.assign(row, { status: "settled", settled_at });
@@ -282,4 +286,45 @@ test("a valid payment update cannot be applied to a different order", () => {
   assert.equal(settled.ok, true);
   assert.equal(settled.credited, 100);
   assert.equal(getMeteorStarsTestWallet(storage, firstOrder.telegramId).balance, 100);
+});
+
+
+test("rejects invalid settlement timestamps without changing order or wallet", () => {
+  const storage = new MemoryStorage();
+  const order = fixture(storage);
+  for (const invalidTime of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN]) {
+    assert.deepEqual(
+      settleMeteorStarsTestPayment(storage, order.orderId, payment(order), invalidTime),
+      { ok: false, reason: "invalid_settlement_timestamp" }
+    );
+  }
+  assert.equal(storage.sql.orders.get(order.orderId).status, "pending");
+  assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 0);
+  assert.equal(listMeteorStarsTestTransactions(storage, order.telegramId).length, 0);
+});
+
+test("rolls back all test-ledger writes if the wallet write fails", () => {
+  const storage = new MemoryStorage();
+  const order = fixture(storage);
+  storage.sql.failWalletWrite = true;
+  assert.throws(
+    () => settleMeteorStarsTestPayment(storage, order.orderId, payment(order), 1795710001000),
+    /simulated wallet write failure/
+  );
+  assert.equal(storage.sql.orders.get(order.orderId).status, "pending");
+  assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 0);
+  assert.equal(listMeteorStarsTestTransactions(storage, order.telegramId).length, 0);
+});
+
+test("rolls back wallet and transaction if the order status update fails", () => {
+  const storage = new MemoryStorage();
+  const order = fixture(storage);
+  storage.sql.failOrderUpdate = true;
+  assert.throws(
+    () => settleMeteorStarsTestPayment(storage, order.orderId, payment(order), 1795710001000),
+    /simulated order update failure/
+  );
+  assert.equal(storage.sql.orders.get(order.orderId).status, "pending");
+  assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 0);
+  assert.equal(listMeteorStarsTestTransactions(storage, order.telegramId).length, 0);
 });
