@@ -15925,6 +15925,41 @@ function initProfileEvents() {
 }
 
 // public/client/pages/shop/ui/meteor-shop.js
+async function refreshMeteorWallet() {
+  const root = $("#scr-meteor-shop");
+  const status = root && root.querySelector("#meteorWalletStatus");
+  const balance = root && root.querySelector("#meteorWalletBalance");
+  const history = root && root.querySelector("#meteorWalletHistory");
+  if (!root || !status || !balance || !history) return;
+  if (!cloudStore.token) {
+    status.textContent = "Войди через Telegram, чтобы загрузить серверный баланс.";
+    balance.textContent = "—";
+    history.innerHTML = '<div class="mut">История станет доступна после авторизации.</div>';
+    return;
+  }
+  status.textContent = "Загружаем баланс…";
+  try {
+    const response = await fetch(CLOUD_API + "/api/meteors", {
+      headers: { authorization: "Bearer " + cloudStore.token }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || "HTTP " + response.status);
+    balance.textContent = (Number(data.balance) || 0).toLocaleString("ru-RU");
+    status.textContent = data.paymentsEnabled ? "Баланс синхронизирован" : "Баланс синхронизирован · пополнение пока выключено";
+    const rows = Array.isArray(data.transactions) ? data.transactions : [];
+    history.innerHTML = rows.length ? rows.map((tx) => {
+      const amount = Number(tx.amount) || 0;
+      const date = new Date(Number(tx.created_at) || 0);
+      const dateText = Number.isFinite(date.getTime()) && Number(tx.created_at) > 0 ? date.toLocaleString("ru-RU") : "Дата неизвестна";
+      const label = tx.kind === "purchase" ? "Покупка Метеоров" : tx.kind === "refund" ? "Возврат" : "Операция";
+      return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)"><div><b>' + label + '</b><div class="mut" style="font-size:11px">' + dateText + '</div></div><b style="white-space:nowrap;color:' + (amount >= 0 ? "#ffbd83" : "#ff9292") + '">' + (amount > 0 ? "+" : "") + amount.toLocaleString("ru-RU") + '</b></div>';
+    }).join("") : '<div class="mut">Операций пока нет.</div>';
+  } catch (error) {
+    status.textContent = "Не удалось загрузить баланс: " + String(error && error.message || error);
+    balance.textContent = "—";
+    history.innerHTML = '<div class="mut">История временно недоступна.</div>';
+  }
+}
 function renderMeteorShop() {
   const root = $("#scr-meteor-shop");
   if (!root) return;
@@ -15936,7 +15971,10 @@ function renderMeteorShop() {
     ["500", "1 000 ₽", "ОГРОМНЫЙ НАБОР"],
     ["1 000", "2 000 ₽", "МЕТЕОРИТНЫЙ ЗАПАС"]
   ];
-  root.innerHTML = '<div class="hRow"><div><h1>МАГАЗИН <em>МЕТЕОРОВ</em></h1><div class="sub">Премиальная валюта · 1 Метеор = 2 ₽</div></div></div><div class="card glass" style="padding:18px;margin-bottom:16px;background:linear-gradient(120deg,rgba(255,122,26,.13),rgba(20,14,28,.65))"><div style="display:flex;align-items:center;gap:14px"><div style="font-size:42px;filter:drop-shadow(0 0 12px rgba(255,126,39,.65))">☄️</div><div><b style="font:800 17px Unbounded">МЕТЕОРЫ</b><div class="mut" style="margin-top:5px">Отдельная валюта. Кристаллы остаются без изменений.</div></div></div></div><div class="meteorPackGrid">' + packs.map((p) => '<div class="card glass" style="padding:18px;text-align:center"><div style="font-size:34px;filter:drop-shadow(0 0 8px rgba(255,126,39,.65))">☄️</div><div style="font:800 24px Unbounded;color:#ffad62;margin:8px 0 3px">' + p[0] + '</div><div style="font-size:12px;font-weight:800">МЕТЕОРОВ</div><div style="font:800 18px Unbounded;margin:12px 0 5px">' + p[1] + '</div><div class="mut" style="font-size:10px;letter-spacing:.7px">' + p[2] + '</div><button class="btn" disabled style="width:100%;margin-top:14px;opacity:.58;cursor:not-allowed">СКОРО</button></div>').join("") + '</div><div class="mut" style="text-align:center;font-size:11px;margin:16px 0">Пополнение пока недоступно. Способы оплаты подключим отдельно после настройки платёжной системы.</div>';
+  root.innerHTML = '<div class="hRow"><div><h1>МАГАЗИН <em>МЕТЕОРОВ</em></h1><div class="sub">Премиальная валюта · 1 Метеор = 2 ₽</div></div></div><div class="card glass" style="padding:18px;margin-bottom:16px;background:linear-gradient(120deg,rgba(255,122,26,.13),rgba(20,14,28,.65))"><div style="display:flex;align-items:center;gap:14px"><div style="font-size:42px;filter:drop-shadow(0 0 12px rgba(255,126,39,.65))">☄️</div><div style="flex:1"><b style="font:800 17px Unbounded">МОИ МЕТЕОРЫ</b><div id="meteorWalletBalance" style="font:800 27px Unbounded;color:#ffad62;margin-top:5px">—</div><div id="meteorWalletStatus" class="mut" style="margin-top:5px">Проверяем авторизацию…</div></div><button id="meteorWalletRefresh" class="btn" type="button">ОБНОВИТЬ</button></div></div><div class="card glass" style="padding:16px;margin-bottom:16px"><b>ИСТОРИЯ ОПЕРАЦИЙ</b><div id="meteorWalletHistory" style="margin-top:8px"><div class="mut">Загружаем историю…</div></div></div><div class="mut" style="margin:0 0 10px">Наборы по согласованному расчётному курсу. Покупка пока отключена.</div><div class="meteorPackGrid">' + packs.map((p) => '<div class="card glass" style="padding:18px;text-align:center"><div style="font-size:34px;filter:drop-shadow(0 0 8px rgba(255,126,39,.65))">☄️</div><div style="font:800 24px Unbounded;color:#ffad62;margin:8px 0 3px">' + p[0] + '</div><div style="font-size:12px;font-weight:800">МЕТЕОРОВ</div><div style="font:800 18px Unbounded;margin:12px 0 5px">' + p[1] + '</div><div class="mut" style="font-size:10px;letter-spacing:.7px">' + p[2] + '</div><button class="btn" disabled style="width:100%;margin-top:14px;opacity:.58;cursor:not-allowed">СКОРО</button></div>').join("") + '</div><div class="mut" style="text-align:center;font-size:11px;margin:16px 0">Пополнение пока недоступно. Кнопки покупки включим только после настройки и проверки платёжной системы.</div>';
+  const refresh = root.querySelector("#meteorWalletRefresh");
+  if (refresh) refresh.addEventListener("click", refreshMeteorWallet);
+  refreshMeteorWallet();
 }
 
 // public/client/pages/settings/ui/settings-page.js
