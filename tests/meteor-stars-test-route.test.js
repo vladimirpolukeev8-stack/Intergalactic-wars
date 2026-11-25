@@ -145,3 +145,23 @@ test("pre-checkout route fails closed if the mock Bot API transport is unavailab
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { ok: false, error: "mock_bot_api_unavailable" });
 });
+
+
+test("refund and cancellation paths are not exposed by the isolated test route", async () => {
+  const { sandbox, order } = setup();
+  const paymentResponse = await handleMeteorStarsTestRoute(post("/__test/telegram-stars/successful-payment", {
+    orderId: order.id, update: successfulUpdate(order),
+  }), sandbox);
+  assert.equal(paymentResponse.status, 200);
+  assert.equal(sandbox.getBalance(order.telegramId), 50);
+
+  for (const operation of ["refund", "cancel"]) {
+    const response = await handleMeteorStarsTestRoute(post("/__test/telegram-stars/" + operation, {
+      orderId: order.id,
+      update: successfulUpdate(order),
+    }), sandbox);
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { ok: false, error: "test_route_not_found" });
+  }
+  assert.equal(sandbox.getBalance(order.telegramId), 50);
+});

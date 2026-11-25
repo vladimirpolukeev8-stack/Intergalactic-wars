@@ -380,3 +380,37 @@ test("rolls back wallet and transaction if the order status update fails", () =>
   assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 0);
   assert.equal(listMeteorStarsTestTransactions(storage, order.telegramId).length, 0);
 });
+
+
+test("wallet balance reconciles with the cumulative test transaction ledger", () => {
+  const storage = new MemoryStorage();
+  const first = fixture(storage);
+  const second = createMeteorStarsTestOrder(storage, {
+    telegramId: first.telegramId, packId: "meteor_100", starsAmount: 150, meteors: 100,
+  }, 1795710000001);
+  const third = createMeteorStarsTestOrder(storage, {
+    telegramId: first.telegramId, packId: "meteor_10", starsAmount: 15, meteors: 10,
+  }, 1795710000002);
+
+  for (const [order, charge, time] of [
+    [first, "reconcile-charge-1", 1795710001000],
+    [second, "reconcile-charge-2", 1795710002000],
+    [third, "reconcile-charge-3", 1795710003000],
+  ]) {
+    const result = settleMeteorStarsTestPayment(
+      storage, order.orderId, payment(order, { telegram_payment_charge_id: charge }), time
+    );
+    assert.equal(result.ok, true);
+  }
+
+  const rows = listMeteorStarsTestTransactions(storage, first.telegramId).reverse();
+  const creditedTotal = rows.reduce((sum, row) => sum + Number(row.meteors), 0);
+  assert.equal(creditedTotal, 160);
+  assert.equal(getMeteorStarsTestWallet(storage, first.telegramId).balance, creditedTotal);
+
+  let runningBalance = 0;
+  for (const row of rows) {
+    runningBalance += Number(row.meteors);
+    assert.equal(Number(row.balance_after), runningBalance);
+  }
+});
