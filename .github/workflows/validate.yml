@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "src/index.js"
+      - "src/meteor-stars-validation.js"
+      - "tests/**"
+      - "package.json"
       - "src/game-entry.js"
       - "public/**"
       - "wrangler.toml"
@@ -22,7 +25,10 @@ jobs:
       - name: Check Worker JavaScript syntax
         run: |
           node --check src/index.js
+          node --check src/meteor-stars-validation.js
           node --check src/game-entry.js
+      - name: Test Telegram Stars validation helpers
+        run: npm test
       - name: Check Telegram game inline JavaScript
         run: |
           node <<'NODE'
