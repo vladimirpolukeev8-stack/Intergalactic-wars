@@ -87,3 +87,27 @@ test("detects an already recorded Telegram charge ID", () => {
   assert.equal(isMeteorStarsChargeRecorded("charge-3", ["charge-1", "charge-2"]), false);
   assert.equal(isMeteorStarsChargeRecorded("", ["charge-1"]), false);
 });
+
+
+test("rejects forged identity and malformed Telegram payment structures", () => {
+  const valid = {
+    date: 1795710000,
+    from: { id: 123456789 },
+    successful_payment: {
+      currency: "XTR",
+      total_amount: 75,
+      invoice_payload: order.payload,
+      telegram_payment_charge_id: "charge-auth-check",
+    },
+  };
+  const invalidUpdates = [
+    { ...valid, from: { id: "123456789x" } },
+    { ...valid, from: null },
+    { ...valid, successful_payment: null },
+    { ...valid, successful_payment: { ...valid.successful_payment, telegram_payment_charge_id: "x".repeat(257) } },
+    { ...valid, successful_payment: { ...valid.successful_payment, total_amount: Number.MAX_SAFE_INTEGER + 1 } },
+  ];
+  for (const update of invalidUpdates) {
+    assert.equal(normalizeMeteorStarsSuccessfulPayment(update, order).ok, false);
+  }
+});
