@@ -124,7 +124,7 @@ test("settles payment atomically into dedicated test wallet and transaction ledg
   assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 50);
   const rows = listMeteorStarsTestTransactions(storage, order.telegramId);
   assert.equal(rows.length, 1);
-  assert.equal(rows[0].provider, undefined);
+  assert.equal(rows[0].provider, "telegram_stars_test");
   assert.equal(rows[0].provider_charge_id, "persistent-charge-1");
   assert.equal(storage.sql.orders.get(order.orderId).status, "settled");
 });
