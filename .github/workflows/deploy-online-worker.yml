@@ -7,6 +7,7 @@ on:
     paths:
       - "src/index.js"
       - "src/meteor-stars-validation.js"
+      - "src/meteor-stars-hardening.js"
       - "tests/**"
       - "package.json"
       - "wrangler.toml"
