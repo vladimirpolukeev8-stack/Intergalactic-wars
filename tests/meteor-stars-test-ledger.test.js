@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readMeteorWalletSnapshot } from "../src/meteor-wallet-store.js";
 import {
   initializeMeteorStarsTestLedger,
   createMeteorStarsTestOrder,
@@ -13,11 +14,25 @@ class MemorySql {
     this.orders = new Map();
     this.wallets = new Map();
     this.transactions = new Map();
+    this.productionWallets = new Map();
+    this.productionTransactions = [];
     this.failTransactionInsert = false;
   }
   exec(query, ...p) {
     const q = query.replace(/\s+/g, " ").trim();
     if (q.startsWith("CREATE ")) return { toArray: () => [] };
+    if (q.startsWith("INSERT OR IGNORE INTO meteor_wallets")) {
+      const [telegram_id, updated_at] = p;
+      if (!this.productionWallets.has(telegram_id)) this.productionWallets.set(telegram_id, { balance: 0, updated_at });
+      return { toArray: () => [] };
+    }
+    if (q.startsWith("SELECT balance,updated_at FROM meteor_wallets")) {
+      const row = this.productionWallets.get(p[0]);
+      return { toArray: () => row ? [{ ...row }] : [] };
+    }
+    if (q.startsWith("SELECT id,kind,amount,balance_after,status,provider,created_at FROM meteor_transactions")) {
+      return { toArray: () => this.productionTransactions.filter(x => x.telegram_id === p[0]).slice(0,50).map(({telegram_id,...row}) => ({...row})) };
+    }
     if (q.startsWith("INSERT INTO meteor_test_orders")) {
       const [order_id, telegram_id, pack_id, stars_amount, meteors, payload, status, created_at] = p;
       this.orders.set(order_id, { order_id, telegram_id, pack_id, stars_amount, meteors, payload, status, created_at });
@@ -181,4 +196,23 @@ test("rejects invalid fixtures and query parameters", () => {
   assert.deepEqual(settleMeteorStarsTestPayment(storage, "missing", {}), {
     ok: false, reason: "order_not_found",
   });
+});
+
+
+test("test Stars settlement cannot change the production Meteor wallet", () => {
+  const storage = new MemoryStorage();
+  storage.sql.productionWallets.set("123456789", { balance: 777, updated_at: 1795710000000 });
+  const order = fixture(storage);
+
+  const settled = settleMeteorStarsTestPayment(
+    storage, order.orderId, payment(order), 1795710001000
+  );
+  assert.equal(settled.ok, true);
+  assert.equal(getMeteorStarsTestWallet(storage, order.telegramId).balance, 50);
+
+  const production = readMeteorWalletSnapshot(
+    storage, order.telegramId, 1795710002000
+  );
+  assert.equal(production.balance, 777);
+  assert.deepEqual(production.transactions, []);
 });
