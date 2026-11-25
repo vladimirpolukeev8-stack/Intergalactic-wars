@@ -91,11 +91,14 @@ test("successful-payment route credits test wallet once and treats replay as dup
   assert.deepEqual(await first.json(), {
     ok: true, stage: "successful_payment", duplicate: false, credited: 50, testBalance: 50,
   });
-  const replay = await handleMeteorStarsTestRoute(request(), sandbox);
-  assert.equal(replay.status, 200);
-  assert.deepEqual(await replay.json(), {
-    ok: true, stage: "successful_payment", duplicate: true, credited: 0,
-  });
+  for (let delivery = 0; delivery < 5; delivery += 1) {
+    const replay = await handleMeteorStarsTestRoute(request(), sandbox);
+    assert.equal(replay.status, 200);
+    assert.deepEqual(await replay.json(), {
+      ok: true, stage: "successful_payment", duplicate: true, credited: 0,
+    });
+  }
+  // Re-delivery of the same Telegram update must never add another credit.
   assert.equal(sandbox.getBalance(order.telegramId), 50);
 });
 
