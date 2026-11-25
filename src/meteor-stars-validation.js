@@ -5,12 +5,11 @@
  * invoices, call Telegram, credit production wallets, or perform refunds.
  */
 
-const MAX_ID = 24;
 const MAX_PAYLOAD = 256;
 
 function validTelegramId(value) {
-  return (typeof value === "string" || typeof value === "number") &&
-    /^[0-9]{1,24}$/.test(String(value));
+  if (typeof value === "number") return Number.isSafeInteger(value) && value > 0;
+  return typeof value === "string" && /^[0-9]{1,24}$/.test(value);
 }
 
 function validPayload(value) {
