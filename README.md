@@ -41,6 +41,20 @@ npm run deploy
 
 После первого deploy Cloudflare создаёт Durable Object namespace согласно миграции в `wrangler.toml`.
 
+## Донаты (Telegram Stars)
+
+Магазин Метеоров работает на серверном кошельке. Оплата в Telegram Stars
+выключена по умолчанию и включается только совершеннолетним владельцем бота.
+
+- `src/meteor-stars-packs.js` — наборы, цены в звёздах, флаг включения.
+- `src/meteor-stars-orders.js` — заказы, атомарное начисление, возвраты.
+- `src/telegram-bot-api.js` — `createInvoiceLink`, `answerPreCheckoutQuery`.
+- `POST /api/meteors/orders` — создать счёт (нужна авторизация).
+- `POST /api/telegram/webhook` — `pre_checkout_query`, `successful_payment`, `refunded_payment`.
+
+Полная инструкция, включая ответ на вопрос «куда приходят звёзды»:
+[`docs/telegram-stars-production.md`](docs/telegram-stars-production.md).
+
 ## Ограничения текущего этапа
 
 Это серверный транспорт и подбор групп, а не авторитетный игровой сервер. Он не рассчитывает физику, попадания, здоровье или победителя и не должен использоваться как источник подтверждённого рейтингового результата.

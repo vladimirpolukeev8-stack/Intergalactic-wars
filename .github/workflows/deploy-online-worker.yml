@@ -5,9 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/index.js"
-      - "src/meteor-stars-validation.js"
-      - "src/meteor-stars-hardening.js"
+      - "src/**"
       - "tests/**"
       - "package.json"
       - "wrangler.toml"

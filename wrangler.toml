@@ -2,6 +2,12 @@ name = "intergalactic-wars-online"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 
+# Telegram Stars payments stay off unless this is "true" AND both
+# TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET secrets are set.
+# See docs/telegram-stars-production.md before enabling.
+# [vars]
+# METEOR_PAYMENTS_ENABLED = "true"
+
 [[durable_objects.bindings]]
 name = "MATCHMAKER"
 class_name = "Matchmaker"

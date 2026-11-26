@@ -15927,11 +15927,78 @@ function initProfileEvents() {
 }
 
 // public/client/pages/shop/ui/meteor-shop.js
+const METEOR_SHOP_FALLBACK_PACKS = [
+  { id: "meteor_10", meteors: 10, stars: 15, priceRub: 20 },
+  { id: "meteor_50", meteors: 50, stars: 75, priceRub: 100 },
+  { id: "meteor_100", meteors: 100, stars: 150, priceRub: 200 },
+  { id: "meteor_250", meteors: 250, stars: 375, priceRub: 500 },
+  { id: "meteor_500", meteors: 500, stars: 750, priceRub: 1000 },
+  { id: "meteor_1000", meteors: 1000, stars: 1500, priceRub: 2000 }
+];
+function meteorPackCards(packs, paymentsEnabled) {
+  const list = Array.isArray(packs) && packs.length ? packs : METEOR_SHOP_FALLBACK_PACKS;
+  return list.map((pack) => {
+    const meteors = Number(pack.meteors) || 0;
+    const stars = Number(pack.stars) || 0;
+    const price = Number(pack.priceRub) || 0;
+    const packId = String(pack.id || "").replace(/[^a-z0-9_-]/gi, "");
+    const action = paymentsEnabled && stars > 0 && packId
+      ? '<button class="btn" type="button" data-meteor-buy="' + packId + '" style="width:100%;margin-top:14px">КУПИТЬ · ' + stars.toLocaleString("ru-RU") + ' ⭐</button>'
+      : '<button class="btn" disabled style="width:100%;margin-top:14px;opacity:.58;cursor:not-allowed">СКОРО</button>';
+    return '<div class="card glass" style="padding:18px;text-align:center"><div style="font-size:34px;filter:drop-shadow(0 0 8px rgba(255,126,39,.65))">☄️</div><div style="font:800 24px Unbounded;color:#ffad62;margin:8px 0 3px">' + meteors.toLocaleString("ru-RU") + '</div><div style="font-size:12px;font-weight:800">МЕТЕОРОВ</div><div style="font:800 18px Unbounded;margin:12px 0 5px">' + price.toLocaleString("ru-RU") + ' ₽</div><div class="mut" style="font-size:10px;letter-spacing:.7px">' + stars.toLocaleString("ru-RU") + ' TELEGRAM STARS</div>' + action + '</div>';
+  }).join("");
+}
+async function startMeteorPurchase(packId, button) {
+  const root = $("#scr-meteor-shop");
+  const status = root && root.querySelector("#meteorWalletStatus");
+  if (!cloudStore.token) {
+    if (status) status.textContent = "Войди через Telegram, чтобы купить Метеоры.";
+    return;
+  }
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = "СОЗДАЁМ СЧЁТ…";
+  try {
+    const response = await fetch(CLOUD_API + "/api/meteors/orders", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+      body: JSON.stringify({ packId: packId })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || "HTTP " + response.status);
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (!tg || typeof tg.openInvoice !== "function") {
+      window.open(data.invoiceLink, "_blank", "noopener");
+      if (status) status.textContent = "Счёт открыт в новой вкладке.";
+      return;
+    }
+    if (status) status.textContent = "Открываем оплату Telegram Stars…";
+    tg.openInvoice(data.invoiceLink, (state) => {
+      if (state === "paid") {
+        if (status) status.textContent = "Оплата прошла. Обновляем баланс…";
+        refreshMeteorWallet();
+        setTimeout(refreshMeteorWallet, 2000);
+      } else if (state === "cancelled") {
+        if (status) status.textContent = "Оплата отменена.";
+      } else if (state === "failed") {
+        if (status) status.textContent = "Оплата не прошла. Попробуй ещё раз.";
+      } else if (status) {
+        status.textContent = "Статус оплаты: " + state;
+      }
+    });
+  } catch (error) {
+    if (status) status.textContent = "Не удалось начать оплату: " + String(error && error.message || error);
+  } finally {
+    button.disabled = false;
+    button.textContent = original;
+  }
+}
 async function refreshMeteorWallet() {
   const root = $("#scr-meteor-shop");
   const status = root && root.querySelector("#meteorWalletStatus");
   const balance = root && root.querySelector("#meteorWalletBalance");
   const history = root && root.querySelector("#meteorWalletHistory");
+  const grid = root && root.querySelector("#meteorPackGrid");
   const headerBalance = $("#cMeteor");
   if (!cloudStore.token) {
     if (headerBalance) headerBalance.textContent = "—";
@@ -15950,7 +16017,8 @@ async function refreshMeteorWallet() {
     const formattedBalance = (Number(data.balance) || 0).toLocaleString("ru-RU");
     if (headerBalance) headerBalance.textContent = formattedBalance;
     if (balance) balance.textContent = formattedBalance;
-    if (status) status.textContent = data.paymentsEnabled ? "Баланс синхронизирован" : "Баланс синхронизирован · пополнение пока выключено";
+    if (status) status.textContent = data.paymentsEnabled ? "Баланс синхронизирован · оплата в Telegram Stars" : "Баланс синхронизирован · пополнение пока выключено";
+    if (grid) grid.innerHTML = meteorPackCards(data.packs, data.paymentsEnabled === true);
     if (history) {
       const rows = Array.isArray(data.transactions) ? data.transactions : [];
       history.innerHTML = rows.length ? rows.map((tx) => {
@@ -15965,23 +16033,20 @@ async function refreshMeteorWallet() {
     if (headerBalance) headerBalance.textContent = "—";
     if (status) status.textContent = "Не удалось загрузить баланс: " + String(error && error.message || error);
     if (balance) balance.textContent = "—";
+    if (grid) grid.innerHTML = meteorPackCards(null, false);
     if (history) history.innerHTML = '<div class="mut">История временно недоступна.</div>';
   }
 }
 function renderMeteorShop() {
   const root = $("#scr-meteor-shop");
   if (!root) return;
-  const packs = [
-    ["10", "20 ₽", "МАЛЕНЬКИЙ НАБОР"],
-    ["50", "100 ₽", "СТАНДАРТНЫЙ НАБОР"],
-    ["100", "200 ₽", "СРЕДНИЙ НАБОР"],
-    ["250", "500 ₽", "БОЛЬШОЙ НАБОР"],
-    ["500", "1 000 ₽", "ОГРОМНЫЙ НАБОР"],
-    ["1 000", "2 000 ₽", "МЕТЕОРИТНЫЙ ЗАПАС"]
-  ];
-  root.innerHTML = '<div class="hRow"><div><h1>МАГАЗИН <em>МЕТЕОРОВ</em></h1><div class="sub">Премиальная валюта · 1 Метеор = 2 ₽</div></div></div><div class="card glass" style="padding:18px;margin-bottom:16px;background:linear-gradient(120deg,rgba(255,122,26,.13),rgba(20,14,28,.65))"><div style="display:flex;align-items:center;gap:14px"><div style="font-size:42px;filter:drop-shadow(0 0 12px rgba(255,126,39,.65))">☄️</div><div style="flex:1"><b style="font:800 17px Unbounded">МОИ МЕТЕОРЫ</b><div id="meteorWalletBalance" style="font:800 27px Unbounded;color:#ffad62;margin-top:5px">—</div><div id="meteorWalletStatus" class="mut" style="margin-top:5px">Проверяем авторизацию…</div></div><button id="meteorWalletRefresh" class="btn" type="button">ОБНОВИТЬ</button></div></div><div class="card glass" style="padding:16px;margin-bottom:16px"><b>ИСТОРИЯ ОПЕРАЦИЙ</b><div id="meteorWalletHistory" style="margin-top:8px"><div class="mut">Загружаем историю…</div></div></div><div class="mut" style="margin:0 0 10px">Наборы по согласованному расчётному курсу. Покупка пока отключена.</div><div class="meteorPackGrid">' + packs.map((p) => '<div class="card glass" style="padding:18px;text-align:center"><div style="font-size:34px;filter:drop-shadow(0 0 8px rgba(255,126,39,.65))">☄️</div><div style="font:800 24px Unbounded;color:#ffad62;margin:8px 0 3px">' + p[0] + '</div><div style="font-size:12px;font-weight:800">МЕТЕОРОВ</div><div style="font:800 18px Unbounded;margin:12px 0 5px">' + p[1] + '</div><div class="mut" style="font-size:10px;letter-spacing:.7px">' + p[2] + '</div><button class="btn" disabled style="width:100%;margin-top:14px;opacity:.58;cursor:not-allowed">СКОРО</button></div>').join("") + '</div><div class="mut" style="text-align:center;font-size:11px;margin:16px 0">Пополнение пока недоступно. Кнопки покупки включим только после настройки и проверки платёжной системы.</div>';
+  root.innerHTML = '<div class="hRow"><div><h1>МАГАЗИН <em>МЕТЕОРОВ</em></h1><div class="sub">Премиальная валюта · 1 Метеор = 2 ₽</div></div></div><div class="card glass" style="padding:18px;margin-bottom:16px;background:linear-gradient(120deg,rgba(255,122,26,.13),rgba(20,14,28,.65))"><div style="display:flex;align-items:center;gap:14px"><div style="font-size:42px;filter:drop-shadow(0 0 12px rgba(255,126,39,.65))">☄️</div><div style="flex:1"><b style="font:800 17px Unbounded">МОИ МЕТЕОРЫ</b><div id="meteorWalletBalance" style="font:800 27px Unbounded;color:#ffad62;margin-top:5px">—</div><div id="meteorWalletStatus" class="mut" style="margin-top:5px">Проверяем авторизацию…</div></div><button id="meteorWalletRefresh" class="btn" type="button">ОБНОВИТЬ</button></div></div><div class="card glass" style="padding:16px;margin-bottom:16px"><b>ИСТОРИЯ ОПЕРАЦИЙ</b><div id="meteorWalletHistory" style="margin-top:8px"><div class="mut">Загружаем историю…</div></div></div><div class="mut" style="margin:0 0 10px">Наборы по согласованному расчётному курсу. Оплата проходит в Telegram Stars и зачисляется на счёт бота игры.</div><div class="meteorPackGrid" id="meteorPackGrid">' + meteorPackCards(null, false) + '</div><div class="mut" style="text-align:center;font-size:11px;margin:16px 0">Пополнение включается владельцем бота после проверки платежей. Если пополнение выключено, кнопки покупки остаются неактивными.</div>';
   const refresh = root.querySelector("#meteorWalletRefresh");
   if (refresh) refresh.addEventListener("click", refreshMeteorWallet);
+  root.onclick = (event) => {
+    const button = event.target && event.target.closest("[data-meteor-buy]");
+    if (button) startMeteorPurchase(button.getAttribute("data-meteor-buy"), button);
+  };
   refreshMeteorWallet();
 }
 
