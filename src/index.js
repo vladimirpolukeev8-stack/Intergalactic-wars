@@ -147,6 +147,15 @@ export default {
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
+    if (url.pathname === "/api/economy/hero-upgrade" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const raw = await request.text();
+      if (raw.length > 4096) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const result = await accountRequest(env, "/economy/hero-upgrade", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+
     if (url.pathname === "/api/ranked/ticket" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const result = await accountRequest(env, "/ranked/ticket", "POST", {}, token);
@@ -520,6 +529,211 @@ export class Matchmaker {
 }
 
 
+const SERVER_HERO_RARITY = Object.freeze({
+  "kael": 1,
+  "vega": 1,
+  "dorn": 1,
+  "echo": 1,
+  "lyra": 2,
+  "borr": 2,
+  "mira": 2,
+  "nyx": 3,
+  "sol": 3,
+  "atlas": 3,
+  "spider": 4,
+  "sonic": 4,
+  "katniss": 4,
+  "shrek": 4,
+  "saitama": 5,
+  "vader": 5,
+  "kratos": 5,
+  "kirby": 5,
+  "pravosudie": 6,
+  "luigi": 1,
+  "bart": 1,
+  "homer": 1,
+  "sponge": 1,
+  "tails": 1,
+  "megaman": 1,
+  "deku": 1,
+  "luffy": 1,
+  "widow": 1,
+  "joker": 2,
+  "rem": 2,
+  "dk": 2,
+  "scorpion": 2,
+  "aquaman": 2,
+  "wolverine": 2,
+  "deadpool": 2,
+  "sasuke": 2,
+  "strange": 2,
+  "flash": 3,
+  "zoro": 3,
+  "ichigo": 3,
+  "chief": 3,
+  "panther": 3,
+  "cap": 3,
+  "bowser": 3,
+  "hulk": 4,
+  "ironman": 4,
+  "batman": 4,
+  "wonder": 4,
+  "vegeta": 4,
+  "superman": 5,
+  "gojo": 5,
+  "thanos": 5,
+  "ganon": 5,
+  "sephiroth": 5,
+  "yoda": 5,
+  "allmight": 5,
+  "wanda": 5,
+  "frieza": 5,
+  "sukuna": 5,
+  "gandalf": 5,
+  "zelda": 5,
+  "mewtwo": 5,
+  "venom": 4,
+  "reinhardt": 4,
+  "groot": 4,
+  "juggernaut": 4,
+  "geralt": 4,
+  "ezio": 4,
+  "mikasa": 4,
+  "ryu": 4,
+  "lara": 4,
+  "storm": 4,
+  "itachi": 4,
+  "samus": 4,
+  "mercy": 4,
+  "obiwan": 4,
+  "aang": 4,
+  "profx": 4,
+  "moana": 4,
+  "hellboy": 3,
+  "thing": 3,
+  "ralph": 3,
+  "totoro": 3,
+  "bane": 3,
+  "cloud": 3,
+  "jon": 3,
+  "sparrow": 3,
+  "indy": 3,
+  "inosuke": 3,
+  "killua": 3,
+  "subzero": 3,
+  "neo": 3,
+  "harry": 3,
+  "megumin": 3,
+  "natsu": 3,
+  "todoroki": 3,
+  "hawkeye": 3,
+  "legolas": 3,
+  "cyborg": 3,
+  "raiden": 3,
+  "lantern": 3,
+  "starlord": 3,
+  "baymax": 3,
+  "peach": 3,
+  "rapunzel": 3,
+  "sailormoon": 3,
+  "sakura": 3,
+  "orihime": 3,
+  "mei": 3,
+  "tink": 3,
+  "chopper": 3,
+  "patrick": 2,
+  "raph": 2,
+  "obelix": 2,
+  "gimli": 2,
+  "zangief": 2,
+  "franky": 2,
+  "sully": 2,
+  "bigdaddy": 2,
+  "hagrid": 2,
+  "leo": 2,
+  "ken": 2,
+  "chunli": 2,
+  "kirito": 2,
+  "inuyasha": 2,
+  "gon": 2,
+  "jotaro": 2,
+  "dante": 2,
+  "kakashi": 2,
+  "harley": 2,
+  "robin": 2,
+  "mulan": 2,
+  "cmarvel": 2,
+  "cyclops": 2,
+  "gambit": 2,
+  "ahri": 2,
+  "ace": 2,
+  "edward": 2,
+  "jinx": 2,
+  "rocket": 2,
+  "boba": 2,
+  "starfire": 2,
+  "loki": 2,
+  "donnie": 2,
+  "hermione": 2,
+  "bulma": 2,
+  "nami": 2,
+  "lucy": 2,
+  "marge": 2,
+  "leia": 2,
+  "rosalina": 2,
+  "squidward": 2,
+  "poppins": 2,
+  "ash": 2,
+  "peter": 1,
+  "fred": 1,
+  "wario": 1,
+  "dedede": 1,
+  "cartman": 1,
+  "garfield": 1,
+  "po": 1,
+  "incredible": 1,
+  "chewie": 1,
+  "crewmate": 1,
+  "honda": 1,
+  "doomguy": 1,
+  "steve": 1,
+  "mikey": 1,
+  "finn": 1,
+  "aladdin": 1,
+  "popeye": 1,
+  "crash": 1,
+  "minion": 1,
+  "shaggy": 1,
+  "tom": 1,
+  "johnny": 1,
+  "trooper": 1,
+  "rick": 1,
+  "bugs": 1,
+  "buzz": 1,
+  "toad": 1,
+  "light": 1,
+  "yugi": 1,
+  "dexter": 1,
+  "ben10": 1,
+  "raven": 1,
+  "pyro": 1,
+  "tracer": 1,
+  "pit": 1,
+  "inkling": 1,
+  "gru": 1,
+  "woody": 1,
+  "anna": 1,
+  "daisy": 1,
+  "dora": 1,
+  "velma": 1,
+  "sandy": 1,
+  "snowwhite": 1,
+  "joy": 1,
+  "lisa": 1,
+  "bubblegum": 1
+});
+const SERVER_UPGRADE_CAPS = Object.freeze([0, 10, 18, 26, 34, 42, 50]);
+
 export class AccountStore {
   constructor(ctx) {
     this.ctx = ctx;
@@ -735,6 +949,10 @@ export class AccountStore {
         "INSERT INTO users (telegram_id, username, first_name, last_name, photo_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) " +
         "ON CONFLICT(telegram_id) DO UPDATE SET username=excluded.username, first_name=excluded.first_name, last_name=excluded.last_name, photo_url=excluded.photo_url, updated_at=excluded.updated_at",
         String(user.id), user.username || "", user.firstName || "", user.lastName || "", user.photoUrl || "", now, now
+      );
+      this.ctx.storage.sql.exec(
+        "INSERT OR IGNORE INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?)",
+        String(user.id), JSON.stringify({ coins: 200, crystals: 1200, accountXp: 0, owned: ["kael", "vega", "dorn"], team: ["kael", "vega", "dorn"], heroProgress: {}, heroUpgrades: {}, skinOwned: [], skinEquipped: {}, unlockedFrames: [], unlockedTitles: [], activeTitle: "", stage: 1, cleared: {}, rating: 1000 }), now
       );
       // One-time level grant for the verified Telegram account @Ostonovite.
       // Identity is taken only from verified Telegram initData, never client-supplied profile text.
@@ -1375,6 +1593,54 @@ export class AccountStore {
       if(profile&&ledger)profile.rating=Number(ledger.rating)||0;
       return Response.json({ profile, updatedAt: row?.updated_at || 0 });
     }
+    if (url.pathname === "/economy/hero-upgrade" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "Invalid request" }, { status: 400 });
+      const heroId = String(body.heroId || "");
+      const action = String(body.action || "upgrade");
+      const key = String(body.key || "");
+      const rarity = SERVER_HERO_RARITY[heroId];
+      if (!rarity) return Response.json({ error: "Unknown character" }, { status: 400 });
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) return Response.json({ error: "Profile data is invalid" }, { status: 409 });
+      const owned = Array.isArray(profile.owned) ? profile.owned : [];
+      if (!owned.includes(heroId)) return Response.json({ error: "Character is not owned" }, { status: 403 });
+      profile.heroProgress = profile.heroProgress && typeof profile.heroProgress === "object" && !Array.isArray(profile.heroProgress) ? profile.heroProgress : {};
+      profile.heroUpgrades = profile.heroUpgrades && typeof profile.heroUpgrades === "object" && !Array.isArray(profile.heroUpgrades) ? profile.heroUpgrades : {};
+      const progress = profile.heroProgress[heroId] && typeof profile.heroProgress[heroId] === "object" ? profile.heroProgress[heroId] : { xp: 0, skillPoints: 0 };
+      const upgrades = profile.heroUpgrades[heroId] && typeof profile.heroUpgrades[heroId] === "object" ? profile.heroUpgrades[heroId] : { power: 0, vitality: 0, guard: 0 };
+      for (const field of ["power", "vitality", "guard"]) upgrades[field] = Math.max(0, Math.floor(Number(upgrades[field]) || 0));
+      progress.xp = Math.max(0, Math.floor(Number(progress.xp) || 0));
+      progress.skillPoints = Math.max(0, Math.floor(Number(progress.skillPoints) || 0));
+      const cap = SERVER_UPGRADE_CAPS[rarity];
+      if (action === "reset") {
+        const spent = upgrades.power + upgrades.vitality + upgrades.guard;
+        progress.skillPoints += spent;
+        profile.heroUpgrades[heroId] = { power: 0, vitality: 0, guard: 0 };
+        profile.heroProgress[heroId] = progress;
+        const updatedAt = Date.now();
+        this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+        return Response.json({ ok: true, action, refundedPoints: spent, profile, updatedAt });
+      }
+      if (action !== "upgrade" || !["power", "vitality", "guard"].includes(key)) return Response.json({ error: "Invalid upgrade action" }, { status: 400 });
+      const spent = upgrades.power + upgrades.vitality + upgrades.guard;
+      if (progress.skillPoints < 1) return Response.json({ error: "No skill points available" }, { status: 409 });
+      if (upgrades[key] >= cap) return Response.json({ error: "Upgrade cap reached" }, { status: 409 });
+      const cost = 50 * (upgrades[key] + 1);
+      const coins = Math.max(0, Math.floor(Number(profile.coins) || 0));
+      if (coins < cost) return Response.json({ error: "Not enough coins", code: "INSUFFICIENT_COINS" }, { status: 409 });
+      profile.coins = coins - cost;
+      progress.skillPoints -= 1;
+      upgrades[key] += 1;
+      profile.heroProgress[heroId] = progress;
+      profile.heroUpgrades[heroId] = upgrades;
+      const updatedAt = Date.now();
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, action, cost, cap, profile, updatedAt });
+    }
+
     if (url.pathname === "/profile" && request.method === "PUT") {
       // Client-supplied profile snapshots are never authoritative.
       return Response.json(
