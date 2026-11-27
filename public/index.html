@@ -11415,6 +11415,7 @@ function clearOnlineStartCountdown() {
   if (battleStore.onlineCountdownTimer) clearInterval(battleStore.onlineCountdownTimer);
   battleStore.onlineStartTimer = null;
   battleStore.onlineCountdownTimer = null;
+  battleStore.startLocked = false;
   document.getElementById("matchCountdown")?.remove();
 }
 function runOnlineStartCountdown(startAt, onStart) {
