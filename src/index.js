@@ -719,6 +719,22 @@ export class AccountStore {
         "ON CONFLICT(telegram_id) DO UPDATE SET username=excluded.username, first_name=excluded.first_name, last_name=excluded.last_name, photo_url=excluded.photo_url, updated_at=excluded.updated_at",
         String(user.id), user.username || "", user.firstName || "", user.lastName || "", user.photoUrl || "", now, now
       );
+      // One-time level grant for the verified Telegram account @Ostonovite.
+      // Identity is taken only from verified Telegram initData, never client-supplied profile text.
+      if (String(user.username || "").toLowerCase() === "ostonovite") {
+        const profileRow = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", String(user.id)).toArray()[0];
+        let profile = {}; try { profile = JSON.parse(profileRow?.data_json || "{}"); } catch {}
+        if (profile._referenceLevel120Granted !== 1) {
+          let targetXp = 0;
+          for (let level = 1; level < 120; level++) targetXp += level === 1 ? 250 : 250 + level * 75;
+          profile.accountXp = Math.max(Number(profile.accountXp) || 0, targetXp);
+          profile._referenceLevel120Granted = 1;
+          this.ctx.storage.sql.exec(
+            "INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at",
+            String(user.id), JSON.stringify(profile), now
+          );
+        }
+      }
       const rawToken = new Uint8Array(32);
       crypto.getRandomValues(rawToken);
       const token = btoa(String.fromCharCode(...rawToken)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
@@ -742,7 +758,7 @@ export class AccountStore {
       const userCard = (row) => {
         let profile={};try{profile=JSON.parse(row.data_json||"{}");}catch{}
         if(!row.data_json){const saved=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",row.telegram_id).toArray()[0];try{profile=JSON.parse(saved?.data_json||"{}");}catch{}}
-        let xp=Math.max(0,Number(profile.accountXp)||0),level=1,need=250;while(level<100&&xp>=need){xp-=need;level++;need=250+level*75;}
+        let xp=Math.max(0,Number(profile.accountXp)||0),level=1,need=250;while(level<150&&xp>=need){xp-=need;level++;need=250+level*75;}
         const rating=Math.max(0,Number.isFinite(Number(profile.rating))?Math.round(Number(profile.rating)):0);
         return { id: row.telegram_id, username: row.username || "", firstName: row.first_name || "", photoUrl: row.photo_url || "", online: Number(row.presence_at || 0) > now - 45000, frameId:String(profile.profileFrameId||""), level, rating };
       };
