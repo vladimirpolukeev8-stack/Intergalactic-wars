@@ -15948,7 +15948,7 @@ function renderTasks() {
           return { cols, gap: 12, rowHeight: 112 };
         },
         emptyHtml: '<div class="vgrid-empty">Нет данных по мастерству.</div>',
-        renderItem: (x) => '<div class="taskCard" style="display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center"><img loading="lazy" data-pid="' + x.ch.id + '" src="' + (PORTRAIT[x.ch.id] || BLANK) + '" style="width:58px;height:68px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.04)"><div><h3>' + x.ch.name + '</h3><div class="taskMeta"><span>МАСТЕРСТВО ' + x.p.level + "/30</span><b>" + x.st.matches + ' боёв</b></div><div class="taskBar"><i style="width:' + (x.p.max ? 100 : x.p.xp / x.p.next * 100) + '%"></i></div><div class="mut">' + x.st.wins + " побед · " + (x.st.matches ? Math.round(x.st.wins / x.st.matches * 100) : 0) + "% побед</div></div></div>",
+        renderItem: (x) => '<div class="taskCard" style="display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center"><img loading="lazy" data-pid="' + x.ch.id + '" src="' + (PORTRAIT[x.ch.id] || BLANK) + '" style="width:58px;height:68px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.04)"><div><h3>' + x.ch.name + '</h3><div class="taskMeta"><span>МАСТЕРСТВО ' + x.p.level + "/150</span><b>" + x.st.matches + ' боёв</b></div><div class="taskBar"><i style="width:' + (x.p.max ? 100 : x.p.xp / x.p.next * 100) + '%"></i></div><div class="mut">' + x.st.wins + " побед · " + (x.st.matches ? Math.round(x.st.wins / x.st.matches * 100) : 0) + "% побед</div></div></div>",
         onVisibleChange: ({ visibleItems, stats }) => {
           if (badge && stats) badge.textContent = `У вас персонажей: ${state.owned.length}`;
           pioSched();
