@@ -10905,14 +10905,16 @@ function trailPuff(pos, color) {
 function flash(color, a) {
   const el = document.getElementById("fxFlash");
   if (!el) return;
+  // Keep combat flashes subtle: full-screen white/color overlays were washing out
+  // the entire battle HUD and arena on mobile during repeated ability effects.
   el.style.background = typeof color === "number" ? "#" + color.toString(16).padStart(6, "0") : color;
   el.style.transition = "none";
-  el.style.opacity = a;
+  el.style.opacity = Math.min(0.08, Math.max(0, Number(a) || 0));
   clearTimeout(battleStore.fxFlashT);
   battleStore.fxFlashT = setTimeout(() => {
-    el.style.transition = "opacity .18s ease-out";
+    el.style.transition = "opacity .12s ease-out";
     el.style.opacity = 0;
-  }, 50);
+  }, 35);
 }
 function hitStop(ms) {
   battleStore.hitStopT = Math.max(battleStore.hitStopT, ms / 1e3);
