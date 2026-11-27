@@ -7965,7 +7965,7 @@ function summon(n) {
     state.sinceLeg++;
     const secretDrop = Math.random() < 0.003;
     const roll = Math.random() * 100;
-    let rar = secretDrop ? 6 : roll < 50 ? 1 : roll < 85 ? 2 : roll < 95 ? 3 : roll < 99 ? 4 : 5;
+    let rar = secretDrop ? 6 : roll < 49.7 ? 1 : roll < 84.7 ? 2 : roll < 94.7 ? 3 : roll < 98.7 ? 4 : 5;
     if (rar !== 6) {
       if (state.sinceLeg >= 50) rar = 4;
       else if (state.sinceEpic >= 15 && rar < 3) rar = 3;
