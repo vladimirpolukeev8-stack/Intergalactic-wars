@@ -1,5 +1,6 @@
 import { initializeMeteorStarsTestLedger } from "./meteor-stars-test-ledger.js";
 import { readMeteorWalletSnapshot } from "./meteor-wallet-store.js";
+import { applyCharacterCratePity } from "./character-crate-rules.js";
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "access-control-allow-origin": "*",
@@ -1756,12 +1757,7 @@ export class AccountStore {
         const secretDrop = randomUnit() < 0.003;
         const roll = randomUnit() * 100;
         let rarity = secretDrop ? 6 : roll < 49.7 ? 1 : roll < 84.7 ? 2 : roll < 94.7 ? 3 : roll < 98.7 ? 4 : 5;
-        if (rarity !== 6) {
-          if (profile.sinceLeg >= 50) rarity = 4;
-          else if (profile.sinceEpic >= 15 && rarity < 3) rarity = 3;
-        }
-        if (rarity >= 3) profile.sinceEpic = 0;
-        if (rarity >= 4) profile.sinceLeg = 0;
+        rarity = applyCharacterCratePity(profile, rarity);
         const pool = pools[rarity];
         const id = pool[Math.floor(randomUnit() * pool.length)];
         const isNew = !profile.owned.includes(id);
@@ -1821,7 +1817,23 @@ export class AccountStore {
       profile.heroProgress[heroId] = progress;
       profile.heroUpgrades[heroId] = upgrades;
       const updatedAt = Date.now();
-      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      this.ctx.storage.transactionSync(() => {
+        this.recordEconomyTransaction(
+          session.telegram_id,
+          "hero_upgrade",
+          "coins",
+          -cost,
+          profile.coins,
+          { heroId, key },
+          updatedAt
+        );
+        this.ctx.storage.sql.exec(
+          "UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?",
+          JSON.stringify(profile),
+          updatedAt,
+          session.telegram_id
+        );
+      });
       return Response.json({ ok: true, action, cost, cap, profile, updatedAt });
     }
 
