@@ -1916,11 +1916,11 @@ CHARS.push(
   mk("bubblegum", "PRINCESS BUBBLEGUM", "Конфетная принцесса · Adventure Time", 1, "support", "staff", { ch: 1.7, fem: true, b: "slim", skin: 16300232, f: { expr: { eye: "anime", eyes: 3844154, br: "kind", mouth: "smile" } }, hair: { style: "long", c: 15755930 }, top: { c: 16302296, style: "tee", sl: "none" }, bottom: { c: 16302296, style: "skirt" }, boots: { c: 15755930 }, gloves: { c: 16300232 }, g: [["crown", 15912992]], w: { c: 15755930, c2: 16743112, l: 0.45, glow: 1 }, col: [15755930, 16743112] }, "Конфетный щит", "shield:magic", "aura", "Розовая принцесса из конфет в диадеме и розовом платье. Окутывает союзников прочным конфетным щитом.")
 );
 CHARS.push({
-  id: "pravosudie", name: "Pravosudie", title: "Секретный боец ближнего боя", rar: 6, role: "fighter", type: "melee", weapon: "fists",
+  id: "pravosudie", name: "Pravosudie", title: "Секретный боец ближнего боя", rar: 6, role: "fighter", type: "melee", weapon: "sword",
   hp: 294, armor: 92.4, dmg: 53.1, speed: 4.7, range: 2.6,
   skill: { name: "Приговор", cd: 10 }, passive: "Несокрушимость: повышенная защита в ближнем бою", arch: "slam", el: "phys", an: 0, pk: "tough",
   colors: { p: 8550750, a: 9400319 },
-  m: { b: "normal", torsoWidth: 1.18, legScale: 0.78, biceps: 1.5, shoulderScale: 0.9, forearmScale: 0.95, armColor: 1513239, customHood: true, hoodColor: 1513239, hoodTrim: 5921370, legGraphics: true,
+  m: { w: { c: 13620958, c2: 9400319, l: 1.05, t: 1, dual: 1 }, b: "normal", torsoWidth: 1.18, legScale: 0.78, biceps: 1.5, shoulderScale: 0.9, forearmScale: 0.95, armColor: 1513239, customHood: true, hoodColor: 1513239, hoodTrim: 5921370, legGraphics: true,
     f: { expr: { eye: "soft", eyes: 3811866, es: 0.95, br: "stern", mouth: "neutral", mw: 0.025 } },
     top: { c: 8550750, c2: 1513239, style: "jacket", sl: "long", collar: 1 }, bottom: { c: 1513239, style: "pants" },
     boots: { c: 1513239, h: 0.28 }, gloves: { c: 1513239, long: 1, big: 0.55 }, belt: { c: 1513239 }, col: [8550750, 9400319]
@@ -5380,6 +5380,11 @@ function animateCharacterModel(g, dt, moving, swing, style, cast, cat, ct, extra
   const guarding = !!ex.guard;
   const flinch = Math.max(0, Math.min(1, ex.flinch || 0));
   const dashing = !!ex.dashing;
+  if (ud.spiritAura) {
+    ud.spiritAura.rotation.y = Math.sin((ud.phase || 0) + performance.now() * 0.00022) * 0.10;
+    ud.spiritAura.position.y = 0.12 + Math.sin(performance.now() * 0.0018) * 0.045;
+    ud.spiritAura.scale.y = 1.02 + Math.sin(performance.now() * 0.0014) * 0.035;
+  }
   if (ud.skinRarityFx) {
     ud.skinRarityFx.rotation.y += dt * (0.65 + (ud.skinRarityFx.userData.rarity || 1) * 0.38);
     if (ud.skinSpawnT < 0.72) {
@@ -5971,6 +5976,44 @@ function buildChar(def, skinOverride) {
     fx.userData.floorRing = floorRing;
     g.userData.skinRarityFx = fx;
     g.userData.skinSpawnT = 0;
+  }
+  if (def.id === "pravosudie") {
+    const spirit = new THREE.Group();
+    spirit.name = "pravosudieGreenSpirit";
+    spirit.position.set(0, 0.12, -0.5);
+    spirit.scale.set(0.92, 1.02, 0.72);
+    const spiritMat = new THREE.MeshBasicMaterial({ color: 0x45ff83, transparent: true, opacity: 0.30, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const spiritCore = new THREE.MeshBasicMaterial({ color: 0xaaffc2, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.235, 20, 16), spiritCore);
+    head.position.set(0, 1.72, -0.015);
+    spirit.add(head);
+    const torso = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.02, 20, 1, true), spiritMat);
+    torso.position.set(0, 1.05, 0);
+    spirit.add(torso);
+    const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.30, 18, 12), spiritMat);
+    shoulders.scale.set(1.35, 0.48, 0.55);
+    shoulders.position.set(0, 1.48, 0);
+    spirit.add(shoulders);
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.48, 5, 10), spiritMat);
+      arm.position.set(side * 0.39, 1.35, 0.015);
+      arm.rotation.z = side * -0.72;
+      spirit.add(arm);
+    }
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.035, 8, 40), spiritCore);
+    halo.position.set(0, 1.12, -0.025);
+    halo.rotation.x = Math.PI / 2;
+    spirit.add(halo);
+    const motesGeo = new THREE.BufferGeometry(), motes = [];
+    for (let n = 0; n < 18; n++) {
+      const a = n / 18 * Math.PI * 2;
+      motes.push(Math.cos(a) * (0.42 + (n % 3) * 0.08), 0.48 + (n % 6) * 0.23, Math.sin(a) * 0.18 - 0.06);
+    }
+    motesGeo.setAttribute("position", new THREE.Float32BufferAttribute(motes, 3));
+    spirit.add(new THREE.Points(motesGeo, new THREE.PointsMaterial({ color: 0x65ff91, size: 0.075, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })));
+    spirit.renderOrder = 1;
+    g.add(spirit);
+    g.userData.spiritAura = spirit;
   }
   if (def.rar >= 4) {
     const A = activeSkin ? parseInt(activeSkin.accent.slice(1), 16) : def.colors.a;
