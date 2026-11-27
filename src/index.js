@@ -724,11 +724,43 @@ export class AccountStore {
       if (String(user.username || "").toLowerCase() === "ostonovite") {
         const profileRow = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", String(user.id)).toArray()[0];
         let profile = {}; try { profile = JSON.parse(profileRow?.data_json || "{}"); } catch {}
+        let profileChanged = false;
+
+        // Preserve the previously granted account level 120; do not lower account XP.
         if (profile._referenceLevel120Granted !== 1) {
-          let targetXp = 0;
-          for (let level = 1; level < 120; level++) targetXp += level === 1 ? 250 : 250 + level * 75;
-          profile.accountXp = Math.max(Number(profile.accountXp) || 0, targetXp);
+          let targetAccountXp = 0;
+          for (let level = 1; level < 120; level++) targetAccountXp += level === 1 ? 250 : 250 + level * 75;
+          profile.accountXp = Math.max(Number(profile.accountXp) || 0, targetAccountXp);
           profile._referenceLevel120Granted = 1;
+          profileChanged = true;
+        }
+
+        // Grant level 120 mastery to Pravosudie specifically, without changing other heroes.
+        if (profile._pravosudieLevel120Granted !== 1) {
+          profile.heroProgress = profile.heroProgress && typeof profile.heroProgress === "object" ? profile.heroProgress : {};
+          const hero = profile.heroProgress.pravosudie && typeof profile.heroProgress.pravosudie === "object"
+            ? profile.heroProgress.pravosudie : { xp: 0, skillPoints: 0 };
+          const getHeroLevel = (value) => {
+            let xp = Math.max(0, Number(value) || 0), level = 1, need = 100;
+            while (level < 150 && xp >= need) {
+              xp -= need;
+              level++;
+              need = 100 + level * 45;
+            }
+            return level;
+          };
+          let targetHeroXp = 0;
+          for (let level = 1; level < 120; level++) targetHeroXp += level === 1 ? 100 : 100 + level * 45;
+          const previousLevel = getHeroLevel(hero.xp);
+          hero.xp = Math.max(0, Number(hero.xp) || 0, targetHeroXp);
+          const gainedLevels = Math.max(0, getHeroLevel(hero.xp) - previousLevel);
+          hero.skillPoints = Math.max(0, Number(hero.skillPoints) || 0) + gainedLevels;
+          profile.heroProgress.pravosudie = hero;
+          profile._pravosudieLevel120Granted = 1;
+          profileChanged = true;
+        }
+
+        if (profileChanged) {
           this.ctx.storage.sql.exec(
             "INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at",
             String(user.id), JSON.stringify(profile), now
