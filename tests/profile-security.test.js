@@ -42,3 +42,15 @@ test("ranked matchmaking reads rating from the server ledger", () => {
   assert.match(server, /rating = Math\.max\(0, Math\.min\(100000, Math\.round\(Number\(identity\.rating\)\)\)\)/);
   assert.match(server, /const legacyRating = 1000/);
 });
+
+
+test("AccountStore rejects every unverified ranked settlement request", () => {
+  const start = server.indexOf('if (url.pathname === "/ranked/report" && request.method === "POST")');
+  assert.notEqual(start, -1);
+  const end = server.indexOf('if (url.pathname === "/ticket/consume" && request.method === "POST")', start);
+  const route = server.slice(start, end);
+  assert.match(route, /SERVER_RESULT_VALIDATION_REQUIRED/);
+  assert.match(route, /status:\s*403/);
+  assert.match(route, /return Response\.json/);
+  assert.doesNotMatch(route.slice(0, route.indexOf("const body")), /request\.json/);
+});
