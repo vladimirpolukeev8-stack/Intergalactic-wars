@@ -6611,24 +6611,12 @@ function configureCloudAuth(cbs) {
   authCallbacks = Object.assign(authCallbacks, cbs || {});
 }
 async function putCloudProfile() {
-  if (!cloudStore.token) return;
-  playerStore.state._cloudUpdatedAt = Date.now();
-  const response = await fetch(CLOUD_API + "/api/profile", {
-    method: "PUT",
-    headers: {
-      "content-type": "application/json",
-      "authorization": "Bearer " + cloudStore.token
-    },
-    body: JSON.stringify({ state: playerStore.state })
-  });
-  if (!response.ok) throw new Error("Cloud profile save failed: " + response.status);
+  // Cloud profile snapshots are read-only. The server rejects client writes;
+  // local device saves remain available through the existing save() routine.
+  return;
 }
 function queueCloudProfileSave() {
-  if (!cloudStore.syncReady || !cloudStore.token) return;
-  clearTimeout(cloudStore.saveTimer);
-  cloudStore.saveTimer = setTimeout(() => {
-    putCloudProfile().catch((e) => console.warn("Cloud profile sync:", e));
-  }, 1100);
+  // Intentionally do not upload client-controlled game state to the account API.
 }
 async function initializeTelegramAccount() {
   const tg = window.Telegram && window.Telegram.WebApp;
@@ -6705,11 +6693,7 @@ async function initializeTelegramAccount() {
         "content-type": "application/json",
         "authorization": "Bearer " + cloudStore.token
       },
-      body: JSON.stringify({
-        state: playerStore.state,
-        skinIds: SKINS.map((x) => x.id),
-        titleIds: TITLE_DEFS.map((x) => x.id)
-      })
+      body: JSON.stringify({})
     });
     if (promoResponse.ok) {
       const promo = await promoResponse.json();
