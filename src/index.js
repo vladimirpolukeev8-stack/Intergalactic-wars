@@ -148,7 +148,7 @@ export default {
     }
 
     if (url.pathname === "/api/economy/transactions" && request.method === "GET") {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const result = await accountRequest(env, "/economy/transactions", "GET", undefined, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
@@ -184,7 +184,7 @@ export default {
     }
 
     if (url.pathname === "/api/economy/hero-upgrade" && request.method === "POST") {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const raw = await request.text();
       if (raw.length > 4096) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
       let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }

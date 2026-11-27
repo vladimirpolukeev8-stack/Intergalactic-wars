@@ -55,3 +55,20 @@ test("server records economy mutations in a per-account audit ledger", () => {
   assert.match(source, /season_reward/);
   assert.match(source, /url\.pathname === "\/economy\/transactions"/);
 });
+
+test("every economy API proxy strips a Bearer prefix correctly", () => {
+  const routes = [
+    "/api/economy/transactions",
+    "/api/economy/open-skin-crate",
+    "/api/economy/profile-frame",
+    "/api/economy/equip-skin",
+    "/api/economy/open-crate",
+    "/api/economy/hero-upgrade"
+  ];
+  for (const route of routes) {
+    const start = source.indexOf('url.pathname === "' + route + '"');
+    assert.notEqual(start, -1, "missing proxy " + route);
+    const snippet = source.slice(start, start + 650);
+    assert.match(snippet, /replace\(\/\^Bearer\\s\+\/i/);
+  }
+});
