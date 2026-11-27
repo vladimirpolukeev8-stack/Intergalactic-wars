@@ -54,3 +54,21 @@ test("AccountStore rejects every unverified ranked settlement request", () => {
   assert.match(route, /return Response\.json/);
   assert.doesNotMatch(route.slice(0, route.indexOf("const body")), /request\.json/);
 });
+
+
+test("hero upgrades are server-validated against owned character, skill points, rarity cap and coin balance", () => {
+  assert.match(server, /SERVER_HERO_RARITY = Object\.freeze/);
+  assert.match(server, /SERVER_UPGRADE_CAPS/);
+  assert.match(server, /owned\.includes\(heroId\)/);
+  assert.match(server, /progress\.skillPoints < 1/);
+  assert.match(server, /upgrades\[key\] >= cap/);
+  assert.match(server, /coins < cost/);
+  assert.match(server, /INSERT OR IGNORE INTO profiles/);
+});
+
+test("client hero upgrades call the server and apply the returned profile", () => {
+  assert.match(client, /cloudHeroUpgrade\("upgrade"/);
+  assert.match(client, /cloudHeroUpgrade\("reset"/);
+  assert.match(client, /api\/economy\/hero-upgrade/);
+  assert.match(client, /Once authenticated, the server snapshot is the only source of progression/);
+});
