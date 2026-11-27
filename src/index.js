@@ -1,5 +1,20 @@
 import { initializeMeteorStarsTestLedger } from "./meteor-stars-test-ledger.js";
 import { readMeteorWalletSnapshot } from "./meteor-wallet-store.js";
+import { METEOR_PACKS, findMeteorPack, meteorPaymentsEnabled } from "./meteor-stars-packs.js";
+import {
+  initializeMeteorOrders,
+  createMeteorOrder,
+  findMeteorOrderByPayload,
+  getMeteorOrder,
+  settleMeteorPayment,
+  refundMeteorPayment,
+} from "./meteor-stars-orders.js";
+import {
+  answerPreCheckoutQuery,
+  createMeteorInvoiceLink,
+} from "./telegram-bot-api.js";
+import { validateMeteorStarsPreCheckout } from "./meteor-stars-validation.js";
+import { verifyTelegramWebhookSecret } from "./meteor-stars-hardening.js";
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "access-control-allow-origin": "*",
@@ -9,14 +24,6 @@ const JSON_HEADERS = {
 
 const QUEUE_MODES = new Set(["ranked_duel", "boss_coop", "battle_royale"]);
 const ARENA_QUEUE_TYPES = new Set(["ranked", "team", "tournament", "survival", "raid", "royale", "friend"]);
-const METEOR_PACKS = [
-  { id: "meteor_10", meteors: 10, priceRub: 20 },
-  { id: "meteor_50", meteors: 50, priceRub: 100 },
-  { id: "meteor_100", meteors: 100, priceRub: 200 },
-  { id: "meteor_250", meteors: 250, priceRub: 500 },
-  { id: "meteor_500", meteors: 500, priceRub: 1000 },
-  { id: "meteor_1000", meteors: 1000, priceRub: 2000 },
-];
 
 function ratingWindow(rating) {
   return Math.min(500, 100 + Math.floor(Math.max(0, rating) / 500) * 50);
@@ -30,7 +37,7 @@ async function verifyTelegramInitData(initData, botToken) {
   const authDate = Number(params.get("auth_date") || 0);
   const now = Math.floor(Date.now() / 1000);
   if (!/^[a-f0-9]{64}$/i.test(suppliedHash) || !Number.isFinite(authDate) || authDate > now + 60 || now - authDate > 86400) throw new Error("Expired or invalid Telegram session");
-  const entries = [...params.entries()].filter(([key]) => key !== "hash").sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => key + "=" + value);
+  const entries = [...params.entries()].filter(([key]) => key !== "hash").sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, value]) => key + "=" + value);
   const encoder = new TextEncoder();
   const hmacKey = await crypto.subtle.importKey("raw", encoder.encode("WebAppData"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const secret = await crypto.subtle.sign("HMAC", hmacKey, encoder.encode(botToken));
@@ -83,6 +90,11 @@ export default {
           version: 5,
           telegramAccounts: true,
           telegramAuthConfigured: !!env.TELEGRAM_BOT_TOKEN,
+          meteorPayments: {
+            enabled: meteorPaymentsEnabled(env),
+            botTokenConfigured: typeof env.TELEGRAM_BOT_TOKEN === "string" && env.TELEGRAM_BOT_TOKEN.length > 0,
+            webhookSecretConfigured: typeof env.TELEGRAM_WEBHOOK_SECRET === "string" && env.TELEGRAM_WEBHOOK_SECRET.length > 0,
+          },
           accountStore,
           social: { friends: true, clans: true, clanInvites: true },
           queues: {
@@ -129,6 +141,133 @@ export default {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const result = await accountRequest(env, "/meteors", "GET", undefined, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+
+    if (url.pathname === "/api/meteors/orders" && request.method === "POST") {
+      if (!meteorPaymentsEnabled(env)) {
+        return Response.json({ error: "Пополнение временно недоступно", code: "payments_disabled" }, { status: 503, headers: JSON_HEADERS });
+      }
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (!token || token.length > 256) return Response.json({ error: "Unauthorized" }, { status: 401, headers: JSON_HEADERS });
+      const raw = await request.text();
+      if (raw.length > 2048) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body;
+      try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const pack = findMeteorPack(body?.packId);
+      if (!pack) return Response.json({ error: "Unknown Meteor pack" }, { status: 400, headers: JSON_HEADERS });
+      const result = await accountRequest(env, "/meteors/order", "POST", { packId: pack.id }, token);
+      if (!result.ok) return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+      const created = await result.json().catch(() => null);
+      if (!created?.ok || !created.order) {
+        return Response.json({ error: "Не удалось создать заказ" }, { status: 502, headers: JSON_HEADERS });
+      }
+      try {
+        const invoiceLink = await createMeteorInvoiceLink(env.TELEGRAM_BOT_TOKEN, created.order);
+        return Response.json({
+          ok: true,
+          orderId: created.order.orderId,
+          packId: created.order.packId,
+          starsAmount: created.order.starsAmount,
+          meteors: created.order.meteors,
+          invoiceLink,
+        }, { headers: JSON_HEADERS });
+      } catch (error) {
+        return Response.json({
+          error: "Не удалось создать счёт Telegram",
+          code: "invoice_failed",
+          retryable: error?.transient === true,
+        }, { status: 502, headers: JSON_HEADERS });
+      }
+    }
+
+    if (url.pathname === "/api/telegram/webhook" && request.method === "POST") {
+      if (!env.TELEGRAM_WEBHOOK_SECRET) {
+        return Response.json({ error: "Webhook is not configured" }, { status: 503, headers: JSON_HEADERS });
+      }
+      if (!verifyTelegramWebhookSecret(request, env.TELEGRAM_WEBHOOK_SECRET)) {
+        return Response.json({ error: "Unauthorized" }, { status: 401, headers: JSON_HEADERS });
+      }
+      if (!env.TELEGRAM_BOT_TOKEN) {
+        return Response.json({ error: "Bot token is not configured" }, { status: 503, headers: JSON_HEADERS });
+      }
+      // Settlement must keep working even when the owner has just switched new
+      // purchases off: an invoice created a minute earlier can still be paid.
+      const update = await request.json().catch(() => null);
+      if (!update || typeof update !== "object" || Array.isArray(update)) {
+        return Response.json({ error: "Invalid update" }, { status: 400, headers: JSON_HEADERS });
+      }
+      const query = update.pre_checkout_query;
+      if (query && typeof query === "object") {
+        const lookup = await accountRequest(env, "/meteors/order/by-payload", "POST", { payload: query.invoice_payload });
+        if (!lookup.ok && lookup.status !== 404) {
+          // Transient lookup failure: do not reject the payment, let Telegram retry.
+          return Response.json({ ok: false, retryable: true }, { status: 502, headers: JSON_HEADERS });
+        }
+        const found = lookup.ok ? await lookup.json().catch(() => null) : null;
+        const order = found?.ok ? found.order : null;
+        const validation = validateMeteorStarsPreCheckout(query, order);
+        try {
+          await answerPreCheckoutQuery(
+            env.TELEGRAM_BOT_TOKEN,
+            query.id,
+            validation.ok,
+            "Детали платежа не совпадают с заказом",
+          );
+        } catch (error) {
+          return Response.json({ ok: false, transient: error?.transient === true }, { status: 502, headers: JSON_HEADERS });
+        }
+        return Response.json({ ok: true, stage: "pre_checkout", accepted: validation.ok }, { headers: JSON_HEADERS });
+      }
+      const message = update.message;
+      if (message && typeof message === "object" && message.successful_payment) {
+        let result, settled;
+        try {
+          result = await accountRequest(env, "/meteors/settle", "POST", {
+            payload: message.successful_payment.invoice_payload,
+            message,
+          });
+          settled = result.ok ? await result.json().catch(() => null) : null;
+        } catch {
+          return Response.json({ ok: false, retryable: true }, { status: 502, headers: JSON_HEADERS });
+        }
+        if (!result.ok || !settled) {
+          // Storage failure: acknowledge nothing, Telegram will redeliver.
+          return Response.json({ ok: false, retryable: true }, { status: 502, headers: JSON_HEADERS });
+        }
+        if (!settled.ok) {
+          // Malformed or forged updates are permanent: acknowledge and stop.
+          return Response.json({ ok: true, stage: "successful_payment", credited: 0, reason: settled.reason || "rejected" }, { headers: JSON_HEADERS });
+        }
+        return Response.json({
+          ok: true,
+          stage: "successful_payment",
+          duplicate: settled.duplicate === true,
+          credited: Number(settled.credited) || 0,
+        }, { headers: JSON_HEADERS });
+      }
+      if (message && typeof message === "object" && message.refunded_payment) {
+        let result, refunded;
+        try {
+          result = await accountRequest(env, "/meteors/refund", "POST", {
+            payload: message.refunded_payment.invoice_payload,
+            message,
+          });
+          refunded = result.ok ? await result.json().catch(() => null) : null;
+        } catch {
+          return Response.json({ ok: false, retryable: true }, { status: 502, headers: JSON_HEADERS });
+        }
+        if (!result.ok || !refunded) {
+          return Response.json({ ok: false, retryable: true }, { status: 502, headers: JSON_HEADERS });
+        }
+        return Response.json({
+          ok: true,
+          stage: "refunded_payment",
+          duplicate: refunded.duplicate === true,
+          debited: Number(refunded.debited) || 0,
+          reason: refunded.ok === false ? refunded.reason || "rejected" : undefined,
+        }, { headers: JSON_HEADERS });
+      }
+      return Response.json({ ok: true, ignored: true }, { headers: JSON_HEADERS });
     }
 
     if (url.pathname === "/api/me" || url.pathname === "/api/profile") {
@@ -773,9 +912,12 @@ const SERVER_SKIN_CATALOG = Object.freeze({"kael_s1":{"charId":"kael","rar":1},"
 const SERVER_PROFILE_FRAMES = Object.freeze({ violet: false, amethyst: false, inferno: false, champion: false, veteran: false, collector: false, master: false, conqueror: false, eternal: false, crystal: true });
 
 export class AccountStore {
-  constructor(ctx) {
+  constructor(ctx, env) {
     this.ctx = ctx;
-    initializeMeteorStarsTestLedger(this.ctx.storage);
+    this.env = env;
+    // The Telegram Stars test harness is never initialized in production.
+    if (env?.METEOR_TEST_HARNESS === "true") initializeMeteorStarsTestLedger(this.ctx.storage);
+    initializeMeteorOrders(this.ctx.storage);
     this.ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS users (telegram_id TEXT PRIMARY KEY, username TEXT NOT NULL DEFAULT '', first_name TEXT NOT NULL DEFAULT '', last_name TEXT NOT NULL DEFAULT '', photo_url TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);" +
@@ -855,6 +997,31 @@ export class AccountStore {
     const url = new URL(request.url);
     if (url.pathname === "/_internal/health" && request.method === "GET") {
       return Response.json({ ok: true, class: "AccountStore", sessionCreateRoute: true });
+    }
+    // Internal order endpoints. They are reachable only through the Worker's
+    // Durable Object binding, never from the public internet.
+    if (url.pathname === "/meteors/order/by-payload" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const order = findMeteorOrderByPayload(this.ctx.storage, body?.payload);
+      return order ? Response.json({ ok: true, order }) : Response.json({ error: "Order not found" }, { status: 404 });
+    }
+    if (url.pathname === "/meteors/settle" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const result = settleMeteorPayment(this.ctx.storage, {
+        payload: body?.payload,
+        message: body?.message,
+        now: Date.now(),
+      });
+      return Response.json(result);
+    }
+    if (url.pathname === "/meteors/refund" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const result = refundMeteorPayment(this.ctx.storage, {
+        payload: body?.payload,
+        message: body?.message,
+        now: Date.now(),
+      });
+      return Response.json(result);
     }
     if (url.pathname === "/ranked/identities" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
@@ -1597,13 +1764,23 @@ export class AccountStore {
     const session = this.ctx.storage.sql.exec("SELECT telegram_id FROM sessions WHERE token_hash = ? AND expires_at > ?", tokenHash, Date.now()).toArray()[0];
     if (!session) return Response.json({ error: "Session expired" }, { status: 401 });
     this.grantSeasonReward(session.telegram_id,Date.now());
+    if (url.pathname === "/meteors/order" && request.method === "POST") {
+      if (!meteorPaymentsEnabled(this.env)) {
+        return Response.json({ error: "Пополнение временно недоступно", code: "payments_disabled" }, { status: 503 });
+      }
+      const body = await request.json().catch(() => ({}));
+      const pack = findMeteorPack(body?.packId);
+      if (!pack) return Response.json({ error: "Unknown Meteor pack" }, { status: 400 });
+      const order = createMeteorOrder(this.ctx.storage, { telegramId: session.telegram_id, pack });
+      return Response.json({ ok: true, order });
+    }
     if (url.pathname === "/meteors" && request.method === "GET") {
       const snapshot = readMeteorWalletSnapshot(this.ctx.storage, session.telegram_id);
       return Response.json({
         ok: true,
         ...snapshot,
         packs: METEOR_PACKS,
-        paymentsEnabled: false,
+        paymentsEnabled: meteorPaymentsEnabled(this.env),
       });
     }
     if (url.pathname === "/me" && request.method === "GET") {
