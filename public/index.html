@@ -12809,8 +12809,12 @@ function dealDamage(src, tgt, amount, opts) {
       spawnDmg(tgt.mesh.position, "КОНТРАТАКА", "heal");
     }
   }
-  if (!opts.trueDmg) dmg *= 100 / (100 + (tgt.armor || 0));
-  dmg = Math.round(dmg);
+  // Keep the combat damage pipeline resilient to invalid runtime stats.
+  // A non-finite damage/armor value must never poison a unit's HP with NaN.
+  if (!Number.isFinite(dmg)) dmg = Math.max(1, Number(src && src.dmg) || 1);
+  const targetArmor = Number.isFinite(Number(tgt.armor)) ? Math.max(0, Number(tgt.armor)) : 0;
+  if (!opts.trueDmg) dmg *= 100 / (100 + targetArmor);
+  dmg = Number.isFinite(dmg) ? Math.max(0, Math.round(dmg)) : Math.max(1, Math.round(Number(src && src.dmg) || 1));
   let shieldAbsorbed = false;
   if (tgt.fx.shield > 0) {
     const abs = Math.min(tgt.fx.shield, dmg);
