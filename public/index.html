@@ -4532,7 +4532,7 @@ function ch_param(def) {
     cone(bl, 0.035 * t, 0.1, 0, 0, 0.12 + 0.9 * l, 0, 0, 1, wg);
     B(acc, 0.2 * Math.max(1, t * 0.6), 0.035, 0.05, 0, 0, 0.1, wg);
     C(acc, 0.025, 0.025, 0.22, 0, 0, -0.02, wg, Math.PI / 2);
-    if (W.dual) {
+    if (W.dual && def.id !== "pravosudie") {
       const dx = -wside * (ax + 0.02), dy = 0.86, dz = 0.04;
       B(bl, 0.07 * t, 0.025, 0.9 * l, dx, dy, dz + 0.12 + 0.45 * l);
       cone(bl, 0.035 * t, 0.1, dx, dy, dz + 0.12 + 0.9 * l, 0, 0, 1);
@@ -5574,6 +5574,26 @@ function animateCharacterModel(g, dt, moving, swing, style, cast, cat, ct, extra
       z = lrp(z, sd * Z, env);
       elX = lrp(elX, EX, env);
     }
+    if (ud.pravosudieDual && att > 0 && style === "sword") {
+      const lead = sd === ps ? 1 : 0.78;
+      let dualX, dualZ, dualElbow;
+      if (comboStep === 3) {
+        dualX = -2.25 * wd + 0.62 * st;
+        dualZ = sd * (0.38 * wd - 0.46 * st);
+        dualElbow = -0.98 * wd - 0.16 * st;
+      } else if (comboStep === 2) {
+        dualX = (-1.18 * wd - 1.08 * st) * lead;
+        dualZ = sd * (-0.62 * wd + 0.82 * st) * lead;
+        dualElbow = -0.86 * wd - 0.20 * st;
+      } else {
+        dualX = (-1.52 * wd + 0.56 * st) * lead;
+        dualZ = sd * (0.78 * wd - 0.88 * st) * lead;
+        dualElbow = -0.84 * wd - 0.18 * st;
+      }
+      x = lrp(x, dualX, env);
+      z = lrp(z, dualZ, env);
+      elX = lrp(elX, dualElbow, env);
+    }
     if (gb > 0.01) {
       x = lrp(x, -1.08, gb);
       z = lrp(z, -sd * 0.44, gb);
@@ -5932,6 +5952,36 @@ function buildChar(def, skinOverride) {
   }
   g.userData.phase = Math.random() * 6;
   buildMotionRig(g);
+  if (def.id === "pravosudie") {
+    g.userData.pravosudieDual = true;
+    const leftArm = g.userData.motionRig.arms.find((arm) => arm.side < 0);
+    if (leftArm) {
+      const mount = leftArm.sub || leftArm.pivot;
+      const leftBlade = new THREE.Group();
+      leftBlade.name = "pravosudieLeftSword";
+      const steel = new THREE.MeshStandardMaterial({ color: 0xd8e7ed, metalness: 0.82, roughness: 0.24, emissive: 0x173b35, emissiveIntensity: 0.28 });
+      const greenEdge = new THREE.MeshBasicMaterial({ color: 0x61ff9a, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false });
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.032, 0.19, 8), M(2763312, 0.72, 0.12));
+      grip.rotation.x = Math.PI / 2;
+      grip.position.z = -0.065;
+      leftBlade.add(grip);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.045, 0.07), steel);
+      guard.position.z = 0.035;
+      leftBlade.add(guard);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.026, 0.78), steel);
+      blade.position.z = 0.45;
+      leftBlade.add(blade);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.012, 0.72), greenEdge);
+      edge.position.set(0.045, 0.012, 0.46);
+      leftBlade.add(edge);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.043, 0.17, 4), steel);
+      tip.rotation.x = Math.PI / 2;
+      tip.position.z = 0.91;
+      leftBlade.add(tip);
+      leftBlade.position.set(0, -0.30, 0.045);
+      mount.add(leftBlade);
+    }
+  }
   if (activeSkin) {
     const rarity = Math.max(1, Math.min(3, Number(activeSkin.rar) || 1));
     const color = parseInt(String(activeSkin.accent || "#ffffff").replace("#", ""), 16) || 16777215;
@@ -5980,8 +6030,8 @@ function buildChar(def, skinOverride) {
   if (def.id === "pravosudie") {
     const spirit = new THREE.Group();
     spirit.name = "pravosudieGreenSpirit";
-    spirit.position.set(0, 0.12, -0.5);
-    spirit.scale.set(0.92, 1.02, 0.72);
+    spirit.position.set(0, 0.16, -0.66);
+    spirit.scale.set(1.28, 1.58, 0.92);
     const spiritMat = new THREE.MeshBasicMaterial({ color: 0x45ff83, transparent: true, opacity: 0.30, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     const spiritCore = new THREE.MeshBasicMaterial({ color: 0xaaffc2, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.235, 20, 16), spiritCore);
