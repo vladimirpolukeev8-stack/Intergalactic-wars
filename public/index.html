@@ -6357,6 +6357,20 @@ function heroEffectiveStats(id) {
   const armor = Math.min(200, Math.min(140, d.armor || 0) + (lv - 1) * 2 + up.guard * 4);
   return { hp: Math.round(hp), dmg: Math.round(dmg * 10) / 10, speed, range: d.range, armor };
 }
+async function cloudOpenCharacterCrate(count) {
+  if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  const response = await fetch(CLOUD_API + "/api/economy/open-crate", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+    body: JSON.stringify({ count })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok || !data.profile || !Array.isArray(data.rewards)) throw new Error(data.error || "Сервер отклонил открытие ящика");
+  playerStore.state = normalizeState(data.profile, MAX_STAGE);
+  playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+  try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+  return data;
+}
 async function cloudHeroUpgrade(action, id, key) {
   if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
   const response = await fetch(CLOUD_API + "/api/economy/hero-upgrade", {
@@ -7928,39 +7942,24 @@ function openSkinCrate() {
   $("#gSkip").onclick = () => revealHandle.skip();
   SND.stopBuild();
 }
-function summon(n) {
-  const state = playerStore.state;
-  const cost = n === 1 ? 100 : 900;
-  if (state.coins < cost) {
-    say2("НЕДОСТАТОЧНО МОНЕТ");
+async function summon(n) {
+  let data;
+  try {
+    data = await cloudOpenCharacterCrate(n);
+  } catch (error) {
+    say2(error.message === "Not enough coins" ? "НЕДОСТАТОЧНО МОНЕТ" : "ЯЩИК НЕ ОТКРЫТ: " + error.message);
     SND.sfx("error");
     return;
   }
-  state.coins -= cost;
-  state.summons += n;
-  grantAccountXP(n * 25);
-  const res = [];
-  for (let i = 0; i < n; i++) {
-    state.sinceEpic++;
-    state.sinceLeg++;
-    const secretDrop = Math.random() < 0.003;
-    const roll = Math.random() * 100;
-    let rar = secretDrop ? 6 : roll < 49.7 ? 1 : roll < 84.7 ? 2 : roll < 94.7 ? 3 : roll < 98.7 ? 4 : 5;
-    if (rar !== 6) {
-      if (state.sinceLeg >= 50) rar = 4;
-      else if (state.sinceEpic >= 15 && rar < 3) rar = 3;
-    }
-    if (rar >= 3) state.sinceEpic = 0;
-    if (rar >= 4) state.sinceLeg = 0;
-    const rawPool = CHARS.filter((c) => c.rar === rar);
-    const pool = rawPool.length ? rawPool : CHARS;
-    const def = pool[Math.floor(Math.random() * pool.length)];
-    const isNew = !state.owned.includes(def.id);
-    if (isNew) state.owned.push(def.id);
-    else state.crystals += 5;
-    res.push({ def, isNew });
+  const state = playerStore.state;
+  const res = data.rewards.map((reward) => {
+    const def = byId(reward.id);
+    return def ? { def, isNew: !!reward.isNew } : null;
+  }).filter(Boolean);
+  if (res.length !== n) {
+    say2("ОШИБКА СПИСКА ПЕРСОНАЖЕЙ. НАГРАДА СОХРАНЕНА НА СЕРВЕРЕ");
+    return;
   }
-  updateTaskProgress("summon");
   refreshTitles();
   save();
   renderSummon();
