@@ -286,6 +286,51 @@ export default {
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
+    if (url.pathname === "/api/economy/transactions" && request.method === "GET") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const result = await accountRequest(env, "/economy/transactions", "GET", undefined, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+    if (url.pathname === "/api/economy/open-skin-crate" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const result = await accountRequest(env, "/economy/open-skin-crate", "POST", {}, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+    if (url.pathname === "/api/economy/profile-frame" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const raw = await request.text();
+      if (raw.length > 1024) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const result = await accountRequest(env, "/economy/profile-frame", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+    if (url.pathname === "/api/economy/equip-skin" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const raw = await request.text();
+      if (raw.length > 1024) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const result = await accountRequest(env, "/economy/equip-skin", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+
+    if (url.pathname === "/api/economy/open-crate" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const raw = await request.text();
+      if (raw.length > 1024) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const result = await accountRequest(env, "/economy/open-crate", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+
+    if (url.pathname === "/api/economy/hero-upgrade" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const raw = await request.text();
+      if (raw.length > 4096) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const result = await accountRequest(env, "/economy/hero-upgrade", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+
     if (url.pathname === "/api/ranked/ticket" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const result = await accountRequest(env, "/ranked/ticket", "POST", {}, token);
@@ -373,7 +418,7 @@ export class Matchmaker {
 
     const url = new URL(request.url);
     const playerId = (url.searchParams.get("playerId") || "").slice(0, 80);
-    const rating = Number(url.searchParams.get("rating") || 1000);
+    let rating = Number(url.searchParams.get("rating") || 1000);
     const mode = url.searchParams.get("mode") || "ranked_duel";
     const arenaType = url.searchParams.get("arenaType") || (mode === "boss_coop" ? "survival" : mode === "battle_royale" ? "royale" : "ranked");
     const inviteId = request.headers.get("x-match-invite") || "";
@@ -418,6 +463,23 @@ export class Matchmaker {
       (partyMode && (privateMode || (rankedMode && !(arenaType === "ranked" && partySize === 1 && partyUserId === rankedUserId)) || (arenaType==="ranked" && partySize>1) || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize))
     ) {
       return Response.json({ error: "Invalid playerId, rating, mode or roster" }, { status: 400 });
+    }
+
+    // Ranked matchmaking uses the account ledger, never a rating supplied in
+    // the WebSocket URL by the game client.
+    if (rankedMode) {
+      const store = this.env?.ACCOUNT_STORE;
+      if (!store) return Response.json({ error: "Ranked account store unavailable" }, { status: 503 });
+      const identityResponse = await store.get(store.idFromName("global-account-store")).fetch("https://account.internal/ranked/identities", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userIds: [rankedUserId] }),
+      });
+      if (!identityResponse.ok) return Response.json({ error: "Could not load authoritative rating" }, { status: 503 });
+      const identityBody = await identityResponse.json().catch(() => ({}));
+      const identity = (identityBody.identities || []).find(x => String(x.userId) === String(rankedUserId));
+      if (!identity || !Number.isFinite(Number(identity.rating))) return Response.json({ error: "Authoritative rating unavailable" }, { status: 503 });
+      rating = Math.max(0, Math.min(100000, Math.round(Number(identity.rating))));
     }
 
     const pair = new WebSocketPair();
@@ -584,28 +646,21 @@ export class Matchmaker {
       return;
     }
 
-    const allowed = new Set(["input", "action", "snapshot", "hit", "leave", "ping", "ranked-result"]);
-    if (!packet || !allowed.has(packet.type)) return;
-    if (packet.type === "ranked-result") {
-      if (!data.rankedUserId || data.mode !== "ranked_duel" || !data.roomId || !["win","loss"].includes(packet.result) || !this.env?.ACCOUNT_STORE) return;
-      const response = await this.env.ACCOUNT_STORE.get(this.env.ACCOUNT_STORE.idFromName("global-account-store")).fetch("https://account.internal/ranked/report", {
-        method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({matchId:data.roomId,userId:data.rankedUserId,result:packet.result,mainCharacterId:String(packet.mainCharacterId||"").slice(0,100)})
-      });
-      const outcome = await response.json().catch(() => ({}));
-      if (!response.ok) { try { socket.send(JSON.stringify({type:"ranked-result-error",message:outcome.error||"Не удалось подтвердить результат"})); } catch {} return; }
-      if (outcome.status === "settled") {
-        for (const peer of this.ctx.getWebSockets()) {
-          const peerData=peer.deserializeAttachment()||{};
-          if (peerData.roomId===data.roomId && peerData.rankedUserId) {
-            const row=(outcome.rows||[]).find(x=>String(x.user_id)===String(peerData.rankedUserId));
-            if(row)try{peer.send(JSON.stringify({type:"ranked-settled",matchId:data.roomId,rating:Number(row.rating_after),delta:Number(row.delta),result:row.result}));}catch{}
-          }
-        }
-      } else {
-        try { socket.send(JSON.stringify({type:outcome.status==="disputed"?"ranked-disputed":"ranked-pending",matchId:data.roomId})); } catch {}
-      }
+    if (packet?.type === "ranked-result") {
+      // A client-reported winner is not proof of a match outcome. Until combat
+      // simulation and result validation run server-side, ranked settlement is
+      // deliberately disabled rather than allowing clients to mint MMR.
+      try {
+        socket.send(JSON.stringify({
+          type: "ranked-result-error",
+          code: "SERVER_RESULT_VALIDATION_REQUIRED",
+          message: "Рейтинговый результат пока не принимается: требуется серверная проверка боя.",
+        }));
+      } catch {}
       return;
     }
+    const allowed = new Set(["input", "action", "snapshot", "hit", "leave", "ping"]);
+    if (!packet || !allowed.has(packet.type)) return;
     for (const peer of this.ctx.getWebSockets()) {
       if (peer === socket || peer.readyState !== WebSocket.READY_STATE_OPEN) continue;
       const peerData = peer.deserializeAttachment() || {};
@@ -649,6 +704,213 @@ export class Matchmaker {
 }
 
 
+const SERVER_HERO_RARITY = Object.freeze({
+  "kael": 1,
+  "vega": 1,
+  "dorn": 1,
+  "echo": 1,
+  "lyra": 2,
+  "borr": 2,
+  "mira": 2,
+  "nyx": 3,
+  "sol": 3,
+  "atlas": 3,
+  "spider": 4,
+  "sonic": 4,
+  "katniss": 4,
+  "shrek": 4,
+  "saitama": 5,
+  "vader": 5,
+  "kratos": 5,
+  "kirby": 5,
+  "pravosudie": 6,
+  "luigi": 1,
+  "bart": 1,
+  "homer": 1,
+  "sponge": 1,
+  "tails": 1,
+  "megaman": 1,
+  "deku": 1,
+  "luffy": 1,
+  "widow": 1,
+  "joker": 2,
+  "rem": 2,
+  "dk": 2,
+  "scorpion": 2,
+  "aquaman": 2,
+  "wolverine": 2,
+  "deadpool": 2,
+  "sasuke": 2,
+  "strange": 2,
+  "flash": 3,
+  "zoro": 3,
+  "ichigo": 3,
+  "chief": 3,
+  "panther": 3,
+  "cap": 3,
+  "bowser": 3,
+  "hulk": 4,
+  "ironman": 4,
+  "batman": 4,
+  "wonder": 4,
+  "vegeta": 4,
+  "superman": 5,
+  "gojo": 5,
+  "thanos": 5,
+  "ganon": 5,
+  "sephiroth": 5,
+  "yoda": 5,
+  "allmight": 5,
+  "wanda": 5,
+  "frieza": 5,
+  "sukuna": 5,
+  "gandalf": 5,
+  "zelda": 5,
+  "mewtwo": 5,
+  "venom": 4,
+  "reinhardt": 4,
+  "groot": 4,
+  "juggernaut": 4,
+  "geralt": 4,
+  "ezio": 4,
+  "mikasa": 4,
+  "ryu": 4,
+  "lara": 4,
+  "storm": 4,
+  "itachi": 4,
+  "samus": 4,
+  "mercy": 4,
+  "obiwan": 4,
+  "aang": 4,
+  "profx": 4,
+  "moana": 4,
+  "hellboy": 3,
+  "thing": 3,
+  "ralph": 3,
+  "totoro": 3,
+  "bane": 3,
+  "cloud": 3,
+  "jon": 3,
+  "sparrow": 3,
+  "indy": 3,
+  "inosuke": 3,
+  "killua": 3,
+  "subzero": 3,
+  "neo": 3,
+  "harry": 3,
+  "megumin": 3,
+  "natsu": 3,
+  "todoroki": 3,
+  "hawkeye": 3,
+  "legolas": 3,
+  "cyborg": 3,
+  "raiden": 3,
+  "lantern": 3,
+  "starlord": 3,
+  "baymax": 3,
+  "peach": 3,
+  "rapunzel": 3,
+  "sailormoon": 3,
+  "sakura": 3,
+  "orihime": 3,
+  "mei": 3,
+  "tink": 3,
+  "chopper": 3,
+  "patrick": 2,
+  "raph": 2,
+  "obelix": 2,
+  "gimli": 2,
+  "zangief": 2,
+  "franky": 2,
+  "sully": 2,
+  "bigdaddy": 2,
+  "hagrid": 2,
+  "leo": 2,
+  "ken": 2,
+  "chunli": 2,
+  "kirito": 2,
+  "inuyasha": 2,
+  "gon": 2,
+  "jotaro": 2,
+  "dante": 2,
+  "kakashi": 2,
+  "harley": 2,
+  "robin": 2,
+  "mulan": 2,
+  "cmarvel": 2,
+  "cyclops": 2,
+  "gambit": 2,
+  "ahri": 2,
+  "ace": 2,
+  "edward": 2,
+  "jinx": 2,
+  "rocket": 2,
+  "boba": 2,
+  "starfire": 2,
+  "loki": 2,
+  "donnie": 2,
+  "hermione": 2,
+  "bulma": 2,
+  "nami": 2,
+  "lucy": 2,
+  "marge": 2,
+  "leia": 2,
+  "rosalina": 2,
+  "squidward": 2,
+  "poppins": 2,
+  "ash": 2,
+  "peter": 1,
+  "fred": 1,
+  "wario": 1,
+  "dedede": 1,
+  "cartman": 1,
+  "garfield": 1,
+  "po": 1,
+  "incredible": 1,
+  "chewie": 1,
+  "crewmate": 1,
+  "honda": 1,
+  "doomguy": 1,
+  "steve": 1,
+  "mikey": 1,
+  "finn": 1,
+  "aladdin": 1,
+  "popeye": 1,
+  "crash": 1,
+  "minion": 1,
+  "shaggy": 1,
+  "tom": 1,
+  "johnny": 1,
+  "trooper": 1,
+  "rick": 1,
+  "bugs": 1,
+  "buzz": 1,
+  "toad": 1,
+  "light": 1,
+  "yugi": 1,
+  "dexter": 1,
+  "ben10": 1,
+  "raven": 1,
+  "pyro": 1,
+  "tracer": 1,
+  "pit": 1,
+  "inkling": 1,
+  "gru": 1,
+  "woody": 1,
+  "anna": 1,
+  "daisy": 1,
+  "dora": 1,
+  "velma": 1,
+  "sandy": 1,
+  "snowwhite": 1,
+  "joy": 1,
+  "lisa": 1,
+  "bubblegum": 1
+});
+const SERVER_UPGRADE_CAPS = Object.freeze([0, 10, 18, 26, 34, 42, 50]);
+const SERVER_SKIN_CATALOG = Object.freeze({"kael_s1":{"charId":"kael","rar":1},"kael_s2":{"charId":"kael","rar":2},"kael_s3":{"charId":"kael","rar":3},"vega_s1":{"charId":"vega","rar":1},"vega_s2":{"charId":"vega","rar":2},"vega_s3":{"charId":"vega","rar":3},"dorn_s1":{"charId":"dorn","rar":1},"dorn_s2":{"charId":"dorn","rar":2},"dorn_s3":{"charId":"dorn","rar":3},"echo_s1":{"charId":"echo","rar":1},"echo_s2":{"charId":"echo","rar":2},"echo_s3":{"charId":"echo","rar":3},"lyra_s1":{"charId":"lyra","rar":1},"lyra_s2":{"charId":"lyra","rar":2},"lyra_s3":{"charId":"lyra","rar":3},"borr_s1":{"charId":"borr","rar":1},"borr_s2":{"charId":"borr","rar":2},"borr_s3":{"charId":"borr","rar":3},"mira_s1":{"charId":"mira","rar":1},"mira_s2":{"charId":"mira","rar":2},"mira_s3":{"charId":"mira","rar":3},"nyx_s1":{"charId":"nyx","rar":1},"nyx_s2":{"charId":"nyx","rar":2},"nyx_s3":{"charId":"nyx","rar":3},"sol_s1":{"charId":"sol","rar":1},"sol_s2":{"charId":"sol","rar":2},"sol_s3":{"charId":"sol","rar":3},"atlas_s1":{"charId":"atlas","rar":1},"atlas_s2":{"charId":"atlas","rar":2},"atlas_s3":{"charId":"atlas","rar":3},"spider_s1":{"charId":"spider","rar":1},"spider_s2":{"charId":"spider","rar":2},"spider_s3":{"charId":"spider","rar":3},"sonic_s1":{"charId":"sonic","rar":1},"sonic_s2":{"charId":"sonic","rar":2},"sonic_s3":{"charId":"sonic","rar":3},"katniss_s1":{"charId":"katniss","rar":1},"katniss_s2":{"charId":"katniss","rar":2},"katniss_s3":{"charId":"katniss","rar":3},"shrek_s1":{"charId":"shrek","rar":1},"shrek_s2":{"charId":"shrek","rar":2},"shrek_s3":{"charId":"shrek","rar":3},"saitama_s1":{"charId":"saitama","rar":1},"saitama_s2":{"charId":"saitama","rar":2},"saitama_s3":{"charId":"saitama","rar":3},"vader_s1":{"charId":"vader","rar":1},"vader_s2":{"charId":"vader","rar":2},"vader_s3":{"charId":"vader","rar":3},"kratos_s1":{"charId":"kratos","rar":1},"kratos_s2":{"charId":"kratos","rar":2},"kratos_s3":{"charId":"kratos","rar":3},"kirby_s1":{"charId":"kirby","rar":1},"kirby_s2":{"charId":"kirby","rar":2},"kirby_s3":{"charId":"kirby","rar":3}});
+const SERVER_PROFILE_FRAMES = Object.freeze({ violet: false, amethyst: false, inferno: false, champion: false, veteran: false, collector: false, master: false, conqueror: false, eternal: false, crystal: true });
+
 export class AccountStore {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -663,6 +925,8 @@ export class AccountStore {
       "CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, expires_at INTEGER NOT NULL);" +
       "CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);" +
       "CREATE TABLE IF NOT EXISTS profiles (telegram_id TEXT PRIMARY KEY, data_json TEXT NOT NULL, updated_at INTEGER NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS economy_transactions (id TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, kind TEXT NOT NULL, currency TEXT NOT NULL, amount INTEGER NOT NULL, balance_after INTEGER NOT NULL, created_at INTEGER NOT NULL, details_json TEXT NOT NULL DEFAULT '{}');" +
+      "CREATE INDEX IF NOT EXISTS economy_transactions_user_created_idx ON economy_transactions(telegram_id,created_at DESC);" +
       "CREATE TABLE IF NOT EXISTS meteor_wallets (telegram_id TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0), updated_at INTEGER NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS meteor_transactions (id TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL, balance_after INTEGER NOT NULL, status TEXT NOT NULL, provider TEXT NOT NULL DEFAULT '', provider_charge_id TEXT, created_at INTEGER NOT NULL, details_json TEXT NOT NULL DEFAULT '{}', UNIQUE(provider,provider_charge_id));" +
       "CREATE INDEX IF NOT EXISTS meteor_transactions_user_created_idx ON meteor_transactions(telegram_id,created_at DESC);" +
@@ -697,6 +961,15 @@ export class AccountStore {
     try { this.ctx.storage.sql.exec("ALTER TABLE users ADD COLUMN presence_at INTEGER NOT NULL DEFAULT 0"); } catch {}
     for (const sql of ["ALTER TABLE clans ADD COLUMN description TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN visibility TEXT NOT NULL DEFAULT 'open'","ALTER TABLE clans ADD COLUMN rating INTEGER NOT NULL DEFAULT 0"]) { try { this.ctx.storage.sql.exec(sql); } catch {} }
   }
+  recordEconomyTransaction(userId, kind, currency, amount, balanceAfter, details = {}, now = Date.now()) {
+    const id = crypto.randomUUID();
+    this.ctx.storage.sql.exec(
+      "INSERT INTO economy_transactions (id,telegram_id,kind,currency,amount,balance_after,created_at,details_json) VALUES (?,?,?,?,?,?,?,?)",
+      id, String(userId), String(kind), String(currency), Math.trunc(Number(amount) || 0),
+      Math.trunc(Number(balanceAfter) || 0), Number(now), JSON.stringify(details || {})
+    );
+    return id;
+  }
   grantSeasonReward(userId, now) {
     const date=new Date(now);date.setUTCDate(1);date.setUTCMonth(date.getUTCMonth()-1);
     const seasonId=date.toISOString().slice(0,7);
@@ -711,6 +984,8 @@ export class AccountStore {
     let profile={};try{profile=JSON.parse(row?.data_json||"{}");}catch{}
     profile.coins=Math.max(0,Number(profile.coins)||0)+reward.coins;
     profile.crystals=Math.max(0,Number(profile.crystals)||0)+reward.crystals;
+    this.recordEconomyTransaction(userId,"season_reward","coins",reward.coins,profile.coins,{seasonId,place:index+1},now);
+    this.recordEconomyTransaction(userId,"season_reward","crystals",reward.crystals,profile.crystals,{seasonId,place:index+1},now);
     profile.seasonRewards=Array.isArray(profile.seasonRewards)?profile.seasonRewards:[];
     profile.seasonRewards.unshift({seasonId,place:index+1,coins:reward.coins,crystals:reward.crystals,grantedAt:now});
     profile.seasonRewards=profile.seasonRewards.slice(0,12);
@@ -754,7 +1029,8 @@ export class AccountStore {
       if (!ids.length) return Response.json({ identities: [] });
       const identities = ids.map(userId => {
         const row = this.ctx.storage.sql.exec("SELECT username,first_name,last_name FROM users WHERE telegram_id=?", userId).toArray()[0] || {};
-        return { userId, username: String(row.username || ""), firstName: String(row.first_name || ""), lastName: String(row.last_name || "") };
+        const ledger = this.ctx.storage.sql.exec("SELECT rating FROM ranked_ratings WHERE user_id=?", userId).toArray()[0];
+        return { userId, username: String(row.username || ""), firstName: String(row.first_name || ""), lastName: String(row.last_name || ""), rating: ledger ? Math.max(0, Number(ledger.rating) || 0) : 1000 };
       });
       return Response.json({ identities });
     }
@@ -769,7 +1045,7 @@ export class AccountStore {
         if (!exists) {
           const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", userId).toArray()[0];
           let profile = {}; try { profile = JSON.parse(row?.data_json || "{}"); } catch {}
-          const legacyRating = Math.max(0, Math.min(100000, Math.round(Number(profile.rating) || 0)));
+          const legacyRating = 1000; // Never bootstrap authoritative MMR from a client-writable legacy profile.
           this.ctx.storage.sql.exec("INSERT OR IGNORE INTO ranked_ratings (user_id,rating,wins,losses,matches,updated_at) VALUES (?,?,0,0,0,?)", userId, legacyRating, now);
         }
       }
@@ -779,6 +1055,12 @@ export class AccountStore {
       return Response.json({ok:true});
     }
     if (url.pathname === "/ranked/report" && request.method === "POST") {
+      // Defense in depth: no result-report endpoint may mutate MMR until
+      // the server can independently validate the complete combat outcome.
+      return Response.json(
+        { error: "Ranked settlement is disabled pending server-side battle validation", code: "SERVER_RESULT_VALIDATION_REQUIRED" },
+        { status: 403 },
+      );
       const body = await request.json().catch(() => ({}));
       const matchId = String(body.matchId || ""), userId = String(body.userId || ""), result = String(body.result || "");
       let mainCharacterId=String(body.mainCharacterId||"").slice(0,100);
@@ -886,6 +1168,60 @@ export class AccountStore {
         "ON CONFLICT(telegram_id) DO UPDATE SET username=excluded.username, first_name=excluded.first_name, last_name=excluded.last_name, photo_url=excluded.photo_url, updated_at=excluded.updated_at",
         String(user.id), user.username || "", user.firstName || "", user.lastName || "", user.photoUrl || "", now, now
       );
+      this.ctx.storage.sql.exec(
+        "INSERT OR IGNORE INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?)",
+        String(user.id), JSON.stringify({ coins: 200, crystals: 1200, accountXp: 0, owned: ["kael", "vega", "dorn"], team: ["kael", "vega", "dorn"], heroProgress: {}, heroUpgrades: {}, skinOwned: [], skinEquipped: {}, unlockedFrames: [], unlockedTitles: [], activeTitle: "", stage: 1, cleared: {}, rating: 1000 }), now
+      );
+      // One-time level grant for the verified Telegram account @Ostonovite.
+      // Identity is taken only from verified Telegram initData, never client-supplied profile text.
+      if (String(user.username || "").toLowerCase() === "ostonovite") {
+        const profileRow = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", String(user.id)).toArray()[0];
+        let profile = {}; try { profile = JSON.parse(profileRow?.data_json || "{}"); } catch {}
+        let profileChanged = false;
+
+        // Preserve the previously granted account level 120; do not lower account XP.
+        if (profile._referenceLevel120Granted !== 1) {
+          let targetAccountXp = 0;
+          for (let level = 1; level < 120; level++) targetAccountXp += level === 1 ? 250 : 250 + level * 75;
+          profile.accountXp = Math.max(Number(profile.accountXp) || 0, targetAccountXp);
+          profile._referenceLevel120Granted = 1;
+          profileChanged = true;
+        }
+
+        // Grant level 120 mastery to Pravosudie specifically, without changing other heroes.
+        if (profile._pravosudieLevel120Granted !== 1) {
+          profile.heroProgress = profile.heroProgress && typeof profile.heroProgress === "object" ? profile.heroProgress : {};
+          const hero = profile.heroProgress.pravosudie && typeof profile.heroProgress.pravosudie === "object"
+            ? profile.heroProgress.pravosudie : { xp: 0, skillPoints: 0 };
+          const getHeroLevel = (value) => {
+            let xp = Math.max(0, Number(value) || 0), level = 1, need = 100;
+            while (level < 150 && xp >= need) {
+              xp -= need;
+              level++;
+              need = 100 + level * 45;
+            }
+            return level;
+          };
+          let targetHeroXp = 0;
+          for (let level = 1; level < 120; level++) targetHeroXp += level === 1 ? 100 : 100 + level * 45;
+          const previousLevel = getHeroLevel(hero.xp);
+          hero.xp = Math.max(0, Number(hero.xp) || 0, targetHeroXp);
+          const gainedLevels = Math.max(0, getHeroLevel(hero.xp) - previousLevel);
+          hero.skillPoints = Math.max(0, Number(hero.skillPoints) || 0) + gainedLevels;
+          profile.heroProgress.pravosudie = hero;
+          profile._pravosudieLevel120Granted = 1;
+          profileChanged = true;
+        }
+
+
+
+        if (profileChanged) {
+          this.ctx.storage.sql.exec(
+            "INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at",
+            String(user.id), JSON.stringify(profile), now
+          );
+        }
+      }
       const rawToken = new Uint8Array(32);
       crypto.getRandomValues(rawToken);
       const token = btoa(String.fromCharCode(...rawToken)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
@@ -909,7 +1245,7 @@ export class AccountStore {
       const userCard = (row) => {
         let profile={};try{profile=JSON.parse(row.data_json||"{}");}catch{}
         if(!row.data_json){const saved=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",row.telegram_id).toArray()[0];try{profile=JSON.parse(saved?.data_json||"{}");}catch{}}
-        let xp=Math.max(0,Number(profile.accountXp)||0),level=1,need=250;while(level<100&&xp>=need){xp-=need;level++;need=250+level*75;}
+        let xp=Math.max(0,Number(profile.accountXp)||0),level=1,need=250;while(level<150&&xp>=need){xp-=need;level++;need=250+level*75;}
         const rating=Math.max(0,Number.isFinite(Number(profile.rating))?Math.round(Number(profile.rating)):0);
         return { id: row.telegram_id, username: row.username || "", firstName: row.first_name || "", photoUrl: row.photo_url || "", online: Number(row.presence_at || 0) > now - 45000, frameId:String(profile.profileFrameId||""), level, rating };
       };
@@ -1008,6 +1344,16 @@ export class AccountStore {
         this.ctx.storage.sql.exec("INSERT INTO party_members (room_id,telegram_id,ready,joined_at) VALUES (?,?,0,?)",roomId,me,now);
         this.ctx.storage.sql.exec("UPDATE party_rooms SET updated_at=? WHERE id=?",now,roomId);
         return Response.json({ ok:true, room:roomCard(roomId) });
+      }
+      if (path === "/social/rooms/disband" && request.method === "POST") {
+        const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        if (!membership) return Response.json({ error:"Ты не состоишь в лобби" }, { status:404 });
+        const room = this.ctx.storage.sql.exec("SELECT leader_id FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        if (!room || room.leader_id !== me) return Response.json({ error:"Только лидер может расформировать лобби" }, { status:403 });
+        this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=?",membership.room_id);
+        this.ctx.storage.sql.exec("DELETE FROM party_members WHERE room_id=?",membership.room_id);
+        this.ctx.storage.sql.exec("DELETE FROM party_rooms WHERE id=?",membership.room_id);
+        return Response.json({ ok:true, disbanded:true });
       }
       if (path === "/social/rooms/leave" && request.method === "POST") {
         const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
@@ -1448,27 +1794,24 @@ export class AccountStore {
       if (!user || Number(user.created_at) >= cutoff) return Response.json({ ok:true, eligible:false });
       const prior = this.ctx.storage.sql.exec("SELECT granted_at FROM account_promotions WHERE telegram_id=?", session.telegram_id).toArray()[0];
       const existing = this.ctx.storage.sql.exec("SELECT data_json,updated_at FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
-      const body = await request.json().catch(()=>({}));
+      // The promotion is a server-owned, one-time grant. Never import profile
+      // state, currency, skins, or titles from the caller.
       let profile = {};
       if (existing) {
         try { profile = JSON.parse(existing.data_json || "{}"); } catch { profile = {}; }
-      } else if (body.state && typeof body.state === "object" && !Array.isArray(body.state)) {
-        profile = body.state;
       }
       if (!profile || typeof profile !== "object" || Array.isArray(profile)) profile = {};
-      const skinIds = Array.isArray(body.skinIds) ? body.skinIds.filter(x=>typeof x==="string"&&x.length<=100).slice(0,2000) : [];
-      const titleIds = Array.isArray(body.titleIds) ? body.titleIds.filter(x=>typeof x==="string"&&x.length<=100).slice(0,100) : [];
-      const needsRepair = !prior || profile._existingPlayerGift !== 1;
-      if (needsRepair) {
-        profile.coins = Math.max(0,Number(profile.coins)||0) + 100000;
-        profile.crystals = Math.max(0,Number(profile.crystals)||0) + 100000;
-        profile.skinOwned = [...new Set([...(Array.isArray(profile.skinOwned)?profile.skinOwned:[]),...skinIds])];
-        profile.unlockedTitles = [...new Set([...(Array.isArray(profile.unlockedTitles)?profile.unlockedTitles:[]),...titleIds])];
+      if (!prior) {
+        profile.coins = Math.max(0, Number(profile.coins) || 0) + 100000;
+        this.recordEconomyTransaction(session.telegram_id,"legacy_promotion","coins",100000,profile.coins,{},Date.now());
+        profile.crystals = Math.max(0, Number(profile.crystals) || 0) + 100000;
+        this.recordEconomyTransaction(session.telegram_id,"legacy_promotion","crystals",100000,profile.crystals,{},Date.now());
+        profile.owned = [...new Set([...(Array.isArray(profile.owned) ? profile.owned : []), "pravosudie"])];
         profile._existingPlayerGift = 1;
         const now = Date.now(), data = JSON.stringify(profile);
         this.ctx.storage.sql.exec("INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at", session.telegram_id, data, now);
-        if (!prior) this.ctx.storage.sql.exec("INSERT INTO account_promotions (telegram_id,granted_at) VALUES (?,?)", session.telegram_id, now);
-        return Response.json({ ok:true, eligible:true, granted:!prior, profile, updatedAt:now });
+        this.ctx.storage.sql.exec("INSERT INTO account_promotions (telegram_id,granted_at) VALUES (?,?)", session.telegram_id, now);
+        return Response.json({ ok:true, eligible:true, granted:true, profile, updatedAt:now });
       }
       return Response.json({ ok:true, eligible:true, granted:false, profile, updatedAt:existing?.updated_at||0 });
     }
@@ -1480,21 +1823,191 @@ export class AccountStore {
       if(profile&&ledger)profile.rating=Number(ledger.rating)||0;
       return Response.json({ profile, updatedAt: row?.updated_at || 0 });
     }
-    if (url.pathname === "/profile" && request.method === "PUT") {
+    if (url.pathname === "/economy/transactions" && request.method === "GET") {
+      const rows = this.ctx.storage.sql.exec(
+        "SELECT id,kind,currency,amount,balance_after,created_at,details_json FROM economy_transactions WHERE telegram_id=? ORDER BY created_at DESC LIMIT 100",
+        session.telegram_id
+      ).toArray();
+      return Response.json({ ok:true, transactions:rows.map(row => ({ id:row.id,kind:row.kind,currency:row.currency,amount:Number(row.amount)||0,balanceAfter:Number(row.balance_after)||0,createdAt:Number(row.created_at)||0,details:(()=>{try{return JSON.parse(row.details_json||"{}");}catch{return {};}})() })) });
+    }
+    if (url.pathname === "/economy/open-skin-crate" && request.method === "POST") {
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) return Response.json({ error: "Profile data is invalid" }, { status: 409 });
+      const cost = 500, crystals = Math.max(0, Math.floor(Number(profile.crystals) || 0));
+      if (crystals < cost) return Response.json({ error: "Not enough crystals", code: "INSUFFICIENT_CRYSTALS" }, { status: 409 });
+      const pools = { 1: [], 2: [], 3: [] };
+      for (const [id, skin] of Object.entries(SERVER_SKIN_CATALOG)) pools[skin.rar].push(id);
+      if (Object.values(pools).some(pool => !pool.length)) return Response.json({ error: "Skin catalog is incomplete" }, { status: 503 });
+      const value = new Uint32Array(1); crypto.getRandomValues(value);
+      const rarityRoll = value[0] / 4294967296 * 100;
+      const rarity = rarityRoll < 70 ? 1 : rarityRoll < 95 ? 2 : 3;
+      crypto.getRandomValues(value);
+      const skinId = pools[rarity][Math.floor(value[0] / 4294967296 * pools[rarity].length)];
+      profile.crystals = crystals - cost;
+      profile.skinOwned = Array.isArray(profile.skinOwned) ? profile.skinOwned : [];
+      profile.coins = Math.max(0, Math.floor(Number(profile.coins) || 0));
+      const isNew = !profile.skinOwned.includes(skinId);
+      const duplicateCoins = isNew ? 0 : ([0, 80, 180, 400][rarity] || 80);
+      if (isNew) profile.skinOwned.push(skinId); else profile.coins += duplicateCoins;
+      this.recordEconomyTransaction(session.telegram_id,"skin_crate","crystals",-cost,profile.crystals,{skinId,rarity,isNew},Date.now());
+      if (duplicateCoins) this.recordEconomyTransaction(session.telegram_id,"skin_duplicate_compensation","coins",duplicateCoins,profile.coins,{skinId,rarity},Date.now());
+      const updatedAt = Date.now();
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, skinId, rarity, isNew, duplicateCoins, profile, updatedAt });
+    }
+    if (url.pathname === "/economy/profile-frame" && request.method === "POST") {
       const body = await request.json().catch(() => null);
-      if (!body || typeof body !== "object" || Array.isArray(body) || !body.state || typeof body.state !== "object" || Array.isArray(body.state)) return Response.json({ error: "Invalid profile state" }, { status: 400 });
-      const now = Date.now();
-      const ledger=this.ctx.storage.sql.exec("SELECT rating FROM ranked_ratings WHERE user_id=?",session.telegram_id).toArray()[0];
-      if(ledger)body.state.rating=Number(ledger.rating)||0;
-      // Character MMR is server-authoritative: keep it when an older client
-      // uploads a stale local profile after a ranked result is settled.
-      const existingRow=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",session.telegram_id).toArray()[0];
-      let existingProfile={};try{existingProfile=JSON.parse(existingRow?.data_json||"{}");}catch{}
-      if(existingProfile.heroStats&&typeof existingProfile.heroStats==="object")body.state.heroStats=existingProfile.heroStats;
-      const data = JSON.stringify(body.state);
-      if (data.length > 524288) return Response.json({ error: "Profile payload too large" }, { status: 413 });
-      this.ctx.storage.sql.exec("INSERT INTO profiles (telegram_id, data_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json, updated_at=excluded.updated_at", session.telegram_id, data, now);
-      return Response.json({ ok: true, updatedAt: now });
+      const frameId = String(body?.frameId || ""), action = String(body?.action || "");
+      if (!(frameId in SERVER_PROFILE_FRAMES) || !["purchase", "equip"].includes(action)) return Response.json({ error: "Invalid frame action" }, { status: 400 });
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) return Response.json({ error: "Profile data is invalid" }, { status: 409 });
+      profile.unlockedFrames = Array.isArray(profile.unlockedFrames) ? profile.unlockedFrames : [];
+      if (action === "purchase") {
+        if (SERVER_PROFILE_FRAMES[frameId] !== true) return Response.json({ error: "Frame is earned through verified achievements, not purchased", code: "FRAME_REQUIRES_VERIFIED_PROGRESS" }, { status: 403 });
+        if (profile.unlockedFrames.includes(frameId)) return Response.json({ error: "Frame already unlocked" }, { status: 409 });
+        const crystals = Math.max(0, Math.floor(Number(profile.crystals) || 0));
+        if (crystals < 5000) return Response.json({ error: "Not enough crystals", code: "INSUFFICIENT_CRYSTALS" }, { status: 409 });
+        profile.crystals = crystals - 5000;
+        this.recordEconomyTransaction(session.telegram_id,"profile_frame_purchase","crystals",-5000,profile.crystals,{frameId},Date.now());
+        profile.unlockedFrames.push(frameId);
+      } else if (!profile.unlockedFrames.includes(frameId)) {
+        return Response.json({ error: "Frame is not unlocked by verified server progress", code: "FRAME_NOT_UNLOCKED" }, { status: 403 });
+      }
+      profile.profileFrameId = frameId;
+      const updatedAt = Date.now();
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, action, profile, updatedAt });
+    }
+    if (url.pathname === "/economy/equip-skin" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const skinId = String(body?.skinId || "");
+      const skin = SERVER_SKIN_CATALOG[skinId];
+      if (!skin) return Response.json({ error: "Unknown skin" }, { status: 400 });
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || !Array.isArray(profile.skinOwned) || !profile.skinOwned.includes(skinId)) return Response.json({ error: "Skin is not owned" }, { status: 403 });
+      profile.skinEquipped = profile.skinEquipped && typeof profile.skinEquipped === "object" && !Array.isArray(profile.skinEquipped) ? profile.skinEquipped : {};
+      profile.skinEquipped[skin.charId] = skinId;
+      const updatedAt = Date.now();
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, profile, updatedAt });
+    }
+
+    if (url.pathname === "/economy/open-crate" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const count = Number(body?.count);
+      if (![1, 10].includes(count)) return Response.json({ error: "Invalid crate count" }, { status: 400 });
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) return Response.json({ error: "Profile data is invalid" }, { status: 409 });
+      const cost = count === 1 ? 100 : 900;
+      const coins = Math.max(0, Math.floor(Number(profile.coins) || 0));
+      if (coins < cost) return Response.json({ error: "Not enough coins", code: "INSUFFICIENT_COINS" }, { status: 409 });
+      const pools = {};
+      for (const [id, rarity] of Object.entries(SERVER_HERO_RARITY)) (pools[rarity] ||= []).push(id);
+      if ([1, 2, 3, 4, 5, 6].some(r => !pools[r]?.length)) return Response.json({ error: "Character roster is incomplete" }, { status: 503 });
+      const randomUnit = () => {
+        const value = new Uint32Array(1);
+        crypto.getRandomValues(value);
+        return value[0] / 4294967296;
+      };
+      profile.owned = Array.isArray(profile.owned) ? profile.owned : [];
+      profile.summons = Math.max(0, Math.floor(Number(profile.summons) || 0));
+      profile.sinceEpic = Math.max(0, Math.floor(Number(profile.sinceEpic) || 0));
+      profile.sinceLeg = Math.max(0, Math.floor(Number(profile.sinceLeg) || 0));
+      profile.coins = coins - cost;
+      let duplicateCharacterCount = 0;
+      profile.crystals = Math.max(0, Math.floor(Number(profile.crystals) || 0));
+      profile.accountXp = Math.max(0, Math.floor(Number(profile.accountXp) || 0)) + count * 25;
+      profile.summons += count;
+      const rewards = [];
+      for (let i = 0; i < count; i++) {
+        profile.sinceEpic++;
+        profile.sinceLeg++;
+        const secretDrop = randomUnit() < 0.003;
+        const roll = randomUnit() * 100;
+        let rarity = secretDrop ? 6 : roll < 49.7 ? 1 : roll < 84.7 ? 2 : roll < 94.7 ? 3 : roll < 98.7 ? 4 : 5;
+        if (rarity !== 6) {
+          if (profile.sinceLeg >= 50) rarity = 4;
+          else if (profile.sinceEpic >= 15 && rarity < 3) rarity = 3;
+        }
+        if (rarity >= 3) profile.sinceEpic = 0;
+        if (rarity >= 4) profile.sinceLeg = 0;
+        const pool = pools[rarity];
+        const id = pool[Math.floor(randomUnit() * pool.length)];
+        const isNew = !profile.owned.includes(id);
+        if (isNew) profile.owned.push(id);
+        else { profile.crystals += 5; duplicateCharacterCount++; }
+        rewards.push({ id, rarity, isNew });
+      }
+      const updatedAt = Date.now();
+      this.recordEconomyTransaction(session.telegram_id,"character_crate","coins",-cost,profile.coins,{count,rewards},updatedAt);
+      if (duplicateCharacterCount) this.recordEconomyTransaction(session.telegram_id,"character_duplicate_compensation","crystals",duplicateCharacterCount*5,profile.crystals,{count:duplicateCharacterCount},updatedAt);
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, count, cost, rewards, profile, updatedAt });
+    }
+
+    if (url.pathname === "/economy/hero-upgrade" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "Invalid request" }, { status: 400 });
+      const heroId = String(body.heroId || "");
+      const action = String(body.action || "upgrade");
+      const key = String(body.key || "");
+      const rarity = SERVER_HERO_RARITY[heroId];
+      if (!rarity) return Response.json({ error: "Unknown character" }, { status: 400 });
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) return Response.json({ error: "Profile data is invalid" }, { status: 409 });
+      const owned = Array.isArray(profile.owned) ? profile.owned : [];
+      if (!owned.includes(heroId)) return Response.json({ error: "Character is not owned" }, { status: 403 });
+      profile.heroProgress = profile.heroProgress && typeof profile.heroProgress === "object" && !Array.isArray(profile.heroProgress) ? profile.heroProgress : {};
+      profile.heroUpgrades = profile.heroUpgrades && typeof profile.heroUpgrades === "object" && !Array.isArray(profile.heroUpgrades) ? profile.heroUpgrades : {};
+      const progress = profile.heroProgress[heroId] && typeof profile.heroProgress[heroId] === "object" ? profile.heroProgress[heroId] : { xp: 0, skillPoints: 0 };
+      const upgrades = profile.heroUpgrades[heroId] && typeof profile.heroUpgrades[heroId] === "object" ? profile.heroUpgrades[heroId] : { power: 0, vitality: 0, guard: 0 };
+      for (const field of ["power", "vitality", "guard"]) upgrades[field] = Math.max(0, Math.floor(Number(upgrades[field]) || 0));
+      progress.xp = Math.max(0, Math.floor(Number(progress.xp) || 0));
+      progress.skillPoints = Math.max(0, Math.floor(Number(progress.skillPoints) || 0));
+      const cap = SERVER_UPGRADE_CAPS[rarity];
+      if (action === "reset") {
+        const spent = upgrades.power + upgrades.vitality + upgrades.guard;
+        progress.skillPoints += spent;
+        profile.heroUpgrades[heroId] = { power: 0, vitality: 0, guard: 0 };
+        profile.heroProgress[heroId] = progress;
+        const updatedAt = Date.now();
+        if (spent) this.recordEconomyTransaction(session.telegram_id,"hero_upgrade_reset","skill_points",spent,progress.skillPoints,{heroId},updatedAt);
+        this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+        return Response.json({ ok: true, action, refundedPoints: spent, profile, updatedAt });
+      }
+      if (action !== "upgrade" || !["power", "vitality", "guard"].includes(key)) return Response.json({ error: "Invalid upgrade action" }, { status: 400 });
+      const spent = upgrades.power + upgrades.vitality + upgrades.guard;
+      if (progress.skillPoints < 1) return Response.json({ error: "No skill points available" }, { status: 409 });
+      if (upgrades[key] >= cap) return Response.json({ error: "Upgrade cap reached" }, { status: 409 });
+      const cost = 50 * (upgrades[key] + 1);
+      const coins = Math.max(0, Math.floor(Number(profile.coins) || 0));
+      if (coins < cost) return Response.json({ error: "Not enough coins", code: "INSUFFICIENT_COINS" }, { status: 409 });
+      profile.coins = coins - cost;
+      progress.skillPoints -= 1;
+      upgrades[key] += 1;
+      profile.heroProgress[heroId] = progress;
+      profile.heroUpgrades[heroId] = upgrades;
+      const updatedAt = Date.now();
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, action, cost, cap, profile, updatedAt });
+    }
+
+    if (url.pathname === "/profile" && request.method === "PUT") {
+      // Client-supplied profile snapshots are never authoritative.
+      return Response.json(
+        { error: "Profile is read-only; client profile writes are disabled", code: "PROFILE_WRITE_DISABLED" },
+        { status: 403 },
+      );
     }
     return Response.json({ error: "Not found" }, { status: 404 });
   }
