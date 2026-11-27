@@ -6356,7 +6356,7 @@ function buyHeroUpgrade(id, key) {
   const s = playerStore.state;
   const p = s.heroProgress[id] || (s.heroProgress[id] = { xp: 0, skillPoints: 0 });
   const d = heroUpgradeData(id);
-  if (d.points < 1 || d[key] >= 40) return false;
+  if (d.points < 1 || d[key] >= (id === "pravosudie" ? 40 : 20)) return false;
   const cost = heroUpgradeCost(d[key]);
   if ((Number(s.coins) || 0) < cost) return "coins";
   s.coins -= cost;
