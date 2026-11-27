@@ -147,6 +147,11 @@ export default {
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
+    if (url.pathname === "/api/economy/transactions" && request.method === "GET") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const result = await accountRequest(env, "/economy/transactions", "GET", undefined, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
     if (url.pathname === "/api/economy/open-skin-crate" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const result = await accountRequest(env, "/economy/open-skin-crate", "POST", {}, token);
@@ -778,6 +783,8 @@ export class AccountStore {
       "CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, expires_at INTEGER NOT NULL);" +
       "CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);" +
       "CREATE TABLE IF NOT EXISTS profiles (telegram_id TEXT PRIMARY KEY, data_json TEXT NOT NULL, updated_at INTEGER NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS economy_transactions (id TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, kind TEXT NOT NULL, currency TEXT NOT NULL, amount INTEGER NOT NULL, balance_after INTEGER NOT NULL, created_at INTEGER NOT NULL, details_json TEXT NOT NULL DEFAULT '{}');" +
+      "CREATE INDEX IF NOT EXISTS economy_transactions_user_created_idx ON economy_transactions(telegram_id,created_at DESC);" +
       "CREATE TABLE IF NOT EXISTS meteor_wallets (telegram_id TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0), updated_at INTEGER NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS meteor_transactions (id TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL, balance_after INTEGER NOT NULL, status TEXT NOT NULL, provider TEXT NOT NULL DEFAULT '', provider_charge_id TEXT, created_at INTEGER NOT NULL, details_json TEXT NOT NULL DEFAULT '{}', UNIQUE(provider,provider_charge_id));" +
       "CREATE INDEX IF NOT EXISTS meteor_transactions_user_created_idx ON meteor_transactions(telegram_id,created_at DESC);" +
@@ -812,6 +819,15 @@ export class AccountStore {
     try { this.ctx.storage.sql.exec("ALTER TABLE users ADD COLUMN presence_at INTEGER NOT NULL DEFAULT 0"); } catch {}
     for (const sql of ["ALTER TABLE clans ADD COLUMN description TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN visibility TEXT NOT NULL DEFAULT 'open'","ALTER TABLE clans ADD COLUMN rating INTEGER NOT NULL DEFAULT 0"]) { try { this.ctx.storage.sql.exec(sql); } catch {} }
   }
+  recordEconomyTransaction(userId, kind, currency, amount, balanceAfter, details = {}, now = Date.now()) {
+    const id = crypto.randomUUID();
+    this.ctx.storage.sql.exec(
+      "INSERT INTO economy_transactions (id,telegram_id,kind,currency,amount,balance_after,created_at,details_json) VALUES (?,?,?,?,?,?,?,?)",
+      id, String(userId), String(kind), String(currency), Math.trunc(Number(amount) || 0),
+      Math.trunc(Number(balanceAfter) || 0), Number(now), JSON.stringify(details || {})
+    );
+    return id;
+  }
   grantSeasonReward(userId, now) {
     const date=new Date(now);date.setUTCDate(1);date.setUTCMonth(date.getUTCMonth()-1);
     const seasonId=date.toISOString().slice(0,7);
@@ -826,6 +842,8 @@ export class AccountStore {
     let profile={};try{profile=JSON.parse(row?.data_json||"{}");}catch{}
     profile.coins=Math.max(0,Number(profile.coins)||0)+reward.coins;
     profile.crystals=Math.max(0,Number(profile.crystals)||0)+reward.crystals;
+    this.recordEconomyTransaction(userId,"season_reward","coins",reward.coins,profile.coins,{seasonId,place:index+1},now);
+    this.recordEconomyTransaction(userId,"season_reward","crystals",reward.crystals,profile.crystals,{seasonId,place:index+1},now);
     profile.seasonRewards=Array.isArray(profile.seasonRewards)?profile.seasonRewards:[];
     profile.seasonRewards.unshift({seasonId,place:index+1,coins:reward.coins,crystals:reward.crystals,grantedAt:now});
     profile.seasonRewards=profile.seasonRewards.slice(0,12);
@@ -1608,7 +1626,9 @@ export class AccountStore {
       if (!profile || typeof profile !== "object" || Array.isArray(profile)) profile = {};
       if (!prior) {
         profile.coins = Math.max(0, Number(profile.coins) || 0) + 100000;
+        this.recordEconomyTransaction(session.telegram_id,"legacy_promotion","coins",100000,profile.coins,{},Date.now());
         profile.crystals = Math.max(0, Number(profile.crystals) || 0) + 100000;
+        this.recordEconomyTransaction(session.telegram_id,"legacy_promotion","crystals",100000,profile.crystals,{},Date.now());
         profile.owned = [...new Set([...(Array.isArray(profile.owned) ? profile.owned : []), "pravosudie"])];
         profile._existingPlayerGift = 1;
         const now = Date.now(), data = JSON.stringify(profile);
@@ -1625,6 +1645,13 @@ export class AccountStore {
       const ledger=this.ctx.storage.sql.exec("SELECT rating,wins,losses,matches FROM ranked_ratings WHERE user_id=?",session.telegram_id).toArray()[0];
       if(profile&&ledger)profile.rating=Number(ledger.rating)||0;
       return Response.json({ profile, updatedAt: row?.updated_at || 0 });
+    }
+    if (url.pathname === "/economy/transactions" && request.method === "GET") {
+      const rows = this.ctx.storage.sql.exec(
+        "SELECT id,kind,currency,amount,balance_after,created_at,details_json FROM economy_transactions WHERE telegram_id=? ORDER BY created_at DESC LIMIT 100",
+        session.telegram_id
+      ).toArray();
+      return Response.json({ ok:true, transactions:rows.map(row => ({ id:row.id,kind:row.kind,currency:row.currency,amount:Number(row.amount)||0,balanceAfter:Number(row.balance_after)||0,createdAt:Number(row.created_at)||0,details:(()=>{try{return JSON.parse(row.details_json||"{}");}catch{return {};}})() })) });
     }
     if (url.pathname === "/economy/open-skin-crate" && request.method === "POST") {
       const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
@@ -1647,6 +1674,8 @@ export class AccountStore {
       const isNew = !profile.skinOwned.includes(skinId);
       const duplicateCoins = isNew ? 0 : ([0, 80, 180, 400][rarity] || 80);
       if (isNew) profile.skinOwned.push(skinId); else profile.coins += duplicateCoins;
+      this.recordEconomyTransaction(session.telegram_id,"skin_crate","crystals",-cost,profile.crystals,{skinId,rarity,isNew},Date.now());
+      if (duplicateCoins) this.recordEconomyTransaction(session.telegram_id,"skin_duplicate_compensation","coins",duplicateCoins,profile.coins,{skinId,rarity},Date.now());
       const updatedAt = Date.now();
       this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
       return Response.json({ ok: true, skinId, rarity, isNew, duplicateCoins, profile, updatedAt });
@@ -1666,6 +1695,7 @@ export class AccountStore {
         const crystals = Math.max(0, Math.floor(Number(profile.crystals) || 0));
         if (crystals < 5000) return Response.json({ error: "Not enough crystals", code: "INSUFFICIENT_CRYSTALS" }, { status: 409 });
         profile.crystals = crystals - 5000;
+        this.recordEconomyTransaction(session.telegram_id,"profile_frame_purchase","crystals",-5000,profile.crystals,{frameId},Date.now());
         profile.unlockedFrames.push(frameId);
       } else if (!profile.unlockedFrames.includes(frameId)) {
         return Response.json({ error: "Frame is not unlocked by verified server progress", code: "FRAME_NOT_UNLOCKED" }, { status: 403 });
@@ -1715,6 +1745,8 @@ export class AccountStore {
       profile.sinceEpic = Math.max(0, Math.floor(Number(profile.sinceEpic) || 0));
       profile.sinceLeg = Math.max(0, Math.floor(Number(profile.sinceLeg) || 0));
       profile.coins = coins - cost;
+      this.recordEconomyTransaction(session.telegram_id,"hero_upgrade","coins",-cost,profile.coins,{heroId,key},Date.now());
+      let duplicateCharacterCount = 0;
       profile.crystals = Math.max(0, Math.floor(Number(profile.crystals) || 0));
       profile.accountXp = Math.max(0, Math.floor(Number(profile.accountXp) || 0)) + count * 25;
       profile.summons += count;
@@ -1735,10 +1767,12 @@ export class AccountStore {
         const id = pool[Math.floor(randomUnit() * pool.length)];
         const isNew = !profile.owned.includes(id);
         if (isNew) profile.owned.push(id);
-        else profile.crystals += 5;
+        else { profile.crystals += 5; duplicateCharacterCount++; }
         rewards.push({ id, rarity, isNew });
       }
       const updatedAt = Date.now();
+      this.recordEconomyTransaction(session.telegram_id,"character_crate","coins",-cost,profile.coins,{count,rewards},updatedAt);
+      if (duplicateCharacterCount) this.recordEconomyTransaction(session.telegram_id,"character_duplicate_compensation","crystals",duplicateCharacterCount*5,profile.crystals,{count:duplicateCharacterCount},updatedAt);
       this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
       return Response.json({ ok: true, count, cost, rewards, profile, updatedAt });
     }
@@ -1771,6 +1805,7 @@ export class AccountStore {
         profile.heroUpgrades[heroId] = { power: 0, vitality: 0, guard: 0 };
         profile.heroProgress[heroId] = progress;
         const updatedAt = Date.now();
+        if (spent) this.recordEconomyTransaction(session.telegram_id,"hero_upgrade_reset","skill_points",spent,progress.skillPoints,{heroId},updatedAt);
         this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
         return Response.json({ ok: true, action, refundedPoints: spent, profile, updatedAt });
       }
