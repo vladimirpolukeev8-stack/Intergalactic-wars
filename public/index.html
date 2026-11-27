@@ -14162,8 +14162,13 @@ function toggleTgt() {
 }
 function bExit() {
   lobbyQueueResumeAllowed = false;
-  if (socialStore.roomSnapshot?.room) {
-    socialRequest("/rooms/leave", {}).then(() => { socialStore.roomSnapshot = { room: null, invites: [], publicRooms: [] }; }).catch(() => {});
+  const activePartyRoom = socialStore.roomSnapshot?.room;
+  if (activePartyRoom) {
+    const isPartyLeader = String(activePartyRoom.leaderId) === String(window.__igwAccount?.id || "");
+    socialRequest(isPartyLeader ? "/rooms/disband" : "/rooms/leave", {}).then(() => {
+      socialStore.roomSnapshot = { room: null, invites: [], publicRooms: [] };
+      socialStore.partyQueueConnecting.delete(String(activePartyRoom.id));
+    }).catch(() => {});
   }
   const session = battleStore.onlineSession;
   if (session.ws) {
