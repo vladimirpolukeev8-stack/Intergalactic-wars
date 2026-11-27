@@ -6357,29 +6357,37 @@ function heroEffectiveStats(id) {
   const armor = Math.min(200, Math.min(140, d.armor || 0) + (lv - 1) * 2 + up.guard * 4);
   return { hp: Math.round(hp), dmg: Math.round(dmg * 10) / 10, speed, range: d.range, armor };
 }
-function buyHeroUpgrade(id, key) {
-  if (!["power", "vitality", "guard"].includes(key)) return false;
-  const s = playerStore.state;
-  const p = s.heroProgress[id] || (s.heroProgress[id] = { xp: 0, skillPoints: 0 });
-  const d = heroUpgradeData(id);
-  const cap = heroUpgradeCap(id);
-  if (d.points < 1 || d[key] >= cap) return false;
-  const cost = heroUpgradeCost(d[key]);
-  if ((Number(s.coins) || 0) < cost) return "coins";
-  s.coins -= cost;
-  p.skillPoints = d.points - 1;
-  s.heroUpgrades[id][key] = d[key] + 1;
-  save();
-  return true;
+async function cloudHeroUpgrade(action, id, key) {
+  if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  const response = await fetch(CLOUD_API + "/api/economy/hero-upgrade", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+    body: JSON.stringify({ action, heroId: id, key })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok || !data.profile) throw new Error(data.error || "Сервер отклонил операцию");
+  playerStore.state = normalizeState(data.profile, MAX_STAGE);
+  playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+  try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+  return data;
 }
-function resetHeroUpgrades(id) {
-  const s = playerStore.state;
-  const p = s.heroProgress[id] || (s.heroProgress[id] = { xp: 0, skillPoints: 0 });
-  const d = heroUpgradeData(id), spent = d.power + d.vitality + d.guard;
-  s.heroUpgrades[id] = { power: 0, vitality: 0, guard: 0 };
-  p.skillPoints = d.points + spent;
-  save();
-  return spent;
+async function buyHeroUpgrade(id, key) {
+  if (!["power", "vitality", "guard"].includes(key)) return false;
+  try {
+    await cloudHeroUpgrade("upgrade", id, key);
+    return true;
+  } catch (error) {
+    return error.message === "Not enough coins" || error.code === "INSUFFICIENT_COINS" ? "coins" : false;
+  }
+}
+async function resetHeroUpgrades(id) {
+  try {
+    const result = await cloudHeroUpgrade("reset", id);
+    return Number(result.refundedPoints) || 0;
+  } catch (error) {
+    console.warn("Server rejected upgrade reset:", error);
+    return false;
+  }
 }
 
 // public/client/entities/player/model/tasks.js
@@ -6670,22 +6678,10 @@ async function initializeTelegramAccount() {
     const remote = await response.json();
     if (remote.profile && typeof remote.profile === "object") {
       const cloudTime = Number(remote.updatedAt) || 0;
-      const localTime = Number(playerStore.state._cloudUpdatedAt) || 0;
-      if (cloudTime > localTime) {
-        playerStore.state = normalizeState(remote.profile, MAX_STAGE);
-        playerStore.state._cloudUpdatedAt = cloudTime;
-        localStorage.setItem("igw4", JSON.stringify(playerStore.state));
-        const marker2 = "igw_cloud_restore_reload";
-        if (sessionStorage.getItem(marker2) !== String(cloudTime)) {
-          sessionStorage.setItem(marker2, String(cloudTime));
-          location.reload();
-          return;
-        }
-      } else {
-        await putCloudProfile();
-      }
-    } else {
-      await putCloudProfile();
+      // Once authenticated, the server snapshot is the only source of progression.
+      playerStore.state = normalizeState(remote.profile, MAX_STAGE);
+      playerStore.state._cloudUpdatedAt = cloudTime;
+      localStorage.setItem("igw4", JSON.stringify(playerStore.state));
     }
     const promoResponse = await fetch(CLOUD_API + "/api/profile/promotion", {
       method: "POST",
@@ -8561,8 +8557,9 @@ function renderCharacterDetail(id, keepSkins) {
     const u = upData, names = { power: "СИЛА · +4% УРОНА", vitality: "ЖИВУЧЕСТЬ · +5% ЗДОРОВЬЯ", guard: "ЗАЩИТА · +4 БРОНИ" }, v = u[k], cost = heroUpgradeCost(v);
     return '<div class="kv"><span class="mut">' + names[k] + "</span><b>" + v + '/' + upgradeCap + '</b></div><div class="taskBar"><i style="width:' + (v / upgradeCap * 100) + '%"></i></div><button class="btn" data-upgrade="' + k + '" style="margin-top:7px" ' + (!isOwned || u.points < 1 || v >= upgradeCap ? "disabled" : "") + ">УЛУЧШИТЬ · 1 ОЧКО · " + cost + " МОНЕТ</button>";
   }).join("") + '<button class="btn" id="resetHeroUpgrades" style="margin-top:10px;border-color:rgba(255,180,90,.45)" ' + (!isOwned || upData.power + upData.vitality + upData.guard === 0 ? "disabled" : "") + ">СБРОСИТЬ ВЛОЖЕНИЯ · ВЕРНУТЬ " + (upData.power + upData.vitality + upData.guard) + ' ОЧКОВ</button><div class="mut" style="margin-top:6px;font-size:11px">Монеты за ранее купленные улучшения не возвращаются.</div></div><div style="margin-top:16px"><div class="mut">УЛЬТИМАТИВНЫЙ НАВЫК</div><b>' + d.skill.name + '</b><div class="mut" style="margin-top:11px">ПАССИВНАЯ СПОСОБНОСТЬ</div><div style="font-size:12px;margin-top:3px">' + d.passive + '</div></div><div class="detailActions"><button class="btn ' + (!isOwned || inTeam ? "" : "primary") + '" id="detailTeamAction" ' + (!isOwned ? "disabled" : "") + ">" + (!isOwned ? "БОЕЦ НЕ ПОЛУЧЕН" : inTeam ? "УБРАТЬ ИЗ ОТРЯДА" : "ДОБАВИТЬ В ОТРЯД") + '</button><button class="btn" id="detailSkinsToggle">ОБЛИКИ</button></div><div class="mut" style="margin-top:12px">Текущий облик: <b style="color:var(--text)">' + (sk ? sk.name : "Стандартный") + '</b></div></div></div><div id="detailSkinPanel" class="card glass" style="margin-top:16px;display:' + (detailSkinOpen ? "block" : "none") + '"><div class="hRow" style="margin-bottom:4px"><div><h2>ОБЛИКИ</h2><div class="sub">Все варианты этого персонажа · выбор доступен для полученных обликов</div></div></div><button class="btn" id="detailDefaultSkin">СТАНДАРТНЫЙ ОБЛИК</button><div class="detailSkinGrid">' + cards + "</div></div>";
-  document.querySelectorAll("[data-upgrade]").forEach((b) => b.onclick = () => {
-    const result = buyHeroUpgrade(id, b.dataset.upgrade);
+  document.querySelectorAll("[data-upgrade]").forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    const result = await buyHeroUpgrade(id, b.dataset.upgrade);
     if (result === "coins") {
       say2("НЕ ХВАТАЕТ МОНЕТ");
       return;
@@ -8577,8 +8574,10 @@ function renderCharacterDetail(id, keepSkins) {
     say2("УЛУЧШЕНИЕ КУПЛЕНО");
   });
   const resetUp = $("#resetHeroUpgrades");
-  if (resetUp) resetUp.onclick = () => {
-    const refunded = resetHeroUpgrades(id);
+  if (resetUp) resetUp.onclick = async () => {
+    resetUp.disabled = true;
+    const refunded = await resetHeroUpgrades(id);
+    if (refunded === false) { say2("СЕРВЕР НЕ ПРИНЯЛ СБРОС"); renderCharacterDetail(id, detailSkinOpen); return; }
     if (detailCallbacks.onFeaturedChanged) detailCallbacks.onFeaturedChanged();
     renderCharacterDetail(id, detailSkinOpen);
     renderCur();
