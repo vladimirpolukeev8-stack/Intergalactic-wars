@@ -147,6 +147,15 @@ export default {
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
+    if (url.pathname === "/api/economy/open-crate" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const raw = await request.text();
+      if (raw.length > 1024) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const result = await accountRequest(env, "/economy/open-crate", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+
     if (url.pathname === "/api/economy/hero-upgrade" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
       const raw = await request.text();
@@ -1593,6 +1602,57 @@ export class AccountStore {
       if(profile&&ledger)profile.rating=Number(ledger.rating)||0;
       return Response.json({ profile, updatedAt: row?.updated_at || 0 });
     }
+    if (url.pathname === "/economy/open-crate" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const count = Number(body?.count);
+      if (![1, 10].includes(count)) return Response.json({ error: "Invalid crate count" }, { status: 400 });
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) return Response.json({ error: "Profile data is invalid" }, { status: 409 });
+      const cost = count === 1 ? 100 : 900;
+      const coins = Math.max(0, Math.floor(Number(profile.coins) || 0));
+      if (coins < cost) return Response.json({ error: "Not enough coins", code: "INSUFFICIENT_COINS" }, { status: 409 });
+      const pools = {};
+      for (const [id, rarity] of Object.entries(SERVER_HERO_RARITY)) (pools[rarity] ||= []).push(id);
+      if ([1, 2, 3, 4, 5, 6].some(r => !pools[r]?.length)) return Response.json({ error: "Character roster is incomplete" }, { status: 503 });
+      const randomUnit = () => {
+        const value = new Uint32Array(1);
+        crypto.getRandomValues(value);
+        return value[0] / 4294967296;
+      };
+      profile.owned = Array.isArray(profile.owned) ? profile.owned : [];
+      profile.summons = Math.max(0, Math.floor(Number(profile.summons) || 0));
+      profile.sinceEpic = Math.max(0, Math.floor(Number(profile.sinceEpic) || 0));
+      profile.sinceLeg = Math.max(0, Math.floor(Number(profile.sinceLeg) || 0));
+      profile.coins = coins - cost;
+      profile.crystals = Math.max(0, Math.floor(Number(profile.crystals) || 0));
+      profile.accountXp = Math.max(0, Math.floor(Number(profile.accountXp) || 0)) + count * 25;
+      profile.summons += count;
+      const rewards = [];
+      for (let i = 0; i < count; i++) {
+        const roll = randomUnit() * 100;
+        let rarity = roll < 0.3 ? 6 : roll < 50 ? 1 : roll < 85 ? 2 : roll < 95 ? 3 : roll < 99 ? 4 : 5;
+        if (rarity !== 6) {
+          profile.sinceEpic++;
+          profile.sinceLeg++;
+          if (profile.sinceLeg >= 50) rarity = 4;
+          else if (profile.sinceEpic >= 15 && rarity < 3) rarity = 3;
+        }
+        if (rarity >= 3) profile.sinceEpic = 0;
+        if (rarity >= 4) profile.sinceLeg = 0;
+        const pool = pools[rarity];
+        const id = pool[Math.floor(randomUnit() * pool.length)];
+        const isNew = !profile.owned.includes(id);
+        if (isNew) profile.owned.push(id);
+        else profile.crystals += 5;
+        rewards.push({ id, rarity, isNew });
+      }
+      const updatedAt = Date.now();
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, count, cost, rewards, profile, updatedAt });
+    }
+
     if (url.pathname === "/economy/hero-upgrade" && request.method === "POST") {
       const body = await request.json().catch(() => null);
       if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "Invalid request" }, { status: 400 });
