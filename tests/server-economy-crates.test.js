@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { applyCharacterCratePity } from "../src/character-crate-rules.js";
 
 const source = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
 const client = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
@@ -36,7 +37,7 @@ test("profile frame purchases and equip actions require server-owned state", () 
 test("character crate preserves the configured secret drop and pity distribution", () => {
   assert.match(source, /const secretDrop = randomUnit\(\) < 0\.003/);
   assert.match(source, /secretDrop \? 6 : roll < 49\.7 \? 1 : roll < 84\.7 \? 2 : roll < 94\.7 \? 3 : roll < 98\.7 \? 4 : 5/);
-  assert.match(source, /if \(profile\.sinceLeg >= 50\) rarity = 4/);
+  assert.match(source, /rarity = applyCharacterCratePity\(profile, rarity\)/);
   assert.match(source, /profile\.sinceEpic >= 15 && rarity < 3/);
 });
 test("crate reward events still refresh achievement and task checks", () => {
@@ -50,7 +51,10 @@ test("server records economy mutations in a per-account audit ledger", () => {
   assert.match(source, /character_crate/);
   assert.match(source, /skin_crate/);
   assert.match(source, /profile_frame_purchase/);
-  assert.match(source, /hero_upgrade/);
+  const upgradeStart = source.indexOf('url.pathname === "/economy/hero-upgrade"');
+  const upgradeHandler = source.slice(upgradeStart, source.indexOf('url.pathname === "/economy/', upgradeStart + 20));
+  assert.match(upgradeHandler, /recordEconomyTransaction\([\s\S]{0,180}"hero_upgrade"/);
+  assert.match(upgradeHandler, /transactionSync\([\s\S]{0,500}UPDATE profiles SET data_json/);
   assert.match(source, /legacy_promotion/);
   assert.match(source, /season_reward/);
   assert.match(source, /url\.pathname === "\/economy\/transactions"/);
@@ -71,4 +75,37 @@ test("every economy API proxy strips a Bearer prefix correctly", () => {
     const snippet = source.slice(start, start + 650);
     assert.match(snippet, /replace\(\/\^Bearer\\s\+\/i/);
   }
+});
+
+
+test("legendary pity never downgrades mythic or secret drops", () => {
+  const mythic = { sinceLeg: 50, sinceEpic: 15 };
+  assert.equal(applyCharacterCratePity(mythic, 5), 5);
+  assert.equal(mythic.sinceLeg, 0);
+  assert.equal(mythic.sinceEpic, 0);
+
+  const secret = { sinceLeg: 50, sinceEpic: 15 };
+  assert.equal(applyCharacterCratePity(secret, 6), 6);
+  assert.equal(secret.sinceLeg, 50);
+  assert.equal(secret.sinceEpic, 15);
+});
+
+test("legendary pity raises lower drops and epic pity raises ordinary drops", () => {
+  const legendary = { sinceLeg: 50, sinceEpic: 20 };
+  assert.equal(applyCharacterCratePity(legendary, 2), 4);
+  assert.equal(legendary.sinceLeg, 0);
+  assert.equal(legendary.sinceEpic, 0);
+
+  const epic = { sinceLeg: 10, sinceEpic: 15 };
+  assert.equal(applyCharacterCratePity(epic, 1), 3);
+  assert.equal(epic.sinceEpic, 0);
+  assert.equal(epic.sinceLeg, 10);
+});
+
+test("hero upgrade UI restores the button after an API failure", () => {
+  const start = client.indexOf('document.querySelectorAll("[data-upgrade]")');
+  const handler = client.slice(start, client.indexOf('const resetUp', start));
+  assert.match(handler, /try\s*\{/);
+  assert.match(handler, /finally\s*\{[\s\S]*b\.isConnected[\s\S]*b\.disabled = false/);
+  assert.match(handler, /catch\s*\(error\)/);
 });
