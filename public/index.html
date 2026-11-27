@@ -64,6 +64,8 @@ background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
 .chip.rate svg{color:var(--good)}
 .tbRight{display:flex;align-items:center;gap:10px}
 .iconBtn{width:42px;height:42px;border-radius:13px;background:var(--glassBg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;transition:.15s;box-shadow:inset 0 1px 0 rgba(255,255,255,.07);color:var(--text)}
+.topProfileWrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto}.topProfileButton{width:48px;height:48px;border-radius:15px;border:1px solid rgba(160,177,255,.4);background:#101a38;display:grid;place-items:center;padding:5px;cursor:pointer}.topProfileAvatar{width:100%;height:100%;border-radius:11px;background:#1a2447;display:grid;place-items:center;position:relative;font-size:20px;color:#e8dcff;overflow:visible}.topProfileAvatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}.topProfileAvatar[class*="profile-frame-"]::before{content:"";position:absolute;inset:-3px;border:1px solid currentColor;border-radius:inherit;pointer-events:none;box-shadow:0 0 9px currentColor}.topProfileAvatar[class*="profile-frame-"]::after{content:"✦";position:absolute;top:-7px;left:50%;transform:translateX(-50%);font-size:9px;color:currentColor}.topProfileMeta{display:flex;flex-direction:column;align-items:center;gap:1px;font:800 8px Unbounded;color:#d9d1ff;line-height:1.25;white-space:nowrap}.topProfileMeta span:last-child{font-size:7px;color:#aebbe2}
+button,.btn,#tabbar button,#snav button{background-color:#0b1430!important}
 .iconBtn:hover{border-color:rgba(255,122,26,.45);color:var(--acc2)}
 .iconBtn:active{transform:scale(.92)}
 .iconBtn.on{border-color:rgba(255,122,26,.5);color:var(--acc2)}
@@ -222,7 +224,7 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 .rankedProgressTrack>div{height:100%;border-radius:20px;background:linear-gradient(90deg,#328dff,#62cfff,#b2edff);box-shadow:0 0 18px rgba(76,180,255,.7);transition:width 1.8s cubic-bezier(.16,.72,.22,1)}
 .rankedMmrValue{text-align:center;font-size:18px;font-weight:900;letter-spacing:.3px;margin-top:2px}.rankedMmrDelta{text-align:center;color:#83e7b3;font-weight:900;font-size:18px;margin-top:4px}.rankedDamageCard{margin-top:10px;padding:12px}.rankedDamageRow{display:flex;align-items:center;gap:10px;padding:8px 9px;border:1px solid rgba(170,190,255,.13);border-radius:12px;margin-top:7px;background:rgba(255,255,255,.025)}.rankedDamageRow> b{margin-left:auto;font:800 12px Unbounded}.rankedDamageAvatar{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(110,130,210,.2);font-weight:900}.rankedDamageName{font-size:11px;font-weight:800}.rankedDamageRow.mvp{border-color:rgba(255,207,95,.75);background:linear-gradient(90deg,rgba(255,190,65,.2),rgba(255,255,255,.04));box-shadow:0 0 18px rgba(255,190,65,.2)}.mvpTag{display:inline-block;margin-left:8px;padding:3px 7px;border-radius:7px;background:linear-gradient(135deg,#ffe59b,#d79b36);color:#281800;font:900 9px Unbounded;box-shadow:0 0 12px rgba(255,204,92,.6)}
 #modal .box.ranked-result-loss .rankedMmrDelta{color:#ff9b9e}
-#matchCountdown{position:fixed;inset:0;z-index:58;display:flex;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(ellipse at center,rgba(12,31,66,.68),rgba(3,7,17,.82));backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+#matchCountdown{position:fixed;inset:0;z-index:58;display:flex;align-items:center;justify-content:center;pointer-events:auto;background:radial-gradient(ellipse at center,rgba(12,31,66,.68),rgba(3,7,17,.82));backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
 #matchCountdown .countdownCore{width:min(230px,62vw);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid rgba(123,194,255,.72);background:radial-gradient(circle,rgba(38,112,203,.3),rgba(6,17,40,.92));box-shadow:0 0 50px rgba(57,151,255,.42),inset 0 0 30px rgba(82,166,255,.2);color:#eaf6ff;text-align:center}
 #matchCountdown strong{font:800 72px 'Unbounded';line-height:1;text-shadow:0 0 24px rgba(94,190,255,.8)}
 #matchCountdown span{font:800 10px 'Manrope';letter-spacing:2px;margin-top:12px}
@@ -337,7 +339,7 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 .rc .face{width:100%;height:210px;border-radius:0;border:none;box-shadow:none;background:linear-gradient(180deg,rgba(24,35,68,.45),rgba(5,8,20,.9))}
 .rc .face img{object-fit:contain;object-position:center bottom;padding:8px 10px}
 .rc .body{padding:12px 13px 14px}
-.rc .nm{font-size:12.5px;font-weight:800;letter-spacing:.8px;font-family:'Unbounded'}
+.rc .nm{font-size:10.5px;font-weight:800;letter-spacing:.65px;font-family:'Unbounded';text-align:center;line-height:1.25;min-height:14px;display:flex;align-items:center;justify-content:center}.slot.team-slot-select{font:inherit}.slot.team-slot-select.selected{border:2px solid #a77aff;background:linear-gradient(145deg,#30205d,#17112f);color:#fff;box-shadow:0 0 0 2px rgba(167,122,255,.25),0 0 22px rgba(145,91,255,.65)}
 .rc .tp{color:var(--muted);font-size:9.5px;letter-spacing:1.4px;margin-top:5px}
 .rc.sel{border-color:var(--acc);box-shadow:0 0 0 1px rgba(255,122,26,.5),0 12px 34px -18px rgba(255,122,26,.7)}
 .rc.sel::after{content:'В ОТРЯДЕ';position:absolute;top:10px;left:10px;font-size:8.5px;letter-spacing:1.6px;font-weight:800;color:#160a01;background:linear-gradient(135deg,var(--acc),var(--acc2));border-radius:999px;padding:5px 9px;box-shadow:0 6px 18px -6px rgba(255,122,26,.8);z-index:2}
@@ -853,11 +855,11 @@ body.gfx-low .glass,body.gfx-low #sidebar,body.gfx-low #topbar,body.gfx-low #tab
 
 <div id="main">
 <header id="topbar">
-<button class="iconBtn" data-go="profile" title="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c2-4 6-5 8-5s6 1 8 5"/></svg></button>
+<div class="topProfileWrap"><button class="topProfileButton" id="topProfileButton" data-go="profile" title="Профиль"><span id="topProfileAvatar" class="topProfileAvatar">✦</span></button><div class="topProfileMeta"><span id="topProfileLevel">УР. 1</span><span id="topProfileRank">БРОНЗА</span></div></div>
 <div class="cur">
 <div class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span id="cCoins">0</span></div>
 <div class="chip gem"><svg viewBox="0 0 24 24"><path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12"/></svg><span id="cCry">0</span></div><div class="chip meteor"><span aria-hidden="true">☄️</span><span id="cMeteor">—</span></div>
-<div class="chip rate"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-4 8-7 9-3-1-7-4-7-9V6z"/></svg><span id="cRate">1000</span></div><div class="chip playerLevelChip"><span>УР.</span><b id="accountLevelValue">1</b></div>
+<div class="chip rate"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-4 8-7 9-3-1-7-4-7-9V6z"/></svg><span id="cRate">1000</span></div>
 </div>
 
 <div class="tbRight"><button class="iconBtn meteorShopBtn" data-go="meteor-shop" title="Магазин Метеоров" aria-label="Магазин Метеоров"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.1 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M9 8l1.5 3 2-2 2 2L16 8"/></svg></button><button class="iconBtn settingsGear" data-go="settings" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z"/></svg></button></div>
@@ -6905,6 +6907,7 @@ function lobbyMemberHtml(member, room) {
   }).join("");
   return '<div class="lobbyMember"><div class="socialAvatar ' + profileFrameClass(member.frameId) + '">' + (member.photoUrl ? '<img src="' + socialEsc(member.photoUrl) + '" alt="">' : "✦") + "</div><b>" + socialEsc(member.firstName || member.username || "Игрок") + "</b><small>" + (leader ? "ЛИДЕР" : member.ready ? "ГОТОВ" : "ОЖИДАЕТ") + '</small><div class="lobbySquadMini">' + (roster || "<small>ОТРЯД НЕ СОБРАН</small>") + "</div>" + (self ? '<button class="btn lobbyReadyBtn ' + (member.ready ? "ready" : "") + '" data-social-action="room-ready" data-value="' + (member.ready ? "0" : "1") + '">' + (member.ready ? "СНЯТЬ ГОТОВНОСТЬ" : "ГОТОВ") + "</button>" : "") + "</div>";
 }
+var lobbyQueueResumeAllowed = false;
 var lobbyRenderSeq = 0;
 async function renderLobby() {
   const seq = ++lobbyRenderSeq;
@@ -6936,7 +6939,14 @@ async function renderLobby() {
     const modeNames = { ranked: "Рейтинговый бой", team: "Командный бой", survival: "Выживание", royale: "Королевская битва", raid: "Рейд на босса", tournament: "Турнир" };
     const inviteRows = (friends.friends || []).map((u) => '<div class="lobbyFriendRow"><div class="socialAvatar">' + (u.photoUrl ? '<img src="' + socialEsc(u.photoUrl) + '" alt="">' : "✦") + "</div><div><b>" + socialEsc(u.firstName || u.username || "Игрок") + "</b><small>" + (u.online ? "В сети" : "Не в сети") + '</small></div><button class="btn" data-social-action="room-invite" data-id="' + socialEsc(u.id) + '">+</button></div>').join("") || '<div class="socialEmpty">Сначала добавь друзей в разделе «Социум».</div>';
     root.innerHTML = '<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Отряд собран — выбери режим или пригласи друзей.</div></div><span class="tag ok">' + (leader ? "ТЫ ЛИДЕР" : "В ОТРЯДЕ") + '</span></div><div class="lobbyHero"><div class="lobbyTop"><div><h2>ОТРЯД ' + String(room.id).slice(0, 8).toUpperCase() + '</h2><div class="mut">' + ({ public: "ОТКРЫТОЕ ЛОББИ", friends: "ТОЛЬКО ДЛЯ ДРУЗЕЙ", private: "ПО ПРИГЛАШЕНИЮ" }[room.visibility] || "ЛОББИ") + " · " + (room.members || []).length + "/" + roomCap + '</div></div><div class="lobbyMemberActions">' + (leader ? '<button class="btn" data-lobby-visibility>ИЗМЕНИТЬ ДОСТУП</button>' : "") + '<button class="btn" data-social-action="room-leave">ПОКИНУТЬ</button></div></div><div class="lobbyMembers">' + members + slots + '</div><div class="lobbyTop"><span class="tag">' + (room.mode ? modeNames[room.mode] || room.mode : "РЕЖИМ НЕ ВЫБРАН") + '</span><span class="mut">' + (room.members || []).filter((m) => m.ready).length + "/" + (room.members || []).length + ' ГОТОВЫ</span></div><div class="lobbyActions">' + (leader ? '<button class="btn" data-lobby-invite-open>ПРИГЛАСИТЬ</button><button class="btn" data-lobby-mode-open>РЕЖИМ</button><button class="btn primary" data-lobby-play ' + (!["queueing", "connecting"].includes(room.status) && (room.members || []).some((m) => !m.ready) ? "disabled" : "") + ">" + (["queueing", "connecting"].includes(room.status) ? "ПОИСК…" : "ИГРАТЬ") + "</button>" : '<button class="btn" disabled>ПРИГЛАШАЕТ ЛИДЕР</button><button class="btn primary" disabled>ОЖИДАЕМ ЛИДЕРА</button>') + '</div></div><div class="lobbyBelow"><section class="lobbyInfoCard"><h3>ПРИГЛАСИТЬ ДРУЗЕЙ</h3><div class="lobbyInviteList">' + inviteRows + '</div></section><section class="lobbyInfoCard"><h3>УПРАВЛЕНИЕ ОТРЯДОМ</h3><p class="mut">Лидер управляет доступом и запускает подбор. После выхода лидера управление автоматически передаётся следующему участнику.</p>' + (leader ? '<button class="btn" style="margin-top:12px" data-lobby-visibility>' + (room.visibility === "public" ? "ЗАКРЫТЬ ЛОББИ" : room.visibility === "friends" ? "ОТКРЫТЬ ДЛЯ ВСЕХ" : "ОТКРЫТЬ ЛОББИ") + "</button>" : "") + "</section></div>";
-    if (room.status === "queueing") joinPartyQueue(room);
+    if (["queueing", "connecting"].includes(room.status)) {
+      if (lobbyQueueResumeAllowed) joinPartyQueue(room);
+      else {
+        await socialRequest("/rooms/cancel", {});
+        socialStore.partyQueueConnecting.delete(String(room.id));
+        if (seq === lobbyRenderSeq && routerStore.curScreen === "menu") return renderLobby();
+      }
+    }
   } catch (error) {
     if (seq !== lobbyRenderSeq || routerStore.curScreen !== "menu") return;
     root.innerHTML = '<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Ошибка загрузки комнаты</div></div></div><div class="card glass socialError">' + socialEsc(error.message) + '<button class="btn" data-social-action="lobby-refresh">ПОВТОРИТЬ</button></div>';
@@ -6955,6 +6965,7 @@ function initLobbyEvents() {
       if (room.status === "queueing" || room.status === "connecting") {
         play.disabled = true;
         const key = String(room.id);
+        lobbyQueueResumeAllowed = false;
         socialStore.cancelledPartyQueues.add(key);
         socialStore.partyQueueConnecting.delete(key);
         try {
@@ -6991,6 +7002,7 @@ function initLobbyEvents() {
         return;
       }
       play.disabled = true;
+      lobbyQueueResumeAllowed = true;
       socialStore.cancelledPartyQueues.delete(String(room.id));
       try {
         await socialRequest("/rooms/start", { mode: room.mode });
@@ -8162,13 +8174,14 @@ function getFilteredRoster() {
   const q = teamQ.trim().toLowerCase();
   return state.owned.map(byId).filter((d) => d && (!teamFilter || d.rar === teamFilter) && (!teamRole || roleKey(d) === teamRole)).filter((d) => !q || (d.name + " " + d.title).toLowerCase().includes(q)).sort((a, b) => b.rar - a.rar || a.name.localeCompare(b.name));
 }
+var teamSelectedSlot = null;
 function renderTeam() {
   const state = playerStore.state;
   const mainCharacterId = state.team.find((id) => id && byId(id));
   const slots = [0, 1, 2].map((i) => {
     const id = state.team[i];
     if (!id) {
-      return '<div class="slot"><span style="font-size:20px;color:var(--acc2)">+</span><span style="font-size:9.5px;letter-spacing:1.6px">СЛОТ ' + (i + 1) + "</span></div>";
+      return '<button type="button" class="slot team-slot-select ' + (teamSelectedSlot === i ? "selected" : "") + '" data-team-slot="' + i + '" aria-pressed="' + (teamSelectedSlot === i ? "true" : "false") + '"><span style="font-size:20px;color:var(--acc2)">+</span><span style="font-size:9.5px;letter-spacing:1.6px">СВОБОДНО · ' + (i + 1) + "</span></button>";
     }
     const d = byId(id), isMain = id === mainCharacterId;
     return '<div class="slot filled ' + (isMain ? "main-character" : "") + '">' + face(d) + (isMain ? '<span class="mainLabel">ОСНОВНОЙ ПЕРСОНАЖ</span>' : "") + '<span class="nm">' + d.name + '</span><button class="rm" data-rm="' + i + '">' + IC.x + "</button></div>";
@@ -8177,6 +8190,10 @@ function renderTeam() {
   const rflt = ["tank", "fighter", "mage", "support"].map((r) => '<button class="btn' + (teamRole === r ? " primary" : "") + '" data-rf="' + r + '" style="padding:5px 12px;min-height:0;font-size:11px">' + ROLE_RU[r] + "</button>").join("");
   const flt = [0, 1, 2, 3, 4, 5].map((r) => '<button class="btn' + (teamFilter === r ? " primary" : "") + '" data-flt="' + r + '" style="padding:5px 12px;min-height:0;font-size:11px">' + (r ? r + "★" : "ВСЕ") + "</button>").join("");
   $("#scr-team").innerHTML = '<div class="hRow"><div><h1>ОТР<em>ЯД</em></h1><div class="sub">Ваших персонажей: ' + state.owned.length + '</div></div></div><div class="slots">' + slots + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + flt + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center">' + rflt + '<input id="teamQ" type="search" placeholder="Поиск по имени" value="' + teamQ.replace(/"/g, "&quot;") + '" style="flex:1;min-width:130px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--glassBg);color:inherit;font-size:12px"></div><div class="vgrid-meta"><div class="mut">Нажмите на бойца, чтобы открыть его подробную карточку и управление обликами.</div><span class="vgrid-badge" id="teamVBadge"></span></div><div class="roster" id="teamRosterHost"></div>';
+  document.querySelectorAll("[data-team-slot]").forEach((b) => b.onclick = () => {
+    teamSelectedSlot = Number(b.dataset.teamSlot);
+    renderTeam();
+  });
   document.querySelectorAll("[data-flt]").forEach((b) => b.onclick = () => {
     teamFilter = +b.dataset.flt;
     renderTeam();
@@ -8229,6 +8246,19 @@ function renderTeam() {
   host.addEventListener("click", (e) => {
     const b = e.target.closest("[data-pick]");
     if (!b) return;
+    if (teamSelectedSlot !== null) {
+      const id = b.dataset.pick;
+      if (state.team.includes(id)) {
+        say2("БОЕЦ УЖЕ НАХОДИТСЯ В ОТРЯДЕ");
+        return;
+      }
+      state.team[teamSelectedSlot] = id;
+      teamSelectedSlot = null;
+      save();
+      renderTeam();
+      if (teamCallbacks.onTeamChanged) teamCallbacks.onTeamChanged();
+      return;
+    }
     routerStore.activeDetailId = b.dataset.pick;
     show("char");
   });
@@ -11385,6 +11415,7 @@ function clearOnlineStartCountdown() {
   if (battleStore.onlineCountdownTimer) clearInterval(battleStore.onlineCountdownTimer);
   battleStore.onlineStartTimer = null;
   battleStore.onlineCountdownTimer = null;
+  battleStore.startLocked = false;
   document.getElementById("matchCountdown")?.remove();
 }
 function runOnlineStartCountdown(startAt, onStart) {
@@ -11395,6 +11426,16 @@ function runOnlineStartCountdown(startAt, onStart) {
     overlay.id = "matchCountdown";
     overlay.innerHTML = '<div class="countdownCore"><strong>5</strong><span>ПРИГОТОВЬТЕСЬ К БОЮ</span></div>';
     document.body.appendChild(overlay);
+  }
+  battleStore.startLocked = true;
+  if (!battleStore.startLockKeyHandler) {
+    battleStore.startLockKeyHandler = (event) => {
+      if (!battleStore.startLocked || routerStore.curScreen !== "battle") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    window.addEventListener("keydown", battleStore.startLockKeyHandler, true);
+    window.addEventListener("keyup", battleStore.startLockKeyHandler, true);
   }
   const core = overlay.querySelector(".countdownCore"), number = core.querySelector("strong");
   let previous = -1;
@@ -11409,6 +11450,7 @@ function runOnlineStartCountdown(startAt, onStart) {
     }
     if (left <= 0) {
       clearOnlineStartCountdown();
+      battleStore.startLocked = false;
       onStart();
     }
   };
@@ -11677,12 +11719,10 @@ async function connectRankedOnline(options = {}) {
         session.remoteUnits = [];
         say2("СОПЕРНИК НАЙДЕН · ПРИГОТОВЬТЕСЬ");
         const type = arenaType === "friend" ? "ranked" : arenaType;
-        runOnlineStartCountdown(Number(m.startAt) || Date.now() + 7e3, () => {
-          if (battleStore.onlineSession.ws !== ws || !session.matchedPending) return;
-          session.matchedPending = false;
-          session.active = true;
-          callbacks.onStartBattle({ type, idx: state.stage, wave: 1, online: true, onlineOpponentIds: opp, rankedOpponentIds: opp, rankedOpponentRating: m.opponent.rating, onlineArenaType: arenaType });
-        });
+        if (battleStore.onlineSession.ws !== ws || !session.matchedPending) return;
+        session.matchedPending = false;
+        session.active = true;
+        callbacks.onStartBattle({ type, idx: state.stage, wave: 1, online: true, onlineOpponentIds: opp, rankedOpponentIds: opp, rankedOpponentRating: m.opponent.rating, onlineArenaType: arenaType, onlineStartAt: Number(m.startAt) || Date.now() + 7e3 });
       } else {
         const team = Array.isArray(m.team) ? m.team : [];
         if (team.length !== (m.mode === "battle_royale" ? 6 : 3)) {
@@ -11693,12 +11733,10 @@ async function connectRankedOnline(options = {}) {
         session.peerId = null;
         session.remoteUnits = [];
         say2("КОМНАТА СОБРАНА · ПРИГОТОВЬТЕСЬ");
-        runOnlineStartCountdown(Number(m.startAt) || Date.now() + 7e3, () => {
-          if (battleStore.onlineSession.ws !== ws || !session.matchedPending) return;
-          session.matchedPending = false;
-          session.active = true;
-          callbacks.onStartBattle({ type: arenaType, idx: state.stage, wave: 1, online: true, coop: ["survival", "raid"].includes(arenaType), onlineTeam: team, onlineArenaType: arenaType });
-        });
+        if (battleStore.onlineSession.ws !== ws || !session.matchedPending) return;
+        session.matchedPending = false;
+        session.active = true;
+        callbacks.onStartBattle({ type: arenaType, idx: state.stage, wave: 1, online: true, coop: ["survival", "raid"].includes(arenaType), onlineTeam: team, onlineArenaType: arenaType, onlineStartAt: Number(m.startAt) || Date.now() + 7e3 });
       }
       return;
     }
@@ -13919,6 +13957,11 @@ function startBattle(cfg) {
   updateHints();
   SND.sfx("start");
   SND.battle(curLv);
+  if (cfg.online && cfg.onlineStartAt) {
+    runOnlineStartCountdown(Math.max(Date.now() + 5e3, Number(cfg.onlineStartAt) || 0), () => {
+      battleStore.startLocked = false;
+    });
+  }
 }
 function startStage(n) {
   if (!playerStore.state.team.some((id) => id && byId(id))) {
@@ -14118,6 +14161,15 @@ function toggleTgt() {
   say2(battleStore.lockOn ? "ЦЕЛЬ ЗАХВАЧЕНА" : "ЗАХВАТ СНЯТ");
 }
 function bExit() {
+  lobbyQueueResumeAllowed = false;
+  const activePartyRoom = socialStore.roomSnapshot?.room;
+  if (activePartyRoom) {
+    const isPartyLeader = String(activePartyRoom.leaderId) === String(window.__igwAccount?.id || "");
+    socialRequest(isPartyLeader ? "/rooms/disband" : "/rooms/leave", {}).then(() => {
+      socialStore.roomSnapshot = { room: null, invites: [], publicRooms: [] };
+      socialStore.partyQueueConnecting.delete(String(activePartyRoom.id));
+    }).catch(() => {});
+  }
   const session = battleStore.onlineSession;
   if (session.ws) {
     try {
@@ -14519,6 +14571,10 @@ function startGameLoop() {
     let dt = Math.min((now - last) / 1e3, 0.04);
     last = now;
     const battleCfg = battleStore.battleCfg, onlineSession = battleStore.onlineSession;
+    if (battleStore.startLocked) {
+      renderer.render(scene, camera);
+      return;
+    }
     if (battleCfg && battleCfg.online) sendOnlineSnapshot(now);
     if (battleStore.hitStopT > 0) {
       battleStore.hitStopT -= dt;
@@ -15536,6 +15592,13 @@ function initNavigation({ onRetrySocial } = {}) {
   registerCurrencyRenderer(() => {
     const s = playerStore.state;
     const cCoins = $("#cCoins"), cCry = $("#cCry"), cRate = $("#cRate"), lv = $("#accountLevelValue");
+    const topAvatar = $("#topProfileAvatar"), topLevel = $("#topProfileLevel"), topRank = $("#topProfileRank"), acc = window.__igwAccount || {};
+    if (topAvatar) {
+      topAvatar.className = "topProfileAvatar " + profileFrameClass(s.profileFrameId);
+      topAvatar.innerHTML = acc.photoUrl ? '<img src="' + socialEsc(acc.photoUrl) + '" alt="">' : "✦";
+    }
+    if (topLevel) topLevel.textContent = "УР. " + accountLevelData().level;
+    if (topRank) topRank.textContent = rankForRating(s.rating).name;
     if (cCoins) cCoins.textContent = s.coins;
     if (cCry) cCry.textContent = s.crystals;
     if (cRate) cRate.textContent = s.rating;

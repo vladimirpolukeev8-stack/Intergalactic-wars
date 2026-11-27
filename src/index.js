@@ -842,6 +842,16 @@ export class AccountStore {
         this.ctx.storage.sql.exec("UPDATE party_rooms SET updated_at=? WHERE id=?",now,roomId);
         return Response.json({ ok:true, room:roomCard(roomId) });
       }
+      if (path === "/social/rooms/disband" && request.method === "POST") {
+        const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
+        if (!membership) return Response.json({ error:"Ты не состоишь в лобби" }, { status:404 });
+        const room = this.ctx.storage.sql.exec("SELECT leader_id FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
+        if (!room || room.leader_id !== me) return Response.json({ error:"Только лидер может расформировать лобби" }, { status:403 });
+        this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=?",membership.room_id);
+        this.ctx.storage.sql.exec("DELETE FROM party_members WHERE room_id=?",membership.room_id);
+        this.ctx.storage.sql.exec("DELETE FROM party_rooms WHERE id=?",membership.room_id);
+        return Response.json({ ok:true, disbanded:true });
+      }
       if (path === "/social/rooms/leave" && request.method === "POST") {
         const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
         if (!membership) return Response.json({ error:"Ты не состоишь в лобби" }, { status:404 });
