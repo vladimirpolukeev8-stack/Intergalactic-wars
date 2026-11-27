@@ -623,6 +623,12 @@ export class AccountStore {
       return Response.json({ok:true});
     }
     if (url.pathname === "/ranked/report" && request.method === "POST") {
+      // Defense in depth: no result-report endpoint may mutate MMR until
+      // the server can independently validate the complete combat outcome.
+      return Response.json(
+        { error: "Ranked settlement is disabled pending server-side battle validation", code: "SERVER_RESULT_VALIDATION_REQUIRED" },
+        { status: 403 },
+      );
       const body = await request.json().catch(() => ({}));
       const matchId = String(body.matchId || ""), userId = String(body.userId || ""), result = String(body.result || "");
       let mainCharacterId=String(body.mainCharacterId||"").slice(0,100);
