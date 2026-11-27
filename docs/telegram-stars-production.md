@@ -79,6 +79,37 @@ curl -X POST "https://api.telegram.org/bot<TOKEN>/setWebhook" \
 Если у бота уже был webhook на другой сервис, Telegram разрешает только один:
 сначала проверь `getWebhookInfo`.
 
+### Автоматическая настройка в CI (используется в этом репозитории)
+
+Workflow `deploy-online-worker.yml` на каждый деплой в `main`:
+
+1. публикует `TELEGRAM_WEBHOOK_SECRET` из GitHub Secrets как секрет Worker;
+2. читает `getWebhookInfo`, печатает текущий URL;
+3. если webhook пустой или уже указывает на
+   `https://intergalactic-wars-online.vladimirpolukeev8.workers.dev/api/telegram/webhook`,
+   вызывает `setWebhook` с этим секретом; **чужой webhook не перезаписывает**;
+4. деплоит Worker.
+
+Боевые адреса:
+
+- Worker: `https://intergalactic-wars-online.vladimirpolukeev8.workers.dev`
+- Webhook: `https://intergalactic-wars-online.vladimirpolukeev8.workers.dev/api/telegram/webhook`
+- Бот: `@Intergalacticwarsbot` (id `9029931150`) — звёзды идут владельцу этого бота.
+
+Включение/выключение оплаты — одна строка в `wrangler.toml`:
+
+```toml
+[vars]
+METEOR_PAYMENTS_ENABLED = "true"   # "false" или удалить блок = выключено
+```
+
+После пуша в `main` workflow сам передеплоит Worker. Проверка:
+
+```bash
+curl -s https://intergalactic-wars-online.vladimirpolukeev8.workers.dev/health
+# meteorPayments: { enabled: true, botTokenConfigured: true, webhookSecretConfigured: true }
+```
+
 ## Проверка перед включением
 
 - [ ] Владелец бота совершеннолетний и принимает правила Telegram для платежей.

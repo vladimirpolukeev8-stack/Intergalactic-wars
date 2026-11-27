@@ -4,6 +4,7 @@ compatibility_date = "2026-10-01"
 
 # Telegram Stars payments stay off unless this is "true" AND both
 # TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET secrets are set.
+# The deploy workflow installs both Worker secrets and registers the webhook.
 # See docs/telegram-stars-production.md before enabling.
 # [vars]
 # METEOR_PAYMENTS_ENABLED = "true"
