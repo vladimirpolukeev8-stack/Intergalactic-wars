@@ -152,6 +152,14 @@ export default {
       const result = await accountRequest(env, "/economy/open-skin-crate", "POST", {}, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
+    if (url.pathname === "/api/economy/profile-frame" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const raw = await request.text();
+      if (raw.length > 1024) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const result = await accountRequest(env, "/economy/profile-frame", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
     if (url.pathname === "/api/economy/equip-skin" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const raw = await request.text();
@@ -757,6 +765,7 @@ const SERVER_HERO_RARITY = Object.freeze({
 });
 const SERVER_UPGRADE_CAPS = Object.freeze([0, 10, 18, 26, 34, 42, 50]);
 const SERVER_SKIN_CATALOG = Object.freeze({"kael_s1":{"charId":"kael","rar":1},"kael_s2":{"charId":"kael","rar":2},"kael_s3":{"charId":"kael","rar":3},"vega_s1":{"charId":"vega","rar":1},"vega_s2":{"charId":"vega","rar":2},"vega_s3":{"charId":"vega","rar":3},"dorn_s1":{"charId":"dorn","rar":1},"dorn_s2":{"charId":"dorn","rar":2},"dorn_s3":{"charId":"dorn","rar":3},"echo_s1":{"charId":"echo","rar":1},"echo_s2":{"charId":"echo","rar":2},"echo_s3":{"charId":"echo","rar":3},"lyra_s1":{"charId":"lyra","rar":1},"lyra_s2":{"charId":"lyra","rar":2},"lyra_s3":{"charId":"lyra","rar":3},"borr_s1":{"charId":"borr","rar":1},"borr_s2":{"charId":"borr","rar":2},"borr_s3":{"charId":"borr","rar":3},"mira_s1":{"charId":"mira","rar":1},"mira_s2":{"charId":"mira","rar":2},"mira_s3":{"charId":"mira","rar":3},"nyx_s1":{"charId":"nyx","rar":1},"nyx_s2":{"charId":"nyx","rar":2},"nyx_s3":{"charId":"nyx","rar":3},"sol_s1":{"charId":"sol","rar":1},"sol_s2":{"charId":"sol","rar":2},"sol_s3":{"charId":"sol","rar":3},"atlas_s1":{"charId":"atlas","rar":1},"atlas_s2":{"charId":"atlas","rar":2},"atlas_s3":{"charId":"atlas","rar":3},"spider_s1":{"charId":"spider","rar":1},"spider_s2":{"charId":"spider","rar":2},"spider_s3":{"charId":"spider","rar":3},"sonic_s1":{"charId":"sonic","rar":1},"sonic_s2":{"charId":"sonic","rar":2},"sonic_s3":{"charId":"sonic","rar":3},"katniss_s1":{"charId":"katniss","rar":1},"katniss_s2":{"charId":"katniss","rar":2},"katniss_s3":{"charId":"katniss","rar":3},"shrek_s1":{"charId":"shrek","rar":1},"shrek_s2":{"charId":"shrek","rar":2},"shrek_s3":{"charId":"shrek","rar":3},"saitama_s1":{"charId":"saitama","rar":1},"saitama_s2":{"charId":"saitama","rar":2},"saitama_s3":{"charId":"saitama","rar":3},"vader_s1":{"charId":"vader","rar":1},"vader_s2":{"charId":"vader","rar":2},"vader_s3":{"charId":"vader","rar":3},"kratos_s1":{"charId":"kratos","rar":1},"kratos_s2":{"charId":"kratos","rar":2},"kratos_s3":{"charId":"kratos","rar":3},"kirby_s1":{"charId":"kirby","rar":1},"kirby_s2":{"charId":"kirby","rar":2},"kirby_s3":{"charId":"kirby","rar":3}});
+const SERVER_PROFILE_FRAMES = Object.freeze({ violet: false, amethyst: false, inferno: false, champion: false, veteran: false, collector: false, master: false, conqueror: false, eternal: false, crystal: true });
 
 export class AccountStore {
   constructor(ctx) {
@@ -1641,6 +1650,30 @@ export class AccountStore {
       const updatedAt = Date.now();
       this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
       return Response.json({ ok: true, skinId, rarity, isNew, duplicateCoins, profile, updatedAt });
+    }
+    if (url.pathname === "/economy/profile-frame" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const frameId = String(body?.frameId || ""), action = String(body?.action || "");
+      if (!(frameId in SERVER_PROFILE_FRAMES) || !["purchase", "equip"].includes(action)) return Response.json({ error: "Invalid frame action" }, { status: 400 });
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) return Response.json({ error: "Profile data is invalid" }, { status: 409 });
+      profile.unlockedFrames = Array.isArray(profile.unlockedFrames) ? profile.unlockedFrames : [];
+      if (action === "purchase") {
+        if (SERVER_PROFILE_FRAMES[frameId] !== true) return Response.json({ error: "Frame is earned through verified achievements, not purchased", code: "FRAME_REQUIRES_VERIFIED_PROGRESS" }, { status: 403 });
+        if (profile.unlockedFrames.includes(frameId)) return Response.json({ error: "Frame already unlocked" }, { status: 409 });
+        const crystals = Math.max(0, Math.floor(Number(profile.crystals) || 0));
+        if (crystals < 5000) return Response.json({ error: "Not enough crystals", code: "INSUFFICIENT_CRYSTALS" }, { status: 409 });
+        profile.crystals = crystals - 5000;
+        profile.unlockedFrames.push(frameId);
+      } else if (!profile.unlockedFrames.includes(frameId)) {
+        return Response.json({ error: "Frame is not unlocked by verified server progress", code: "FRAME_NOT_UNLOCKED" }, { status: 403 });
+      }
+      profile.profileFrameId = frameId;
+      const updatedAt = Date.now();
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, action, profile, updatedAt });
     }
     if (url.pathname === "/economy/equip-skin" && request.method === "POST") {
       const body = await request.json().catch(() => null);
