@@ -5,6 +5,7 @@ import { applyCharacterCratePity } from "../src/character-crate-rules.js";
 
 const source = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
 const client = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const pityRules = readFileSync(new URL("../src/character-crate-rules.js", import.meta.url), "utf8");
 
 test("character crates are rolled and charged by AccountStore", () => {
   assert.match(source, /url\.pathname === "\/economy\/open-crate"/);
@@ -38,7 +39,7 @@ test("character crate preserves the configured secret drop and pity distribution
   assert.match(source, /const secretDrop = randomUnit\(\) < 0\.003/);
   assert.match(source, /secretDrop \? 6 : roll < 49\.7 \? 1 : roll < 84\.7 \? 2 : roll < 94\.7 \? 3 : roll < 98\.7 \? 4 : 5/);
   assert.match(source, /rarity = applyCharacterCratePity\(profile, rarity\)/);
-  assert.match(source, /profile\.sinceEpic >= 15 && rarity < 3/);
+  assert.match(pityRules, /profile\.sinceEpic >= 15 && rarity < 3/);
 });
 test("crate reward events still refresh achievement and task checks", () => {
   assert.match(client, /async function summon\(n\)[\s\S]{0,800}updateTaskProgress\("summon"\)/);
