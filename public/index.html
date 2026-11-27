@@ -15,7 +15,7 @@
 --bg:#060607;--text:#f4f1ec;--muted:#a09a92;
 --acc:#ff7a1a;--acc2:#ffb066;--accSoft:rgba(255,122,26,.14);
 --line:rgba(255,255,255,.09);--good:#6fd3b2;--danger:#ff5d47;
---r1:#a8b0b8;--r2:#6fd3b2;--r3:#bd83e6;--r4:#f2b632;--r5:#ff6ee7;
+--r1:#a8b0b8;--r2:#6fd3b2;--r3:#bd83e6;--r4:#f2b632;--r5:#ff6ee7;--r6:#8f83ff;
 --rad:20px;--sbw:250px;
 --glassBg:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.022));
 --glassSh:0 18px 50px -30px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.08);
@@ -179,7 +179,7 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .face.kirby-fullbody img{object-fit:contain;padding:7px 9px;box-sizing:border-box;}
 .face .rt{position:absolute;top:9px;right:9px;width:8px;height:8px;transform:rotate(45deg);z-index:2}
-.r1{--rc:var(--r1)}.r2{--rc:var(--r2)}.r3{--rc:var(--r3)}.r4{--rc:var(--r4)}.r5{--rc:var(--r5)}
+.r1{--rc:var(--r1)}.r2{--rc:var(--r2)}.r3{--rc:var(--r3)}.r4{--rc:var(--r4)}.r5{--rc:var(--r5)}.r6{--rc:var(--r6)}
 .face{border-color:color-mix(in srgb,var(--rc) 40%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--rc) 18%,transparent),0 10px 30px -14px color-mix(in srgb,var(--rc) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.1)}
 .face .rt{background:var(--rc);box-shadow:0 0 10px var(--rc)}.main-character .face{border:1px solid #b58aff!important;box-shadow:0 0 0 1px rgba(184,137,255,.65),0 0 18px rgba(151,104,255,.5)!important}.rc.main-character-card{border-color:rgba(184,137,255,.85);box-shadow:0 0 0 1px rgba(150,98,255,.35),0 0 22px rgba(147,98,255,.25)}
 .pips i{display:inline-block;width:7px;height:7px;transform:rotate(45deg);margin-right:4px;background:#2c2c30}
@@ -188,6 +188,9 @@ body.cosmic-screen .stagePager .btn.primary,body.cosmic-screen .seg button.on{ba
 .pips.r3 i:nth-child(-n+3){background:var(--r3)}
 .pips.r4 i:nth-child(-n+4){background:var(--r4);box-shadow:0 0 6px var(--r4)}
 .pips.r5 i{background:var(--r5);box-shadow:0 0 7px var(--r5)}
+.pips.r6 i{background:var(--r6);box-shadow:0 0 8px var(--r6)}
+.scard.gIn.r6{animation:gCard .55s cubic-bezier(.2,1.3,.4,1) backwards,gPulse 1s ease-in-out .5s infinite}
+.scard.gIn.r6::before{content:"";position:absolute;inset:-30%;border-radius:50%;pointer-events:none;background:radial-gradient(circle,var(--rc) 0,transparent 58%);opacity:.2;filter:blur(12px)}
 
 /* ---------- полноэкранный призыв персонажа ---------- */
 #modal.gachaVideoModal{z-index:99999;padding:0;background:#000;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -1000,8 +1003,8 @@ var IC = {
   x: '<svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'
 };
-var RC = { 1: "#a8b0b8", 2: "#6fd3b2", 3: "#bd83e6", 4: "#f2b632", 5: "#ff6ee7" };
-var RARN = ["", "ОБЫЧНЫЙ", "РЕДКИЙ", "ЭПИЧЕСКИЙ", "ЛЕГЕНДАРНЫЙ", "МИФИЧЕСКИЙ"];
+var RC = { 1: "#a8b0b8", 2: "#6fd3b2", 3: "#bd83e6", 4: "#f2b632", 5: "#ff6ee7", 6: "#8f83ff" };
+var RARN = ["", "ОБЫЧНЫЙ", "РЕДКИЙ", "ЭПИЧЕСКИЙ", "ЛЕГЕНДАРНЫЙ", "МИФИЧЕСКИЙ", "СЕКРЕТНАЯ"];
 var ROLE_RU = { tank: "ТАНК", fighter: "БОЕЦ", mage: "СТРЕЛОК", support: "ПОДДЕРЖКА" };
 var MAX_STAGE = 1e3;
 var STAGES_PER_PAGE = 50;
@@ -1907,6 +1910,17 @@ CHARS.push(
   mk("lisa", "LISA SIMPSON", "Гений Спрингфилда · The Simpsons", 1, "support", "staff", { ch: 1.1, fem: true, skin: 15912992, f: { expr: { eye: "cartoon", eyes: 1381658, br: "kind", mouth: "smile" } }, hair: { style: "spiky", c: 15912992, h: 1.1 }, top: { c: 13115424, style: "tee", sl: "none" }, bottom: { c: 13115424, style: "skirt" }, boots: { c: 13115424 }, gloves: { c: 15912992 }, e: [{ c: 16053492, shape: "circle", sz: 0.035, y: 1.4, x: -0.1 }, { c: 16053492, shape: "circle", sz: 0.035, y: 1.36, x: -0.05 }, { c: 16053492, shape: "circle", sz: 0.035, y: 1.35, x: 0 }, { c: 16053492, shape: "circle", sz: 0.035, y: 1.36, x: 0.05 }, { c: 16053492, shape: "circle", sz: 0.035, y: 1.4, x: 0.1 }], w: { c: 14198826, c2: 15912992, l: 0.45, glow: 0 }, col: [13115424, 9067263] }, "Гений Спрингфилда", "rally:magic", "speed", "Умная девочка с острой звёздной причёской, в красном платье и жемчуге, с саксофоном. Вдохновляет отряд на подвиги."),
   mk("bubblegum", "PRINCESS BUBBLEGUM", "Конфетная принцесса · Adventure Time", 1, "support", "staff", { ch: 1.7, fem: true, b: "slim", skin: 16300232, f: { expr: { eye: "anime", eyes: 3844154, br: "kind", mouth: "smile" } }, hair: { style: "long", c: 15755930 }, top: { c: 16302296, style: "tee", sl: "none" }, bottom: { c: 16302296, style: "skirt" }, boots: { c: 15755930 }, gloves: { c: 16300232 }, g: [["crown", 15912992]], w: { c: 15755930, c2: 16743112, l: 0.45, glow: 1 }, col: [15755930, 16743112] }, "Конфетный щит", "shield:magic", "aura", "Розовая принцесса из конфет в диадеме и розовом платье. Окутывает союзников прочным конфетным щитом.")
 );
+CHARS.push({
+  id: "pravosudie", name: "Pravosudie", title: "Секретный боец ближнего боя", rar: 6, role: "fighter", type: "melee", weapon: "fists",
+  hp: 294, armor: 92.4, dmg: 53.1, speed: 4.7, range: 2.6,
+  skill: { name: "Приговор", cd: 10 }, passive: "Несокрушимость: повышенная защита в ближнем бою", arch: "slam", el: "phys", an: 0, pk: "tough",
+  colors: { p: 8550750, a: 9400319 },
+  m: { b: "bulky", torsoWidth: 1.35, legScale: 0.55, biceps: 1.75, shoulderScale: 0.72, forearmScale: 0.68, armColor: 1513239, customHood: true, hoodColor: 1513239, hoodTrim: 5921370, legGraphics: true,
+    f: { expr: { eye: "soft", eyes: 3811866, es: 0.95, br: "stern", mouth: "neutral", mw: 0.025 } },
+    top: { c: 8550750, c2: 1513239, style: "jacket", sl: "long", collar: 1 }, bottom: { c: 1513239, style: "pants" },
+    boots: { c: 1513239, h: 0.28 }, gloves: { c: 1513239, long: 1 }, belt: { c: 1513239 }, col: [8550750, 9400319]
+  }
+});
 CHARS.forEach((c) => {
   c.hp *= 3;
 });
@@ -3589,7 +3603,7 @@ function faceDecal(S, box, sx, sy, sz) {
 }
 function ch_param(def) {
   const m = def.m || {}, g = new THREE.Group(), HY = 1.74, FZ = m.fem ? 0.27 : 0.285, S = (c, r, mt, e, ei) => M(c, r == null ? 0.62 : r, mt == null ? 0.06 : mt, e, ei);
-  const fem = !!m.fem, box = m.b === "box", bw = ({ normal: 1, bulky: 1.3, slim: 0.88, round: 1.2 }[m.b || "normal"] || 1) * (fem ? 0.93 : 1), aw = box ? 0.6 : (bw > 1.25 ? 1.3 : bw > 1 ? 1.15 : 1) * (fem ? 0.86 : 1), lk = m.leg || 1;
+  const fem = !!m.fem, box = m.b === "box", bw = ({ normal: 1, bulky: 1.3, slim: 0.88, round: 1.2 }[m.b || "normal"] || 1) * (fem ? 0.93 : 1) * (m.torsoWidth || 1), aw = box ? 0.6 : (bw > 1.25 ? 1.3 : bw > 1 ? 1.15 : 1) * (fem ? 0.86 : 1), lk = m.leg || 1, ll = m.legScale || 1;
   const top = m.top || {}, bot = m.bottom || {}, ts = top.style || "tee", bs = bot.style || "pants", f = m.f || {};
   const mask = (m.g || []).find((a) => a[0] === "mask" && a[2] !== "low" && a[2] !== "face" && a[2] !== "cowl"), hair = m.hair && m.hair.style && m.hair.style !== "none" ? m.hair : null;
   const sk = S(m.skin == null ? 15910046 : m.skin, 0.72, 0, m.skg ? m.skin : null, m.skg || 0), tc = top.c == null ? 6710886 : top.c;
@@ -3645,10 +3659,12 @@ function ch_param(def) {
     for (const sd of [-1, 1]) E(mat, x + sd * 0.04 * s, y, z, 0.045 * s, 0.03 * s, 0.014 * s, 0, 0, 0, (rz || 0) + sd * 0.4);
     E(mat, x, y, z + 5e-3, 0.02 * s, 0.02 * s, 0.016 * s);
   };
+  const legG = new THREE.Group();
+  g.add(legG);
   for (const sd of [-1, 1]) {
     const x = sd * 0.16 * (bw > 1 ? 1.12 : 1);
     if (box) {
-      C(stk || sk, 0.1 * lk, 0.105 * lk, 0.7, x, 0.43, 0);
+      C(stk || sk, 0.1 * lk, 0.105 * lk, 0.7 * ll, x, 0.43 * ll, 0, legG);
       const sc = m.boots && m.boots.sock;
       if (sc) {
         const bh0 = m.boots.h || 0.3, y0 = 0.05 + bh0;
@@ -3657,13 +3673,13 @@ function ch_param(def) {
         ring2(S(sc[1], 0.6, 0), 0.06, 0.012, x, y0 + 0.17, 0);
       }
     } else if (bs === "shorts") {
-      C(bm, 0.125 * aw, 0.13 * aw, 0.34, x, 0.62, 0);
-      C(stk || sk, 0.1 * aw, 0.105 * aw, 0.36, x, 0.3, 0);
-    } else if (bs === "skirt" || bs === "maidskirt" || ts === "robe") C(stk || sk, 0.1 * aw, 0.108 * aw, 0.66, x, 0.46, 0);
-    else C(bm, 0.115 * aw * lk, 0.125 * aw * lk, 0.66, x, 0.46, 0);
-    const bh = m.boots && m.boots.h || 0.3;
-    C(bo, 0.125 * aw, 0.135 * aw, bh, x, 0.05 + bh / 2, 0);
-    E(bo, x, 0.12, 0.07, 0.15 * aw, 0.075, 0.24 * aw);
+      C(bm, 0.125 * aw, 0.13 * aw, 0.34 * ll, x, 0.62 * ll, 0, legG);
+      C(stk || sk, 0.1 * aw, 0.105 * aw, 0.36 * ll, x, 0.3 * ll, 0, legG);
+    } else if (bs === "skirt" || bs === "maidskirt" || ts === "robe") C(stk || sk, 0.1 * aw, 0.108 * aw, 0.66 * ll, x, 0.46 * ll, 0, legG);
+    else C(bm, 0.115 * aw * lk, 0.125 * aw * lk, 0.66 * ll, x, 0.46 * ll, 0, legG);
+    const bh = (m.boots && m.boots.h || 0.3) * ll;
+    C(bo, 0.125 * aw, 0.135 * aw, bh, x, 0.05 + bh / 2, 0, legG);
+    E(bo, x, 0.12 * ll, 0.07, 0.15 * aw, 0.075 * ll, 0.24 * aw, legG);
   }
   if (ts === "robe") add(g, new THREE.Mesh(top.slit ? new THREE.CylinderGeometry(0.3 * bw, 0.55 * bw, 0.8, 24, 1, true, 0.3 + top.slit / 2, TAU - top.slit) : new THREE.CylinderGeometry(0.3 * bw, 0.55 * bw, 0.8, 24), flat(S(tc, 0.7, 0))), 0, 0.48, 0);
   else if (bs === "maidskirt") {
@@ -3741,12 +3757,13 @@ function ch_param(def) {
   }
   if (m.belt && m.belt.knot && !box) bow(S(m.belt.c, 0.6, 0), 0.08, 0.83, zf + 0.05, 1.4);
   const wside = def.weapon === "shield" ? -1 : 1, ax = box ? 0.36 : 0.34 * bw + 0.07, sl = top.sl || (ts === "maid" ? "long" : ts === "tee" ? "short" : ts === "bare" || ts === "vest" ? "none" : "long");
-  const mdd = ts === "maid", slM = mdd ? WH : sl === "none" ? sk : tm, loM = mdd ? WH : gc && gc.long ? glm : sl === "long" ? tm : sk;
+  const mdd = ts === "maid", armMat = m.armColor != null ? S(m.armColor, 0.62, 0.03) : null, slM = mdd ? WH : armMat || (sl === "none" ? sk : tm), loM = mdd ? WH : armMat || (gc && gc.long ? glm : sl === "long" ? tm : sk);
   for (const sd of [-1, 1]) {
     const ta = mdd ? 0.82 : 1;
-    E(slM, sd * ax, 1.38, 0, 0.1 * aw * ta, 0.1 * aw * ta, 0.1 * aw * ta);
+    E(slM, sd * ax, 1.38, 0, 0.1 * aw * ta * (m.shoulderScale || 1), 0.1 * aw * ta * (m.shoulderScale || 1), 0.1 * aw * ta * (m.shoulderScale || 1));
     C(slM, 0.085 * aw * ta, 0.09 * aw * ta, 0.3, sd * ax, 1.24, 0);
-    C(loM, 0.075 * aw * ta, 0.08 * aw * ta, 0.3, sd * ax, 0.97, 0);
+    if (m.biceps) E(slM, sd * ax, 1.22, 0.015, 0.17 * m.biceps, 0.17 * m.biceps, 0.13 * m.biceps);
+    C(loM, 0.075 * aw * ta * (m.forearmScale || 1), 0.08 * aw * ta * (m.forearmScale || 1), 0.3, sd * ax, 0.97, 0);
     if (sd !== wside) E(glm || sk, sd * ax, 0.8, 0.01, 0.09 * aw * GB, 0.09 * aw * GB, 0.09 * aw * GB);
     if (m.pads) E(S(m.pads, 0.4, 0.5), sd * (ax + 0.02), 1.4, 0, 0.17 * aw, 0.11, 0.15);
     if (m.fur && sd === -wside) E(S(m.fur, 0.95, 0), sd * (ax + 0.02), 1.42, 0, 0.22 * aw, 0.14, 0.2);
@@ -4601,6 +4618,24 @@ function ch_param(def) {
       B(acc, 0.06, 0.16, 0.07, 0, -0.1, 0.1, wg, 0.2);
     }
   } else E(W.glow ? S(W.c, 0.3, 0, W.c, 1) : glm || sk, 0, 0, 0.1, 0.11 * aw * GB, 0.11 * aw * GB, 0.12 * aw * GB, wg);
+  if (m.customHood) {
+    const hoodMat = S(m.hoodColor || 1513239, 0.82, 0.02), trimMat = S(m.hoodTrim || 5921370, 0.7, 0.04);
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18, 2.08, 4.2, 0, Math.PI), hoodMat);
+    hood.scale.set(0.37, 0.4, 0.34);
+    hood.position.set(0, 1.76, 0);
+    g.add(hood);
+    E(hoodMat, 0, 1.57, 0.29, 0.28, 0.13, 0.075);
+    B(trimMat, 0.42, 0.035, 0.025, 0, 1.96, 0.285);
+  }
+  if (m.legGraphics) {
+    const printMat = S(14211288, 0.78, 0.02);
+    for (const sd of [-1, 1]) {
+      B(printMat, 0.13, 0.075, 0.012, sd * 0.16, 0.31 * ll, 0.135, legG, 0, 0, sd * 0.24);
+      B(printMat, 0.09, 0.018, 0.012, sd * 0.16, 0.245 * ll, 0.14, legG, 0, 0, -sd * 0.2);
+      B(printMat, 0.055, 0.018, 0.012, sd * 0.16, 0.37 * ll, 0.14, legG);
+      B(printMat, 0.12, 0.024, 0.018, sd * 0.16, 0.12 * ll, 0.205, legG);
+    }
+  }
   return g;
 }
 function ch_hulk() {
@@ -6108,7 +6143,7 @@ function face(d, cls) {
   return '<div class="face r' + d.rar + " " + (d.id === "kirby" ? "kirby-fullbody " : "") + (cls || "") + '" style="background:radial-gradient(120% 90% at 30% 15%,' + ac + "aa,transparent 60%),linear-gradient(160deg," + p + ',#0a0a0c 78%)"><img loading="lazy" data-pid="' + d.id + '" src="' + src + '"><span class="rt"></span></div>';
 }
 function pips(r) {
-  return '<span class="pips r' + r + '"><i></i><i></i><i></i><i></i><i></i></span>';
+  return '<span class="pips r' + r + '">' + Array.from({ length: r === 6 ? 6 : 5 }, () => "<i></i>").join("") + "</span>";
 }
 var PREVIEW_R = null;
 var PREVIEW_CV = null;
@@ -7816,8 +7851,9 @@ function summon(n) {
   for (let i = 0; i < n; i++) {
     state.sinceEpic++;
     state.sinceLeg++;
+    const secretDrop = Math.random() < 0.003;
     const roll = Math.random() * 100;
-    let rar = roll < 50 ? 1 : roll < 85 ? 2 : roll < 95 ? 3 : roll < 99 ? 4 : 5;
+    let rar = secretDrop ? 6 : roll < 50 ? 1 : roll < 85 ? 2 : roll < 95 ? 3 : roll < 99 ? 4 : 5;
     if (state.sinceLeg >= 50) rar = 4;
     else if (state.sinceEpic >= 15 && rar < 3) rar = 3;
     if (rar >= 3) state.sinceEpic = 0;
@@ -8188,7 +8224,7 @@ function renderTeam() {
   }).join("");
   const list = getFilteredRoster();
   const rflt = ["tank", "fighter", "mage", "support"].map((r) => '<button class="btn' + (teamRole === r ? " primary" : "") + '" data-rf="' + r + '" style="padding:5px 12px;min-height:0;font-size:11px">' + ROLE_RU[r] + "</button>").join("");
-  const flt = [0, 1, 2, 3, 4, 5].map((r) => '<button class="btn' + (teamFilter === r ? " primary" : "") + '" data-flt="' + r + '" style="padding:5px 12px;min-height:0;font-size:11px">' + (r ? r + "★" : "ВСЕ") + "</button>").join("");
+  const flt = [0, 1, 2, 3, 4, 5, 6].map((r) => '<button class="btn' + (teamFilter === r ? " primary" : "") + '" data-flt="' + r + '" style="padding:5px 12px;min-height:0;font-size:11px">' + (r === 6 ? "СЕКРЕТНАЯ" : r ? r + "★" : "ВСЕ") + "</button>").join("");
   $("#scr-team").innerHTML = '<div class="hRow"><div><h1>ОТР<em>ЯД</em></h1><div class="sub">Ваших персонажей: ' + state.owned.length + '</div></div></div><div class="slots">' + slots + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + flt + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center">' + rflt + '<input id="teamQ" type="search" placeholder="Поиск по имени" value="' + teamQ.replace(/"/g, "&quot;") + '" style="flex:1;min-width:130px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--glassBg);color:inherit;font-size:12px"></div><div class="vgrid-meta"><div class="mut">Нажмите на бойца, чтобы открыть его подробную карточку и управление обликами.</div><span class="vgrid-badge" id="teamVBadge"></span></div><div class="roster" id="teamRosterHost"></div>';
   document.querySelectorAll("[data-team-slot]").forEach((b) => b.onclick = () => {
     teamSelectedSlot = Number(b.dataset.teamSlot);
