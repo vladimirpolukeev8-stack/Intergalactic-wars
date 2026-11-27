@@ -14974,7 +14974,8 @@ function startGameLoop() {
         }
       }
       u.cds.dash = Math.max(0, (u.cds.dash || 0) - dt);
-      u.ifr = Math.max(0, (u.ifr || 0) - dt);
+      if (!Number.isFinite(u.ifr)) u.ifr = 0;
+      u.ifr = Math.max(0, Math.min(0.45, u.ifr - dt));
       u.swing = Math.max(0, u.swing - dt * 3);
       u.aimT = Math.max(0, u.aimT - dt);
       if (u.aimT <= 0) u.aimYaw = null;
@@ -15060,10 +15061,12 @@ function startGameLoop() {
       }
       const isPlayer = u.team === "player" && _psUnits[battleStore.activeIdx] === u && !battleStore.QA.auto;
       if (!isPlayer && !u.netRemote && !u.netDriven && !(battleCfg && battleCfg.online && battleCfg.coop && onlineSession.teamIndex !== 0 && u.team === "enemy")) {
-        const ai = u.ai;
-        ai.dodgeCd -= dt;
+        const ai = u.ai || (u.ai = { mode: "chase", modeT: 0, strafe: Math.random() < 0.5 ? 1 : -1, dodgeCd: 0, tgt: null, face: null });
+        if (!Number.isFinite(ai.dodgeCd)) ai.dodgeCd = 0;
+        ai.dodgeCd = Math.max(0, ai.dodgeCd - dt);
+        if (!Number.isFinite(u.aiT)) u.aiT = 0;
         u.aiT -= dt;
-        if (u.aiT <= 0) {
+        if (u.aiT <= 0 || !ai.tgt || !ai.tgt.alive || !units.includes(ai.tgt) || ai.tgt.team === u.team) {
           u.aiT = 0.35 + Math.random() * 0.15;
           ai.tgt = pickBotTarget(u, ai.tgt);
           if (u.thr) for (const [k, v] of u.thr) {
