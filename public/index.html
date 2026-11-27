@@ -1010,6 +1010,12 @@ var IC = {
 };
 var RC = { 1: "#a8b0b8", 2: "#6fd3b2", 3: "#bd83e6", 4: "#f2b632", 5: "#ff6ee7", 6: "#8f83ff" };
 var RARN = ["", "ОБЫЧНЫЙ", "РЕДКИЙ", "ЭПИЧЕСКИЙ", "ЛЕГЕНДАРНЫЙ", "МИФИЧЕСКИЙ", "СЕКРЕТНАЯ"];
+var RARITY_UPGRADE_CAPS = [0, 10, 18, 26, 34, 42, 50];
+function heroUpgradeCap(id) {
+  const hero = byId(id);
+  const rarity = Math.max(1, Math.min(6, Number(hero && hero.rar) || 1));
+  return RARITY_UPGRADE_CAPS[rarity];
+}
 var ROLE_RU = { tank: "ТАНК", fighter: "БОЕЦ", mage: "СТРЕЛОК", support: "ПОДДЕРЖКА" };
 var MAX_STAGE = 1e3;
 var STAGES_PER_PAGE = 50;
@@ -6356,8 +6362,7 @@ function buyHeroUpgrade(id, key) {
   const s = playerStore.state;
   const p = s.heroProgress[id] || (s.heroProgress[id] = { xp: 0, skillPoints: 0 });
   const d = heroUpgradeData(id);
-  const hero = byId(id);
-  const cap = Math.max(10, Math.min(50, (Number(hero && hero.rar) || 1) * 10));
+  const cap = heroUpgradeCap(id);
   if (d.points < 1 || d[key] >= cap) return false;
   const cost = heroUpgradeCost(d[key]);
   if ((Number(s.coins) || 0) < cost) return "coins";
@@ -8559,7 +8564,7 @@ function renderCharacterDetail(id, keepSkins) {
   id = d.id;
   const isOwned = state.owned.includes(id);
   const hpv = heroProgressData(id), upData = heroUpgradeData(id), eff = heroEffectiveStats(id);
-  const upgradeCap = Math.max(10, Math.min(50, (Number(d.rar) || 1) * 10));
+  const upgradeCap = heroUpgradeCap(id);
   if (keepSkins !== void 0) detailSkinOpen = !!keepSkins;
   const sk = equippedSkin(id);
   const allSkins = SKINS.filter((x) => x.charId === id);
