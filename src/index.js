@@ -1722,8 +1722,9 @@ export class AccountStore {
       for (let i = 0; i < count; i++) {
         profile.sinceEpic++;
         profile.sinceLeg++;
+        const secretDrop = randomUnit() < 0.003;
         const roll = randomUnit() * 100;
-        let rarity = roll < 0.3 ? 6 : roll < 50 ? 1 : roll < 85 ? 2 : roll < 95 ? 3 : roll < 99 ? 4 : 5;
+        let rarity = secretDrop ? 6 : roll < 49.7 ? 1 : roll < 84.7 ? 2 : roll < 94.7 ? 3 : roll < 98.7 ? 4 : 5;
         if (rarity !== 6) {
           if (profile.sinceLeg >= 50) rarity = 4;
           else if (profile.sinceEpic >= 15 && rarity < 3) rarity = 3;
