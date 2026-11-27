@@ -234,7 +234,7 @@ export class Matchmaker {
 
     const url = new URL(request.url);
     const playerId = (url.searchParams.get("playerId") || "").slice(0, 80);
-    const rating = Number(url.searchParams.get("rating") || 1000);
+    let rating = Number(url.searchParams.get("rating") || 1000);
     const mode = url.searchParams.get("mode") || "ranked_duel";
     const arenaType = url.searchParams.get("arenaType") || (mode === "boss_coop" ? "survival" : mode === "battle_royale" ? "royale" : "ranked");
     const inviteId = request.headers.get("x-match-invite") || "";
@@ -279,6 +279,23 @@ export class Matchmaker {
       (partyMode && (privateMode || (rankedMode && !(arenaType === "ranked" && partySize === 1 && partyUserId === rankedUserId)) || (arenaType==="ranked" && partySize>1) || !/^[0-9a-f-]{36}$/i.test(partyId) || !/^[0-9]{1,24}$/.test(partyUserId) || !Number.isInteger(partySize) || partySize < 1 || partySize > teamSize))
     ) {
       return Response.json({ error: "Invalid playerId, rating, mode or roster" }, { status: 400 });
+    }
+
+    // Ranked matchmaking uses the account ledger, never a rating supplied in
+    // the WebSocket URL by the game client.
+    if (rankedMode) {
+      const store = this.env?.ACCOUNT_STORE;
+      if (!store) return Response.json({ error: "Ranked account store unavailable" }, { status: 503 });
+      const identityResponse = await store.get(store.idFromName("global-account-store")).fetch("https://account.internal/ranked/identities", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userIds: [rankedUserId] }),
+      });
+      if (!identityResponse.ok) return Response.json({ error: "Could not load authoritative rating" }, { status: 503 });
+      const identityBody = await identityResponse.json().catch(() => ({}));
+      const identity = (identityBody.identities || []).find(x => String(x.userId) === String(rankedUserId));
+      if (!identity || !Number.isFinite(Number(identity.rating))) return Response.json({ error: "Authoritative rating unavailable" }, { status: 503 });
+      rating = Math.max(0, Math.min(100000, Math.round(Number(identity.rating))));
     }
 
     const pair = new WebSocketPair();
@@ -445,28 +462,21 @@ export class Matchmaker {
       return;
     }
 
-    const allowed = new Set(["input", "action", "snapshot", "hit", "leave", "ping", "ranked-result"]);
-    if (!packet || !allowed.has(packet.type)) return;
-    if (packet.type === "ranked-result") {
-      if (!data.rankedUserId || data.mode !== "ranked_duel" || !data.roomId || !["win","loss"].includes(packet.result) || !this.env?.ACCOUNT_STORE) return;
-      const response = await this.env.ACCOUNT_STORE.get(this.env.ACCOUNT_STORE.idFromName("global-account-store")).fetch("https://account.internal/ranked/report", {
-        method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({matchId:data.roomId,userId:data.rankedUserId,result:packet.result,mainCharacterId:String(packet.mainCharacterId||"").slice(0,100)})
-      });
-      const outcome = await response.json().catch(() => ({}));
-      if (!response.ok) { try { socket.send(JSON.stringify({type:"ranked-result-error",message:outcome.error||"Не удалось подтвердить результат"})); } catch {} return; }
-      if (outcome.status === "settled") {
-        for (const peer of this.ctx.getWebSockets()) {
-          const peerData=peer.deserializeAttachment()||{};
-          if (peerData.roomId===data.roomId && peerData.rankedUserId) {
-            const row=(outcome.rows||[]).find(x=>String(x.user_id)===String(peerData.rankedUserId));
-            if(row)try{peer.send(JSON.stringify({type:"ranked-settled",matchId:data.roomId,rating:Number(row.rating_after),delta:Number(row.delta),result:row.result}));}catch{}
-          }
-        }
-      } else {
-        try { socket.send(JSON.stringify({type:outcome.status==="disputed"?"ranked-disputed":"ranked-pending",matchId:data.roomId})); } catch {}
-      }
+    if (packet?.type === "ranked-result") {
+      // A client-reported winner is not proof of a match outcome. Until combat
+      // simulation and result validation run server-side, ranked settlement is
+      // deliberately disabled rather than allowing clients to mint MMR.
+      try {
+        socket.send(JSON.stringify({
+          type: "ranked-result-error",
+          code: "SERVER_RESULT_VALIDATION_REQUIRED",
+          message: "Рейтинговый результат пока не принимается: требуется серверная проверка боя.",
+        }));
+      } catch {}
       return;
     }
+    const allowed = new Set(["input", "action", "snapshot", "hit", "leave", "ping"]);
+    if (!packet || !allowed.has(packet.type)) return;
     for (const peer of this.ctx.getWebSockets()) {
       if (peer === socket || peer.readyState !== WebSocket.READY_STATE_OPEN) continue;
       const peerData = peer.deserializeAttachment() || {};
@@ -587,7 +597,8 @@ export class AccountStore {
       if (!ids.length) return Response.json({ identities: [] });
       const identities = ids.map(userId => {
         const row = this.ctx.storage.sql.exec("SELECT username,first_name,last_name FROM users WHERE telegram_id=?", userId).toArray()[0] || {};
-        return { userId, username: String(row.username || ""), firstName: String(row.first_name || ""), lastName: String(row.last_name || "") };
+        const ledger = this.ctx.storage.sql.exec("SELECT rating FROM ranked_ratings WHERE user_id=?", userId).toArray()[0];
+        return { userId, username: String(row.username || ""), firstName: String(row.first_name || ""), lastName: String(row.last_name || ""), rating: ledger ? Math.max(0, Number(ledger.rating) || 0) : 1000 };
       });
       return Response.json({ identities });
     }
@@ -602,7 +613,7 @@ export class AccountStore {
         if (!exists) {
           const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", userId).toArray()[0];
           let profile = {}; try { profile = JSON.parse(row?.data_json || "{}"); } catch {}
-          const legacyRating = Math.max(0, Math.min(100000, Math.round(Number(profile.rating) || 0)));
+          const legacyRating = 1000; // Never bootstrap authoritative MMR from a client-writable legacy profile.
           this.ctx.storage.sql.exec("INSERT OR IGNORE INTO ranked_ratings (user_id,rating,wins,losses,matches,updated_at) VALUES (?,?,0,0,0,?)", userId, legacyRating, now);
         }
       }
@@ -1331,27 +1342,22 @@ export class AccountStore {
       if (!user || Number(user.created_at) >= cutoff) return Response.json({ ok:true, eligible:false });
       const prior = this.ctx.storage.sql.exec("SELECT granted_at FROM account_promotions WHERE telegram_id=?", session.telegram_id).toArray()[0];
       const existing = this.ctx.storage.sql.exec("SELECT data_json,updated_at FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
-      const body = await request.json().catch(()=>({}));
+      // The promotion is a server-owned, one-time grant. Never import profile
+      // state, currency, skins, or titles from the caller.
       let profile = {};
       if (existing) {
         try { profile = JSON.parse(existing.data_json || "{}"); } catch { profile = {}; }
-      } else if (body.state && typeof body.state === "object" && !Array.isArray(body.state)) {
-        profile = body.state;
       }
       if (!profile || typeof profile !== "object" || Array.isArray(profile)) profile = {};
-      const skinIds = Array.isArray(body.skinIds) ? body.skinIds.filter(x=>typeof x==="string"&&x.length<=100).slice(0,2000) : [];
-      const titleIds = Array.isArray(body.titleIds) ? body.titleIds.filter(x=>typeof x==="string"&&x.length<=100).slice(0,100) : [];
-      const needsRepair = !prior || profile._existingPlayerGift !== 1;
-      if (needsRepair) {
-        profile.coins = Math.max(0,Number(profile.coins)||0) + 100000;
-        profile.crystals = Math.max(0,Number(profile.crystals)||0) + 100000;
-        profile.skinOwned = [...new Set([...(Array.isArray(profile.skinOwned)?profile.skinOwned:[]),...skinIds])];
-        profile.unlockedTitles = [...new Set([...(Array.isArray(profile.unlockedTitles)?profile.unlockedTitles:[]),...titleIds])];
+      if (!prior) {
+        profile.coins = Math.max(0, Number(profile.coins) || 0) + 100000;
+        profile.crystals = Math.max(0, Number(profile.crystals) || 0) + 100000;
+        profile.owned = [...new Set([...(Array.isArray(profile.owned) ? profile.owned : []), "pravosudie"])];
         profile._existingPlayerGift = 1;
         const now = Date.now(), data = JSON.stringify(profile);
         this.ctx.storage.sql.exec("INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at", session.telegram_id, data, now);
-        if (!prior) this.ctx.storage.sql.exec("INSERT INTO account_promotions (telegram_id,granted_at) VALUES (?,?)", session.telegram_id, now);
-        return Response.json({ ok:true, eligible:true, granted:!prior, profile, updatedAt:now });
+        this.ctx.storage.sql.exec("INSERT INTO account_promotions (telegram_id,granted_at) VALUES (?,?)", session.telegram_id, now);
+        return Response.json({ ok:true, eligible:true, granted:true, profile, updatedAt:now });
       }
       return Response.json({ ok:true, eligible:true, granted:false, profile, updatedAt:existing?.updated_at||0 });
     }
@@ -1364,20 +1370,11 @@ export class AccountStore {
       return Response.json({ profile, updatedAt: row?.updated_at || 0 });
     }
     if (url.pathname === "/profile" && request.method === "PUT") {
-      const body = await request.json().catch(() => null);
-      if (!body || typeof body !== "object" || Array.isArray(body) || !body.state || typeof body.state !== "object" || Array.isArray(body.state)) return Response.json({ error: "Invalid profile state" }, { status: 400 });
-      const now = Date.now();
-      const ledger=this.ctx.storage.sql.exec("SELECT rating FROM ranked_ratings WHERE user_id=?",session.telegram_id).toArray()[0];
-      if(ledger)body.state.rating=Number(ledger.rating)||0;
-      // Character MMR is server-authoritative: keep it when an older client
-      // uploads a stale local profile after a ranked result is settled.
-      const existingRow=this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?",session.telegram_id).toArray()[0];
-      let existingProfile={};try{existingProfile=JSON.parse(existingRow?.data_json||"{}");}catch{}
-      if(existingProfile.heroStats&&typeof existingProfile.heroStats==="object")body.state.heroStats=existingProfile.heroStats;
-      const data = JSON.stringify(body.state);
-      if (data.length > 524288) return Response.json({ error: "Profile payload too large" }, { status: 413 });
-      this.ctx.storage.sql.exec("INSERT INTO profiles (telegram_id, data_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json, updated_at=excluded.updated_at", session.telegram_id, data, now);
-      return Response.json({ ok: true, updatedAt: now });
+      // Client-supplied profile snapshots are never authoritative.
+      return Response.json(
+        { error: "Profile is read-only; client profile writes are disabled", code: "PROFILE_WRITE_DISABLED" },
+        { status: 403 },
+      );
     }
     return Response.json({ error: "Not found" }, { status: 404 });
   }
