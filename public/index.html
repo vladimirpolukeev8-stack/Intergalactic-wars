@@ -6357,6 +6357,61 @@ function heroEffectiveStats(id) {
   const armor = Math.min(200, Math.min(140, d.armor || 0) + (lv - 1) * 2 + up.guard * 4);
   return { hp: Math.round(hp), dmg: Math.round(dmg * 10) / 10, speed, range: d.range, armor };
 }
+async function cloudProfileFrame(action, frameId) {
+  if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  const response = await fetch(CLOUD_API + "/api/economy/profile-frame", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+    body: JSON.stringify({ action, frameId })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok || !data.profile) throw new Error(data.error || "Сервер отклонил действие с рамкой");
+  playerStore.state = normalizeState(data.profile, MAX_STAGE);
+  playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+  try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+  return data;
+}
+async function cloudOpenSkinCrate() {
+  if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  const response = await fetch(CLOUD_API + "/api/economy/open-skin-crate", {
+    method: "POST",
+    headers: { authorization: "Bearer " + cloudStore.token }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok || !data.profile || !data.skinId) throw new Error(data.error || "Сервер отклонил открытие ящика");
+  playerStore.state = normalizeState(data.profile, MAX_STAGE);
+  playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+  try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+  return data;
+}
+async function cloudEquipSkin(skinId) {
+  if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  const response = await fetch(CLOUD_API + "/api/economy/equip-skin", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+    body: JSON.stringify({ skinId })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok || !data.profile) throw new Error(data.error || "Сервер отклонил выбор облика");
+  playerStore.state = normalizeState(data.profile, MAX_STAGE);
+  playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+  try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+  return data;
+}
+async function cloudOpenCharacterCrate(count) {
+  if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  const response = await fetch(CLOUD_API + "/api/economy/open-crate", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+    body: JSON.stringify({ count })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok || !data.profile || !Array.isArray(data.rewards)) throw new Error(data.error || "Сервер отклонил открытие ящика");
+  playerStore.state = normalizeState(data.profile, MAX_STAGE);
+  playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+  try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+  return data;
+}
 async function cloudHeroUpgrade(action, id, key) {
   if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
   const response = await fetch(CLOUD_API + "/api/economy/hero-upgrade", {
@@ -7848,26 +7903,23 @@ function renderSummon() {
   $("#sum10").onclick = () => summon(10);
   $("#skinCrate").onclick = openSkinCrate;
 }
-function openSkinCrate() {
-  const state = playerStore.state;
-  const cost = 500;
-  if (state.crystals < cost) {
-    say2("НЕДОСТАТОЧНО КРИСТАЛЛОВ");
+async function openSkinCrate() {
+  let data;
+  try {
+    data = await cloudOpenSkinCrate();
+  } catch (error) {
+    say2(error.message === "Not enough crystals" ? "НЕДОСТАТОЧНО КРИСТАЛЛОВ" : "ЯЩИК НЕ ОТКРЫТ: " + error.message);
     SND.sfx("error");
     return;
   }
-  state.crystals -= cost;
-  const roll = Math.random() * 100, rar = roll < 70 ? 1 : roll < 95 ? 2 : 3;
-  const rawPool = SKINS.filter((x) => x.rar === rar), pool = rawPool.length ? rawPool : SKINS;
-  const sk = pool[Math.floor(Math.random() * pool.length)], ch = byId(sk?.charId) || CHARS[0];
-  const isNew = !state.skinOwned.includes(sk.id);
-  if (isNew) state.skinOwned.push(sk.id);
-  else state.coins += [0, 80, 180, 400][sk.rar] || 80;
-  updateTaskProgress("summon");
-  refreshTitles();
-  save();
-  renderSummon();
-  renderCur();
+  const state = playerStore.state;
+  const sk = SKINS.find((item) => item.id === data.skinId);
+  if (!sk) {
+    say2("ОБЛИК СОХРАНЁН НА СЕРВЕРЕ, НО НЕ НАЙДЕН В КЛИЕНТСКОМ СПИСКЕ");
+    return;
+  }
+  const ch = byId(sk.charId) || CHARS[0];
+  const isNew = !!data.isNew;
   const col = RC[[0, 2, 3, 4][sk.rar]];
   ++gSess;
   const box = $("#modalBox");
@@ -7890,8 +7942,8 @@ function openSkinCrate() {
       gClose();
       say2(isNew ? "СКИН ДОБАВЛЕН В КОЛЛЕКЦИЮ" : "ДУБЛИКАТ ОБМЕНЯН НА МОНЕТЫ");
     };
-    $("#skinChoose").onclick = () => {
-      state.skinEquipped[sk.charId] = sk.id;
+    $("#skinChoose").onclick = async () => {
+      try { await cloudEquipSkin(sk.id); } catch (error) { say2("НЕ УДАЛОСЬ НАДЕТЬ ОБЛИК: " + error.message); return; }
       refreshPortrait(sk.charId);
       save();
       if (summonCallbacks.onCharacterAdded) summonCallbacks.onCharacterAdded();
@@ -7928,39 +7980,24 @@ function openSkinCrate() {
   $("#gSkip").onclick = () => revealHandle.skip();
   SND.stopBuild();
 }
-function summon(n) {
-  const state = playerStore.state;
-  const cost = n === 1 ? 100 : 900;
-  if (state.coins < cost) {
-    say2("НЕДОСТАТОЧНО МОНЕТ");
+async function summon(n) {
+  let data;
+  try {
+    data = await cloudOpenCharacterCrate(n);
+  } catch (error) {
+    say2(error.message === "Not enough coins" ? "НЕДОСТАТОЧНО МОНЕТ" : "ЯЩИК НЕ ОТКРЫТ: " + error.message);
     SND.sfx("error");
     return;
   }
-  state.coins -= cost;
-  state.summons += n;
-  grantAccountXP(n * 25);
-  const res = [];
-  for (let i = 0; i < n; i++) {
-    state.sinceEpic++;
-    state.sinceLeg++;
-    const secretDrop = Math.random() < 0.003;
-    const roll = Math.random() * 100;
-    let rar = secretDrop ? 6 : roll < 49.7 ? 1 : roll < 84.7 ? 2 : roll < 94.7 ? 3 : roll < 98.7 ? 4 : 5;
-    if (rar !== 6) {
-      if (state.sinceLeg >= 50) rar = 4;
-      else if (state.sinceEpic >= 15 && rar < 3) rar = 3;
-    }
-    if (rar >= 3) state.sinceEpic = 0;
-    if (rar >= 4) state.sinceLeg = 0;
-    const rawPool = CHARS.filter((c) => c.rar === rar);
-    const pool = rawPool.length ? rawPool : CHARS;
-    const def = pool[Math.floor(Math.random() * pool.length)];
-    const isNew = !state.owned.includes(def.id);
-    if (isNew) state.owned.push(def.id);
-    else state.crystals += 5;
-    res.push({ def, isNew });
+  const state = playerStore.state;
+  const res = data.rewards.map((reward) => {
+    const def = byId(reward.id);
+    return def ? { def, isNew: !!reward.isNew } : null;
+  }).filter(Boolean);
+  if (res.length !== n) {
+    say2("ОШИБКА СПИСКА ПЕРСОНАЖЕЙ. НАГРАДА СОХРАНЕНА НА СЕРВЕРЕ");
+    return;
   }
-  updateTaskProgress("summon");
   refreshTitles();
   save();
   renderSummon();
@@ -16110,7 +16147,7 @@ function renderProfile() {
   }
 }
 function initProfileEvents() {
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", async (e) => {
     if (e.target.closest("[data-modal-close]")) {
       window.closeModal();
       return;
@@ -16121,25 +16158,21 @@ function initProfileEvents() {
     }
     const b = e.target.closest("[data-frame-action]");
     if (!b) return;
-    const state = playerStore.state;
-    const f = PROFILE_FRAMES.find((x) => x.id === b.dataset.frameAction);
+    const frameId = b.dataset.frameAction;
+    const f = PROFILE_FRAMES.find((x) => x.id === frameId);
     if (!f) return;
-    state.unlockedFrames = Array.isArray(state.unlockedFrames) ? state.unlockedFrames : [];
-    if (!frameIsUnlocked(f)) {
-      if (f.kind === "purchase") {
-        if ((Number(state.crystals) || 0) < 5e3) {
-          say2("НЕДОСТАТОЧНО КРИСТАЛЛОВ");
-          return;
-        }
-        state.crystals -= 5e3;
-      } else if (frameProgress(f) < f.goal) {
-        say2("УСЛОВИЕ ЕЩЁ НЕ ВЫПОЛНЕНО");
-        return;
+    const unlocked = frameIsUnlocked(f);
+    try {
+      if (!unlocked) {
+        if (f.kind !== "purchase") throw new Error("Рамка выдаётся только за подтверждённое сервером достижение");
+        await cloudProfileFrame("purchase", frameId);
+      } else {
+        await cloudProfileFrame("equip", frameId);
       }
-      state.unlockedFrames.push(f.id);
+    } catch (error) {
+      say2(error.message);
+      return;
     }
-    state.profileFrameId = f.id;
-    save();
     renderCur();
     renderProfileFrames();
   });

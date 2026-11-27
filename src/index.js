@@ -147,6 +147,37 @@ export default {
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
+    if (url.pathname === "/api/economy/open-skin-crate" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const result = await accountRequest(env, "/economy/open-skin-crate", "POST", {}, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+    if (url.pathname === "/api/economy/profile-frame" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const raw = await request.text();
+      if (raw.length > 1024) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const result = await accountRequest(env, "/economy/profile-frame", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+    if (url.pathname === "/api/economy/equip-skin" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const raw = await request.text();
+      if (raw.length > 1024) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const result = await accountRequest(env, "/economy/equip-skin", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+
+    if (url.pathname === "/api/economy/open-crate" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const raw = await request.text();
+      if (raw.length > 1024) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
+      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const result = await accountRequest(env, "/economy/open-crate", "POST", body, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+
     if (url.pathname === "/api/economy/hero-upgrade" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
       const raw = await request.text();
@@ -733,6 +764,8 @@ const SERVER_HERO_RARITY = Object.freeze({
   "bubblegum": 1
 });
 const SERVER_UPGRADE_CAPS = Object.freeze([0, 10, 18, 26, 34, 42, 50]);
+const SERVER_SKIN_CATALOG = Object.freeze({"kael_s1":{"charId":"kael","rar":1},"kael_s2":{"charId":"kael","rar":2},"kael_s3":{"charId":"kael","rar":3},"vega_s1":{"charId":"vega","rar":1},"vega_s2":{"charId":"vega","rar":2},"vega_s3":{"charId":"vega","rar":3},"dorn_s1":{"charId":"dorn","rar":1},"dorn_s2":{"charId":"dorn","rar":2},"dorn_s3":{"charId":"dorn","rar":3},"echo_s1":{"charId":"echo","rar":1},"echo_s2":{"charId":"echo","rar":2},"echo_s3":{"charId":"echo","rar":3},"lyra_s1":{"charId":"lyra","rar":1},"lyra_s2":{"charId":"lyra","rar":2},"lyra_s3":{"charId":"lyra","rar":3},"borr_s1":{"charId":"borr","rar":1},"borr_s2":{"charId":"borr","rar":2},"borr_s3":{"charId":"borr","rar":3},"mira_s1":{"charId":"mira","rar":1},"mira_s2":{"charId":"mira","rar":2},"mira_s3":{"charId":"mira","rar":3},"nyx_s1":{"charId":"nyx","rar":1},"nyx_s2":{"charId":"nyx","rar":2},"nyx_s3":{"charId":"nyx","rar":3},"sol_s1":{"charId":"sol","rar":1},"sol_s2":{"charId":"sol","rar":2},"sol_s3":{"charId":"sol","rar":3},"atlas_s1":{"charId":"atlas","rar":1},"atlas_s2":{"charId":"atlas","rar":2},"atlas_s3":{"charId":"atlas","rar":3},"spider_s1":{"charId":"spider","rar":1},"spider_s2":{"charId":"spider","rar":2},"spider_s3":{"charId":"spider","rar":3},"sonic_s1":{"charId":"sonic","rar":1},"sonic_s2":{"charId":"sonic","rar":2},"sonic_s3":{"charId":"sonic","rar":3},"katniss_s1":{"charId":"katniss","rar":1},"katniss_s2":{"charId":"katniss","rar":2},"katniss_s3":{"charId":"katniss","rar":3},"shrek_s1":{"charId":"shrek","rar":1},"shrek_s2":{"charId":"shrek","rar":2},"shrek_s3":{"charId":"shrek","rar":3},"saitama_s1":{"charId":"saitama","rar":1},"saitama_s2":{"charId":"saitama","rar":2},"saitama_s3":{"charId":"saitama","rar":3},"vader_s1":{"charId":"vader","rar":1},"vader_s2":{"charId":"vader","rar":2},"vader_s3":{"charId":"vader","rar":3},"kratos_s1":{"charId":"kratos","rar":1},"kratos_s2":{"charId":"kratos","rar":2},"kratos_s3":{"charId":"kratos","rar":3},"kirby_s1":{"charId":"kirby","rar":1},"kirby_s2":{"charId":"kirby","rar":2},"kirby_s3":{"charId":"kirby","rar":3}});
+const SERVER_PROFILE_FRAMES = Object.freeze({ violet: false, amethyst: false, inferno: false, champion: false, veteran: false, collector: false, master: false, conqueror: false, eternal: false, crystal: true });
 
 export class AccountStore {
   constructor(ctx) {
@@ -1593,6 +1626,122 @@ export class AccountStore {
       if(profile&&ledger)profile.rating=Number(ledger.rating)||0;
       return Response.json({ profile, updatedAt: row?.updated_at || 0 });
     }
+    if (url.pathname === "/economy/open-skin-crate" && request.method === "POST") {
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) return Response.json({ error: "Profile data is invalid" }, { status: 409 });
+      const cost = 500, crystals = Math.max(0, Math.floor(Number(profile.crystals) || 0));
+      if (crystals < cost) return Response.json({ error: "Not enough crystals", code: "INSUFFICIENT_CRYSTALS" }, { status: 409 });
+      const pools = { 1: [], 2: [], 3: [] };
+      for (const [id, skin] of Object.entries(SERVER_SKIN_CATALOG)) pools[skin.rar].push(id);
+      if (Object.values(pools).some(pool => !pool.length)) return Response.json({ error: "Skin catalog is incomplete" }, { status: 503 });
+      const value = new Uint32Array(1); crypto.getRandomValues(value);
+      const rarityRoll = value[0] / 4294967296 * 100;
+      const rarity = rarityRoll < 70 ? 1 : rarityRoll < 95 ? 2 : 3;
+      crypto.getRandomValues(value);
+      const skinId = pools[rarity][Math.floor(value[0] / 4294967296 * pools[rarity].length)];
+      profile.crystals = crystals - cost;
+      profile.skinOwned = Array.isArray(profile.skinOwned) ? profile.skinOwned : [];
+      profile.coins = Math.max(0, Math.floor(Number(profile.coins) || 0));
+      const isNew = !profile.skinOwned.includes(skinId);
+      const duplicateCoins = isNew ? 0 : ([0, 80, 180, 400][rarity] || 80);
+      if (isNew) profile.skinOwned.push(skinId); else profile.coins += duplicateCoins;
+      const updatedAt = Date.now();
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, skinId, rarity, isNew, duplicateCoins, profile, updatedAt });
+    }
+    if (url.pathname === "/economy/profile-frame" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const frameId = String(body?.frameId || ""), action = String(body?.action || "");
+      if (!(frameId in SERVER_PROFILE_FRAMES) || !["purchase", "equip"].includes(action)) return Response.json({ error: "Invalid frame action" }, { status: 400 });
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) return Response.json({ error: "Profile data is invalid" }, { status: 409 });
+      profile.unlockedFrames = Array.isArray(profile.unlockedFrames) ? profile.unlockedFrames : [];
+      if (action === "purchase") {
+        if (SERVER_PROFILE_FRAMES[frameId] !== true) return Response.json({ error: "Frame is earned through verified achievements, not purchased", code: "FRAME_REQUIRES_VERIFIED_PROGRESS" }, { status: 403 });
+        if (profile.unlockedFrames.includes(frameId)) return Response.json({ error: "Frame already unlocked" }, { status: 409 });
+        const crystals = Math.max(0, Math.floor(Number(profile.crystals) || 0));
+        if (crystals < 5000) return Response.json({ error: "Not enough crystals", code: "INSUFFICIENT_CRYSTALS" }, { status: 409 });
+        profile.crystals = crystals - 5000;
+        profile.unlockedFrames.push(frameId);
+      } else if (!profile.unlockedFrames.includes(frameId)) {
+        return Response.json({ error: "Frame is not unlocked by verified server progress", code: "FRAME_NOT_UNLOCKED" }, { status: 403 });
+      }
+      profile.profileFrameId = frameId;
+      const updatedAt = Date.now();
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, action, profile, updatedAt });
+    }
+    if (url.pathname === "/economy/equip-skin" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const skinId = String(body?.skinId || "");
+      const skin = SERVER_SKIN_CATALOG[skinId];
+      if (!skin) return Response.json({ error: "Unknown skin" }, { status: 400 });
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || !Array.isArray(profile.skinOwned) || !profile.skinOwned.includes(skinId)) return Response.json({ error: "Skin is not owned" }, { status: 403 });
+      profile.skinEquipped = profile.skinEquipped && typeof profile.skinEquipped === "object" && !Array.isArray(profile.skinEquipped) ? profile.skinEquipped : {};
+      profile.skinEquipped[skin.charId] = skinId;
+      const updatedAt = Date.now();
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, profile, updatedAt });
+    }
+
+    if (url.pathname === "/economy/open-crate" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const count = Number(body?.count);
+      if (![1, 10].includes(count)) return Response.json({ error: "Invalid crate count" }, { status: 400 });
+      const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+      if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
+      let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+      if (!profile || typeof profile !== "object" || Array.isArray(profile)) return Response.json({ error: "Profile data is invalid" }, { status: 409 });
+      const cost = count === 1 ? 100 : 900;
+      const coins = Math.max(0, Math.floor(Number(profile.coins) || 0));
+      if (coins < cost) return Response.json({ error: "Not enough coins", code: "INSUFFICIENT_COINS" }, { status: 409 });
+      const pools = {};
+      for (const [id, rarity] of Object.entries(SERVER_HERO_RARITY)) (pools[rarity] ||= []).push(id);
+      if ([1, 2, 3, 4, 5, 6].some(r => !pools[r]?.length)) return Response.json({ error: "Character roster is incomplete" }, { status: 503 });
+      const randomUnit = () => {
+        const value = new Uint32Array(1);
+        crypto.getRandomValues(value);
+        return value[0] / 4294967296;
+      };
+      profile.owned = Array.isArray(profile.owned) ? profile.owned : [];
+      profile.summons = Math.max(0, Math.floor(Number(profile.summons) || 0));
+      profile.sinceEpic = Math.max(0, Math.floor(Number(profile.sinceEpic) || 0));
+      profile.sinceLeg = Math.max(0, Math.floor(Number(profile.sinceLeg) || 0));
+      profile.coins = coins - cost;
+      profile.crystals = Math.max(0, Math.floor(Number(profile.crystals) || 0));
+      profile.accountXp = Math.max(0, Math.floor(Number(profile.accountXp) || 0)) + count * 25;
+      profile.summons += count;
+      const rewards = [];
+      for (let i = 0; i < count; i++) {
+        profile.sinceEpic++;
+        profile.sinceLeg++;
+        const roll = randomUnit() * 100;
+        let rarity = roll < 0.3 ? 6 : roll < 50 ? 1 : roll < 85 ? 2 : roll < 95 ? 3 : roll < 99 ? 4 : 5;
+        if (rarity !== 6) {
+          if (profile.sinceLeg >= 50) rarity = 4;
+          else if (profile.sinceEpic >= 15 && rarity < 3) rarity = 3;
+        }
+        if (rarity >= 3) profile.sinceEpic = 0;
+        if (rarity >= 4) profile.sinceLeg = 0;
+        const pool = pools[rarity];
+        const id = pool[Math.floor(randomUnit() * pool.length)];
+        const isNew = !profile.owned.includes(id);
+        if (isNew) profile.owned.push(id);
+        else profile.crystals += 5;
+        rewards.push({ id, rarity, isNew });
+      }
+      const updatedAt = Date.now();
+      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      return Response.json({ ok: true, count, cost, rewards, profile, updatedAt });
+    }
+
     if (url.pathname === "/economy/hero-upgrade" && request.method === "POST") {
       const body = await request.json().catch(() => null);
       if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "Invalid request" }, { status: 400 });
