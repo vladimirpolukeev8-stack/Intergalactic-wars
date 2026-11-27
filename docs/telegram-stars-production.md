@@ -1,8 +1,12 @@
 # Telegram Stars: приём донатов в Intergalactic Wars
 
-Статус: код готов, **оплата по умолчанию выключена**. Включает только владелец
-бота — совершеннолетний. Пока `METEOR_PAYMENTS_ENABLED` не равен `"true"`,
-магазин показывает «СКОРО», а `/api/meteors/orders` отвечает `503 payments_disabled`.
+Статус на 27.11.2026: **оплата включена** (`METEOR_PAYMENTS_ENABLED = "true"`),
+Worker задеплоен, webhook `@Intergalacticwarsbot` указывает на
+`/api/telegram/webhook`, `GET /health` отдаёт
+`meteorPayments.enabled: true`. Включать и держать оплату может только
+совершеннолетний владелец бота. Чтобы выключить — поставь `"false"` и запушь в
+`main`: магазин снова покажет «СКОРО», а `/api/meteors/orders` начнёт отвечать
+`503 payments_disabled`.
 
 ## Куда приходят звёзды
 
@@ -121,6 +125,21 @@ curl -s https://intergalactic-wars-online.vladimirpolukeev8.workers.dev/health
 - [ ] Проверка повторной доставки update (идемпотентность).
 - [ ] Проверка возврата через `refundStarPayment`.
 - [ ] `paymentsEnabled: false` остаётся, пока всё выше не подтверждено.
+
+## Проверено на живом Worker (27.11.2026)
+
+- `GET /health` → `meteorPayments: { enabled: true, botTokenConfigured: true, webhookSecretConfigured: true }`.
+- `POST /api/telegram/webhook` без `X-Telegram-Bot-Api-Secret-Token` → `401`.
+- С верным секретом и посторонним update → `200 {"ok":true,"ignored":true}`.
+- Поддельный `successful_payment` с несуществующим payload → `200 credited:0, order_not_found`; кошелёк не тронут.
+- `GET /api/meteors` и `POST /api/meteors/orders` без сессии → `401`.
+- `npm test` — 74 теста зелёные (включая 9 на заказы/начисления/возвраты/replay).
+- AccountStore поднялся с новыми таблицами: `accountStore.reachable: true` в `/health`.
+
+Вручную остаётся проверить только реальную оплату и возврат живыми звёздами:
+купить самый дешёвый набор (15 ⭐), убедиться, что баланс вырос на 10 Метеоров и
+в истории появилась операция, затем при необходимости оформить возврат через
+`refundStarPayment`.
 
 ## Что осталось за рамками кода
 
