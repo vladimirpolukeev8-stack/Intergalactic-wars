@@ -8597,20 +8597,30 @@ function renderCharacterDetail(id, keepSkins) {
     return '<div class="kv"><span class="mut">' + names[k] + "</span><b>" + v + '/' + upgradeCap + '</b></div><div class="taskBar"><i style="width:' + (v / upgradeCap * 100) + '%"></i></div><button class="btn" data-upgrade="' + k + '" style="margin-top:7px" ' + (!isOwned || u.points < 1 || v >= upgradeCap ? "disabled" : "") + ">УЛУЧШИТЬ · 1 ОЧКО · " + cost + " МОНЕТ</button>";
   }).join("") + '<button class="btn" id="resetHeroUpgrades" style="margin-top:10px;border-color:rgba(255,180,90,.45)" ' + (!isOwned || upData.power + upData.vitality + upData.guard === 0 ? "disabled" : "") + ">СБРОСИТЬ ВЛОЖЕНИЯ · ВЕРНУТЬ " + (upData.power + upData.vitality + upData.guard) + ' ОЧКОВ</button><div class="mut" style="margin-top:6px;font-size:11px">Монеты за ранее купленные улучшения не возвращаются.</div></div><div style="margin-top:16px"><div class="mut">УЛЬТИМАТИВНЫЙ НАВЫК</div><b>' + d.skill.name + '</b><div class="mut" style="margin-top:11px">ПАССИВНАЯ СПОСОБНОСТЬ</div><div style="font-size:12px;margin-top:3px">' + d.passive + '</div></div><div class="detailActions"><button class="btn ' + (!isOwned || inTeam ? "" : "primary") + '" id="detailTeamAction" ' + (!isOwned ? "disabled" : "") + ">" + (!isOwned ? "БОЕЦ НЕ ПОЛУЧЕН" : inTeam ? "УБРАТЬ ИЗ ОТРЯДА" : "ДОБАВИТЬ В ОТРЯД") + '</button><button class="btn" id="detailSkinsToggle">ОБЛИКИ</button></div><div class="mut" style="margin-top:12px">Текущий облик: <b style="color:var(--text)">' + (sk ? sk.name : "Стандартный") + '</b></div></div></div><div id="detailSkinPanel" class="card glass" style="margin-top:16px;display:' + (detailSkinOpen ? "block" : "none") + '"><div class="hRow" style="margin-bottom:4px"><div><h2>ОБЛИКИ</h2><div class="sub">Все варианты этого персонажа · выбор доступен для полученных обликов</div></div></div><button class="btn" id="detailDefaultSkin">СТАНДАРТНЫЙ ОБЛИК</button><div class="detailSkinGrid">' + cards + "</div></div>";
   document.querySelectorAll("[data-upgrade]").forEach((b) => b.onclick = async () => {
+    if (b.disabled) return;
     b.disabled = true;
-    const result = await buyHeroUpgrade(id, b.dataset.upgrade);
-    if (result === "coins") {
-      say2("НЕ ХВАТАЕТ МОНЕТ");
-      return;
+    try {
+      const result = await buyHeroUpgrade(id, b.dataset.upgrade);
+      if (result === "coins") {
+        say2("НЕ ХВАТАЕТ МОНЕТ");
+        return;
+      }
+      if (!result) {
+        say2("НЕТ ОЧКОВ ИЛИ ДОСТИГНУТ ЛИМИТ");
+        return;
+      }
+      if (detailCallbacks.onFeaturedChanged) detailCallbacks.onFeaturedChanged();
+      renderCharacterDetail(id, detailSkinOpen);
+      renderCur();
+      say2("УЛУЧШЕНИЕ КУПЛЕНО");
+    } catch (error) {
+      console.error("Hero upgrade failed:", error);
+      say2("НЕ УДАЛОСЬ КУПИТЬ УЛУЧШЕНИЕ");
+    } finally {
+      // A successful purchase replaces the detail view. On every failure,
+      // restore the existing button so the player can retry.
+      if (b.isConnected) b.disabled = false;
     }
-    if (!result) {
-      say2("НЕТ ОЧКОВ ИЛИ ДОСТИГНУТ ЛИМИТ");
-      return;
-    }
-    if (detailCallbacks.onFeaturedChanged) detailCallbacks.onFeaturedChanged();
-    renderCharacterDetail(id, detailSkinOpen);
-    renderCur();
-    say2("УЛУЧШЕНИЕ КУПЛЕНО");
   });
   const resetUp = $("#resetHeroUpgrades");
   if (resetUp) resetUp.onclick = async () => {
