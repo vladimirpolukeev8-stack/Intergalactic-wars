@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const server = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+const client = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+
+test("profile API rejects all client snapshot writes", () => {
+  const start = server.indexOf('if (url.pathname === "/profile" && request.method === "PUT")');
+  assert.notEqual(start, -1, "profile PUT route must remain explicitly guarded");
+  const end = server.indexOf('return Response.json({ error: "Not found" }, { status: 404 });', start);
+  const route = server.slice(start, end);
+  assert.match(route, /status:\s*403/);
+  assert.match(route, /PROFILE_WRITE_DISABLED/);
+  assert.doesNotMatch(route, /INSERT INTO profiles|UPDATE profiles|body\.state/);
+});
+
+test("existing-player promotion never trusts client-supplied profile, skins, or titles", () => {
+  const start = server.indexOf('if (url.pathname === "/profile/promotion" && request.method === "POST")');
+  const end = server.indexOf('if (url.pathname === "/profile" && request.method === "GET")', start);
+  const route = server.slice(start, end);
+  assert.match(route, /if \(!prior\)/);
+  assert.match(route, /INSERT INTO account_promotions/);
+  assert.match(route, /"pravosudie"/);
+  assert.doesNotMatch(route, /request\.json|body\.state|body\.skinIds|body\.titleIds/);
+  assert.doesNotMatch(route, /!prior \|\| profile\._existingPlayerGift/);
+});
+
+test("client no longer sends profile PUT requests", () => {
+  assert.doesNotMatch(client, /method:\s*"PUT"[\s\S]{0,500}\/api\/profile/);
+  assert.match(client, /Cloud profile snapshots are read-only/);
+});
+
+test("client-reported ranked results cannot change the rating ledger", () => {
+  assert.match(server, /SERVER_RESULT_VALIDATION_REQUIRED/);
+  assert.match(server, /new Set\(\["input", "action", "snapshot", "hit", "leave", "ping"\]\)/);
+  assert.doesNotMatch(server, /new Set\(\[[^\]]*"ranked-result"/);
+});
+
+test("ranked matchmaking reads rating from the server ledger", () => {
+  assert.match(server, /SELECT rating FROM ranked_ratings WHERE user_id=/);
+  assert.match(server, /rating = Math\.max\(0, Math\.min\(100000, Math\.round\(Number\(identity\.rating\)\)\)\)/);
+  assert.match(server, /const legacyRating = 1000/);
+});
