@@ -43,3 +43,15 @@ test("crate reward events still refresh achievement and task checks", () => {
   assert.match(client, /async function summon\(n\)[\s\S]{0,800}updateTaskProgress\("summon"\)/);
   assert.match(client, /async function openSkinCrate\(\)[\s\S]{0,700}updateTaskProgress\("summon"\)/);
 });
+
+test("server records economy mutations in a per-account audit ledger", () => {
+  assert.match(source, /CREATE TABLE IF NOT EXISTS economy_transactions/);
+  assert.match(source, /recordEconomyTransaction\(userId, kind, currency, amount, balanceAfter/);
+  assert.match(source, /character_crate/);
+  assert.match(source, /skin_crate/);
+  assert.match(source, /profile_frame_purchase/);
+  assert.match(source, /hero_upgrade/);
+  assert.match(source, /legacy_promotion/);
+  assert.match(source, /season_reward/);
+  assert.match(source, /url\.pathname === "\/economy\/transactions"/);
+});
