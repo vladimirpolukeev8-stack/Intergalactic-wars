@@ -760,6 +760,20 @@ export class AccountStore {
           profileChanged = true;
         }
 
+        // Set Pravosudie's three permanent stat investments to at least 50 each.
+        // This is a separate one-time grant and does not alter other heroes or account XP.
+        if (profile._pravosudieUpgrades50Granted !== 1) {
+          profile.heroUpgrades = profile.heroUpgrades && typeof profile.heroUpgrades === "object" ? profile.heroUpgrades : {};
+          const upgrades = profile.heroUpgrades.pravosudie && typeof profile.heroUpgrades.pravosudie === "object"
+            ? profile.heroUpgrades.pravosudie : {};
+          upgrades.power = Math.max(50, Number(upgrades.power) || 0);
+          upgrades.guard = Math.max(50, Number(upgrades.guard) || 0);
+          upgrades.vitality = Math.max(50, Number(upgrades.vitality) || 0);
+          profile.heroUpgrades.pravosudie = upgrades;
+          profile._pravosudieUpgrades50Granted = 1;
+          profileChanged = true;
+        }
+
         if (profileChanged) {
           this.ctx.storage.sql.exec(
             "INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at",
