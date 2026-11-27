@@ -25,3 +25,10 @@ test("skin crates and equipped skins are server validated", () => {
   assert.match(client, /cloudOpenSkinCrate\(\)/);
   assert.match(client, /cloudEquipSkin\(sk\.id\)/);
 });
+
+test("profile frame purchases and equip actions require server-owned state", () => {
+  assert.match(source, /url\.pathname === "\/economy\/profile-frame"/);
+  assert.match(source, /SERVER_PROFILE_FRAMES\[frameId\] !== true/);
+  assert.match(source, /profile\.unlockedFrames\.includes\(frameId\)/);
+  assert.match(client, /cloudProfileFrame\("purchase", frameId\)/);
+});
