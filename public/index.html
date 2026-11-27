@@ -8758,7 +8758,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.type = THREE.PCFShadowMap;
 if (THREE.ACESFilmicToneMapping !== void 0) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.16;
+  renderer.toneMappingExposure = 0.82;
 }
 renderer.domElement.style.zIndex = "9";
 function mountBattleRenderer() {
@@ -9363,9 +9363,9 @@ function buildArena(lv) {
   scene.environment = getBiomeEnvMap(lv.bi, B);
   hemi.color.copy(C(B.hemi[0]));
   hemi.groundColor.copy(C(B.hemi[1]));
-  hemi.intensity = B.hemi[2] * 1.1;
+  hemi.intensity = B.hemi[2] * 0.78;
   sunL.color.copy(C(B.sun[0]));
-  sunL.intensity = B.sun[1] * 1.15;
+  sunL.intensity = B.sun[1] * 0.82;
   const sa = r() * Math.PI * 2;
   sunL.position.set(Math.cos(sa) * 14, 12 + r() * 7, Math.sin(sa) * 14);
   if (rimL) {
