@@ -12138,7 +12138,12 @@ var nrm = (x, z) => {
 };
 function pickBotTarget(u, prev) {
   const units = battleStore.units;
-  const foes = units.filter((t) => t.team !== u.team && t.alive);
+  const foes = units.filter((t) => t.team !== u.team && t.alive && t.mesh && t.mesh.position && Number.isFinite(t.mesh.position.x) && Number.isFinite(t.mesh.position.z));
+  for (const foe of foes) {
+    if (!Number.isFinite(foe.max) || foe.max <= 0) foe.max = Math.max(1, Number(foe.def && foe.def.hp) || 100);
+    if (!Number.isFinite(foe.hp)) foe.hp = foe.max;
+    foe.hp = Math.max(0, Math.min(foe.max, foe.hp));
+  }
   if (!foes.length) return null;
   if (u.fx.taunt > 0 && u.fx.tauntBy && u.fx.tauntBy.alive) return u.fx.tauntBy;
   const R = RP[u.role] || RP.fighter, up = u.mesh.position, now = performance.now();
@@ -12727,12 +12732,15 @@ function dealDamage(src, tgt, amount, opts) {
   const state = playerStore.state;
   const units = battleStore.units, battleCfg = battleStore.battleCfg, onlineSession = battleStore.onlineSession;
   opts = opts || {};
-  if (!tgt.alive) return;
+  if (!tgt || !tgt.alive) return;
+  if (!Number.isFinite(tgt.max) || tgt.max <= 0) tgt.max = Math.max(1, Number(tgt.def && tgt.def.hp) || 100);
+  if (!Number.isFinite(tgt.hp)) tgt.hp = tgt.max;
+  if (!Number.isFinite(amount) || amount <= 0) return;
   if (tgt.ifr > 0 && !opts.trueDmg) {
     spawnDmg(tgt.mesh.position, "УКЛОН", "heal");
     return;
   }
-  let dmg = amount;
+  let dmg = Number(amount);
   if (src && src.team === "player" && src.skillActive) dmg *= src.skillPowerRatio || 1;
   if (src && src.def.id === "dorn" && src.hp < src.max * 0.4) dmg *= 1.3;
   if (src && src.def.id === "lyra" && Math.random() < 0.15 && !opts.crit) {
@@ -12812,9 +12820,11 @@ function dealDamage(src, tgt, amount, opts) {
   // Keep the combat damage pipeline resilient to invalid runtime stats.
   // A non-finite damage/armor value must never poison a unit's HP with NaN.
   if (!Number.isFinite(dmg)) dmg = Math.max(1, Number(src && src.dmg) || 1);
+  if (!Number.isFinite(dmg) || dmg <= 0) return;
   const targetArmor = Number.isFinite(Number(tgt.armor)) ? Math.max(0, Number(tgt.armor)) : 0;
   if (!opts.trueDmg) dmg *= 100 / (100 + targetArmor);
-  dmg = Number.isFinite(dmg) ? Math.max(0, Math.round(dmg)) : Math.max(1, Math.round(Number(src && src.dmg) || 1));
+  dmg = Number.isFinite(dmg) ? Math.max(0, Math.round(dmg)) : 0;
+  if (dmg <= 0) return;
   let shieldAbsorbed = false;
   if (tgt.fx.shield > 0) {
     const abs = Math.min(tgt.fx.shield, dmg);
