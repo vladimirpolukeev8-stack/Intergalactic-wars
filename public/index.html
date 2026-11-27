@@ -7942,8 +7942,8 @@ async function openSkinCrate() {
       gClose();
       say2(isNew ? "СКИН ДОБАВЛЕН В КОЛЛЕКЦИЮ" : "ДУБЛИКАТ ОБМЕНЯН НА МОНЕТЫ");
     };
-    $("#skinChoose").onclick = () => {
-      state.skinEquipped[sk.charId] = sk.id;
+    $("#skinChoose").onclick = async () => {
+      try { await cloudEquipSkin(sk.id); } catch (error) { say2("НЕ УДАЛОСЬ НАДЕТЬ ОБЛИК: " + error.message); return; }
       refreshPortrait(sk.charId);
       save();
       if (summonCallbacks.onCharacterAdded) summonCallbacks.onCharacterAdded();
