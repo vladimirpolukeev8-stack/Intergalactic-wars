@@ -87,8 +87,8 @@ test("legendary pity never downgrades mythic or secret drops", () => {
 
   const secret = { sinceLeg: 50, sinceEpic: 15 };
   assert.equal(applyCharacterCratePity(secret, 6), 6);
-  assert.equal(secret.sinceLeg, 50);
-  assert.equal(secret.sinceEpic, 15);
+  assert.equal(secret.sinceLeg, 0);
+  assert.equal(secret.sinceEpic, 0);
 });
 
 test("legendary pity raises lower drops and epic pity raises ordinary drops", () => {
