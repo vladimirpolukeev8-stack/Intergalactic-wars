@@ -1745,7 +1745,6 @@ export class AccountStore {
       profile.sinceEpic = Math.max(0, Math.floor(Number(profile.sinceEpic) || 0));
       profile.sinceLeg = Math.max(0, Math.floor(Number(profile.sinceLeg) || 0));
       profile.coins = coins - cost;
-      this.recordEconomyTransaction(session.telegram_id,"hero_upgrade","coins",-cost,profile.coins,{heroId,key},Date.now());
       let duplicateCharacterCount = 0;
       profile.crystals = Math.max(0, Math.floor(Number(profile.crystals) || 0));
       profile.accountXp = Math.max(0, Math.floor(Number(profile.accountXp) || 0)) + count * 25;
