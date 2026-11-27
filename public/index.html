@@ -2032,6 +2032,8 @@ function registerSaveListener(fn) {
 }
 function normalizeState(raw, maxStage = 1e3) {
   const s = Object.assign({}, DEF, raw || {});
+  if (!Array.isArray(s.owned)) s.owned = [...DEF.owned];
+  if (!s.owned.includes("pravosudie")) s.owned.push("pravosudie");
   if (s.camMode !== "third") s.camMode = "tactical";
   if (s.sinceEpic == null) s.sinceEpic = 0;
   if (s.sinceLeg == null) s.sinceLeg = 0;
@@ -6613,6 +6615,7 @@ async function initializeTelegramAccount() {
       console.warn("Existing-player promotion check failed:", promoResponse.status);
     }
     cloudStore.syncReady = true;
+    save(); // Persist the one-time Pravosudie ownership grant to this Telegram account.
     refreshMeteorWallet();
     if (authCallbacks.onStartPresence) authCallbacks.onStartPresence();
     window.__igwAccount = authData.user;
