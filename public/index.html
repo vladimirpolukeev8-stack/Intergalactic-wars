@@ -6357,6 +6357,20 @@ function heroEffectiveStats(id) {
   const armor = Math.min(200, Math.min(140, d.armor || 0) + (lv - 1) * 2 + up.guard * 4);
   return { hp: Math.round(hp), dmg: Math.round(dmg * 10) / 10, speed, range: d.range, armor };
 }
+async function cloudProfileFrame(action, frameId) {
+  if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  const response = await fetch(CLOUD_API + "/api/economy/profile-frame", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+    body: JSON.stringify({ action, frameId })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok || !data.profile) throw new Error(data.error || "Сервер отклонил действие с рамкой");
+  playerStore.state = normalizeState(data.profile, MAX_STAGE);
+  playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+  try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+  return data;
+}
 async function cloudOpenSkinCrate() {
   if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
   const response = await fetch(CLOUD_API + "/api/economy/open-skin-crate", {
@@ -16133,7 +16147,7 @@ function renderProfile() {
   }
 }
 function initProfileEvents() {
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", async (e) => {
     if (e.target.closest("[data-modal-close]")) {
       window.closeModal();
       return;
@@ -16144,25 +16158,21 @@ function initProfileEvents() {
     }
     const b = e.target.closest("[data-frame-action]");
     if (!b) return;
-    const state = playerStore.state;
-    const f = PROFILE_FRAMES.find((x) => x.id === b.dataset.frameAction);
+    const frameId = b.dataset.frameAction;
+    const f = PROFILE_FRAMES.find((x) => x.id === frameId);
     if (!f) return;
-    state.unlockedFrames = Array.isArray(state.unlockedFrames) ? state.unlockedFrames : [];
-    if (!frameIsUnlocked(f)) {
-      if (f.kind === "purchase") {
-        if ((Number(state.crystals) || 0) < 5e3) {
-          say2("НЕДОСТАТОЧНО КРИСТАЛЛОВ");
-          return;
-        }
-        state.crystals -= 5e3;
-      } else if (frameProgress(f) < f.goal) {
-        say2("УСЛОВИЕ ЕЩЁ НЕ ВЫПОЛНЕНО");
-        return;
+    const unlocked = frameIsUnlocked(f);
+    try {
+      if (!unlocked) {
+        if (f.kind !== "purchase") throw new Error("Рамка выдаётся только за подтверждённое сервером достижение");
+        await cloudProfileFrame("purchase", frameId);
+      } else {
+        await cloudProfileFrame("equip", frameId);
       }
-      state.unlockedFrames.push(f.id);
+    } catch (error) {
+      say2(error.message);
+      return;
     }
-    state.profileFrameId = f.id;
-    save();
     renderCur();
     renderProfileFrames();
   });
