@@ -6040,29 +6040,29 @@ function buildChar(def, skinOverride) {
     spirit.scale.set(1.28, 1.58, 0.92);
     const spiritMat = new THREE.MeshBasicMaterial({ color: 0x45ff83, transparent: true, opacity: 0.30, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     const spiritCore = new THREE.MeshBasicMaterial({ color: 0xaaffc2, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.235, 20, 16), spiritCore);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 8), spiritCore);
     head.position.set(0, 1.72, -0.015);
     spirit.add(head);
-    const torso = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.02, 20, 1, true), spiritMat);
+    const torso = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.02, 12, 1, true), spiritMat);
     torso.position.set(0, 1.05, 0);
     spirit.add(torso);
-    const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.30, 18, 12), spiritMat);
+    const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 8), spiritMat);
     shoulders.scale.set(1.35, 0.48, 0.55);
     shoulders.position.set(0, 1.48, 0);
     spirit.add(shoulders);
     for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.48, 5, 10), spiritMat);
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.48, 3, 6), spiritMat);
       arm.position.set(side * 0.39, 1.35, 0.015);
       arm.rotation.z = side * -0.72;
       spirit.add(arm);
     }
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.035, 8, 40), spiritCore);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.035, 6, 24), spiritCore);
     halo.position.set(0, 1.12, -0.025);
     halo.rotation.x = Math.PI / 2;
     spirit.add(halo);
     const motesGeo = new THREE.BufferGeometry(), motes = [];
-    for (let n = 0; n < 18; n++) {
-      const a = n / 18 * Math.PI * 2;
+    for (let n = 0; n < 10; n++) {
+      const a = n / 10 * Math.PI * 2;
       motes.push(Math.cos(a) * (0.42 + (n % 3) * 0.08), 0.48 + (n % 6) * 0.23, Math.sin(a) * 0.18 - 0.06);
     }
     motesGeo.setAttribute("position", new THREE.Float32BufferAttribute(motes, 3));
