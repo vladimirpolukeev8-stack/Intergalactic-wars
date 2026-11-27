@@ -7913,6 +7913,7 @@ async function openSkinCrate() {
     return;
   }
   const state = playerStore.state;
+  updateTaskProgress("summon");
   const sk = SKINS.find((item) => item.id === data.skinId);
   if (!sk) {
     say2("ОБЛИК СОХРАНЁН НА СЕРВЕРЕ, НО НЕ НАЙДЕН В КЛИЕНТСКОМ СПИСКЕ");
@@ -7990,6 +7991,7 @@ async function summon(n) {
     return;
   }
   const state = playerStore.state;
+  updateTaskProgress("summon");
   const res = data.rewards.map((reward) => {
     const def = byId(reward.id);
     return def ? { def, isNew: !!reward.isNew } : null;

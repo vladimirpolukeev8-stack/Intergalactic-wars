@@ -32,3 +32,14 @@ test("profile frame purchases and equip actions require server-owned state", () 
   assert.match(source, /profile\.unlockedFrames\.includes\(frameId\)/);
   assert.match(client, /cloudProfileFrame\("purchase", frameId\)/);
 });
+
+test("character crate preserves the configured secret drop and pity distribution", () => {
+  assert.match(source, /const secretDrop = randomUnit\(\) < 0\.003/);
+  assert.match(source, /secretDrop \? 6 : roll < 49\.7 \? 1 : roll < 84\.7 \? 2 : roll < 94\.7 \? 3 : roll < 98\.7 \? 4 : 5/);
+  assert.match(source, /if \(profile\.sinceLeg >= 50\) rarity = 4/);
+  assert.match(source, /profile\.sinceEpic >= 15 && rarity < 3/);
+});
+test("crate reward events still refresh achievement and task checks", () => {
+  assert.match(client, /async function summon\(n\)[\s\S]{0,800}updateTaskProgress\("summon"\)/);
+  assert.match(client, /async function openSkinCrate\(\)[\s\S]{0,700}updateTaskProgress\("summon"\)/);
+});
