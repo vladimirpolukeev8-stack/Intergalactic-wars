@@ -1290,7 +1290,7 @@ export class AccountStore {
         return Response.json({ ok:true, room:roomCard(id) });
       }
       if (path === "/social/rooms/invite" && request.method === "POST") {
-        const target = String(body.target || "").trim().slice(0,24);
+        const target = String(body.target || body.friendId || "").trim().slice(0,24);
         const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?", me).toArray()[0];
         if (!membership) return Response.json({ error:"Сначала создай лобби" }, { status:409 });
         const room = this.ctx.storage.sql.exec("SELECT leader_id,status,mode FROM party_rooms WHERE id=?", membership.room_id).toArray()[0];

@@ -7653,7 +7653,7 @@ function initSocialEvents() {
         await socialRequest("/rooms/join", { roomId: id });
         say2("ВЫ ВОШЛИ В ЛОББИ");
       } else if (action === "room-invite") {
-        await socialRequest("/rooms/invite", { friendId: id });
+        await socialRequest("/rooms/invite", { target: id });
         say2("ПРИГЛАШЕНИЕ В ЛОББИ ОТПРАВЛЕНО");
       } else if (action === "room-accept") {
         await socialRequest("/rooms/respond", { inviteId: id, accept: true });
