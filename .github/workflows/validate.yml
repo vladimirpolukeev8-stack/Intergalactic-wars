@@ -3,9 +3,11 @@ name: Validate online server
 on:
   pull_request:
     paths:
-      - "src/index.js"
-      - "src/game-entry.js"
+      - "src/**"
+      - "tests/**"
+      - "package.json"
       - "public/**"
+      - "docs/**"
       - "wrangler.toml"
       - "wrangler-game.toml"
       - ".github/workflows/validate.yml"
@@ -21,8 +23,9 @@ jobs:
           node-version: 22
       - name: Check Worker JavaScript syntax
         run: |
-          node --check src/index.js
-          node --check src/game-entry.js
+          for file in src/*.js; do node --check "$file"; done
+      - name: Test Telegram Stars validation helpers
+        run: npm test
       - name: Check Telegram game inline JavaScript
         run: |
           node <<'NODE'

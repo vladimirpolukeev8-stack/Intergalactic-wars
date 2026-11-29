@@ -5,7 +5,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/index.js"
+      - "src/**"
+      - "tests/**"
+      - "package.json"
       - "wrangler.toml"
       - ".github/workflows/deploy-online-worker.yml"
   workflow_dispatch:
@@ -19,12 +21,16 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy online matchmaking and social API
+    name: Validate and deploy online Worker
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - name: Validate online Worker JavaScript
         run: node --check src/index.js
+      - name: Validate Telegram Stars test helpers
+        run: |
+          node --check src/meteor-stars-validation.js
+          npm test
       - name: Verify Telegram token belongs to a valid bot (without exposing the token)
         if: env.TELEGRAM_BOT_TOKEN != ''
         env:
@@ -32,6 +38,20 @@ jobs:
         run: |
           BOT_INFO="$(curl -fsS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getMe")"
           echo "$BOT_INFO" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);if(!r.ok)process.exit(1);console.log("Telegram token bot identity: id="+r.result.id+" username=@"+r.result.username)})'
+      - name: Verify the bot can create a real Telegram Stars invoice
+        if: env.TELEGRAM_BOT_TOKEN != ''
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          BODY="$(node -e 'console.log(JSON.stringify({title:"Проверка оплаты",description:"Тестовый счёт Intergalactic Wars",payload:"meteor:verify:"+Date.now(),currency:"XTR",provider_token:"",prices:[{label:"Проверка",amount:1}]}))')"
+          RESPONSE="$(curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/createInvoiceLink" -H "content-type: application/json" -d "$BODY")"
+          echo "$RESPONSE" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);if(!r.ok||typeof r.result!=="string"||!r.result){console.error("createInvoiceLink failed: "+(r.description||"unknown"));process.exit(1)}console.log("Telegram Stars invoice creation: ok (XTR, 1 Star)")})'
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.166.0"
+          command: deploy --config wrangler.toml
       - name: Configure Telegram bot token when repository secret is available
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -43,9 +63,34 @@ jobs:
           else
             echo "TELEGRAM_BOT_TOKEN GitHub secret is not set; leaving any existing Worker secret unchanged."
           fi
-      - uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.166.0"
-          command: deploy --config wrangler.toml
+      - name: Sync Telegram Stars webhook
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_WEBHOOK_SECRET" ]; then
+            echo "Telegram Stars webhook not configured: set TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET."
+            exit 0
+          fi
+          printf '%s' "$TELEGRAM_WEBHOOK_SECRET" | npx --yes wrangler@4.166.0 secret put TELEGRAM_WEBHOOK_SECRET --config wrangler.toml
+          WEBHOOK_URL="https://intergalactic-wars-online.vladimirpolukeev8.workers.dev/api/telegram/webhook"
+          INFO="$(curl -fsS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getWebhookInfo")"
+          CURRENT="$(printf '%s' "$INFO" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);if(!r.ok)process.exit(1);console.log(r.result.url||"")})')"
+          echo "Current Telegram webhook: ${CURRENT:-<none>}"
+          if [ -n "$CURRENT" ] && [ "$CURRENT" != "$WEBHOOK_URL" ]; then
+            echo "A different webhook is already configured for this bot; refusing to overwrite it."
+            exit 0
+          fi
+          curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
+            -H "content-type: application/json" \
+            -d "{\"url\":\"$WEBHOOK_URL\",\"secret_token\":\"$TELEGRAM_WEBHOOK_SECRET\",\"allowed_updates\":[\"pre_checkout_query\",\"message\"]}" > /dev/null
+          echo "Telegram webhook configured for $WEBHOOK_URL"
+      - name: Verify payment switch and webhook auth
+        run: |
+          curl -fsS "https://intergalactic-wars-online.vladimirpolukeev8.workers.dev/health" | tee /tmp/iw-health.json
+          node -e 'const h=require("/tmp/iw-health.json");const p=h.meteorPayments||{};console.log("meteorPayments:",JSON.stringify(p));if(p.botTokenConfigured!==true||p.webhookSecretConfigured!==true)process.exit(1);'
+          STATUS="$(curl -s -o /dev/null -w "%{http_code}" -X POST "https://intergalactic-wars-online.vladimirpolukeev8.workers.dev/api/telegram/webhook" -H "content-type: application/json" -d "{\"update_id\":1}")"
+          echo "Webhook without secret header: HTTP $STATUS"
+          [ "$STATUS" = "401" ] || exit 1

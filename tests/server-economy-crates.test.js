@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const source = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+const client = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+
+test("character crates are rolled and charged by AccountStore", () => {
+  assert.match(source, /url\.pathname === "\/economy\/open-crate"/);
+  assert.match(source, /crypto\.getRandomValues\(value\)/);
+  assert.match(source, /const cost = count === 1 \? 100 : 900/);
+  assert.match(source, /profile\.owned\.push\(id\)/);
+  assert.match(source, /profile\.crystals \+= 5/);
+  assert.match(source, /profile\.accountXp[\s\S]{0,120}\+ count \* 25/);
+  const summon = client.slice(client.indexOf("async function summon(n) {"), client.indexOf("function ", client.indexOf("async function summon(n) {") + 30));
+  assert.doesNotMatch(summon, /Math\.random\(\)/);
+  assert.match(summon, /cloudOpenCharacterCrate\(n\)/);
+});
+
+test("skin crates and equipped skins are server validated", () => {
+  assert.match(source, /SERVER_SKIN_CATALOG/);
+  assert.match(source, /url\.pathname === "\/economy\/open-skin-crate"/);
+  assert.match(source, /url\.pathname === "\/economy\/equip-skin"/);
+  assert.match(source, /profile\.skinOwned\.includes\(skinId\)/);
+  assert.match(client, /cloudOpenSkinCrate\(\)/);
+  assert.match(client, /cloudEquipSkin\(sk\.id\)/);
+});
+
+test("profile frame purchases and equip actions require server-owned state", () => {
+  assert.match(source, /url\.pathname === "\/economy\/profile-frame"/);
+  assert.match(source, /SERVER_PROFILE_FRAMES\[frameId\] !== true/);
+  assert.match(source, /profile\.unlockedFrames\.includes\(frameId\)/);
+  assert.match(client, /cloudProfileFrame\("purchase", frameId\)/);
+});
+
+test("character crate preserves the configured secret drop and pity distribution", () => {
+  assert.match(source, /const secretDrop = randomUnit\(\) < 0\.003/);
+  assert.match(source, /secretDrop \? 6 : roll < 49\.7 \? 1 : roll < 84\.7 \? 2 : roll < 94\.7 \? 3 : roll < 98\.7 \? 4 : 5/);
+  assert.match(source, /if \(profile\.sinceLeg >= 50\) rarity = 4/);
+  assert.match(source, /profile\.sinceEpic >= 15 && rarity < 3/);
+});
+test("crate reward events still refresh achievement and task checks", () => {
+  assert.match(client, /async function summon\(n\)[\s\S]{0,800}updateTaskProgress\("summon"\)/);
+  assert.match(client, /async function openSkinCrate\(\)[\s\S]{0,700}updateTaskProgress\("summon"\)/);
+});
+
+test("server records economy mutations in a per-account audit ledger", () => {
+  assert.match(source, /CREATE TABLE IF NOT EXISTS economy_transactions/);
+  assert.match(source, /recordEconomyTransaction\(userId, kind, currency, amount, balanceAfter/);
+  assert.match(source, /character_crate/);
+  assert.match(source, /skin_crate/);
+  assert.match(source, /profile_frame_purchase/);
+  assert.match(source, /hero_upgrade/);
+  assert.match(source, /legacy_promotion/);
+  assert.match(source, /season_reward/);
+  assert.match(source, /url\.pathname === "\/economy\/transactions"/);
+});
+
+test("every economy API proxy strips a Bearer prefix correctly", () => {
+  const routes = [
+    "/api/economy/transactions",
+    "/api/economy/open-skin-crate",
+    "/api/economy/profile-frame",
+    "/api/economy/equip-skin",
+    "/api/economy/open-crate",
+    "/api/economy/hero-upgrade"
+  ];
+  for (const route of routes) {
+    const start = source.indexOf('url.pathname === "' + route + '"');
+    assert.notEqual(start, -1, "missing proxy " + route);
+    const snippet = source.slice(start, start + 650);
+    assert.match(snippet, /replace\(\/\^Bearer\\s\+\/i/);
+  }
+});
