@@ -498,8 +498,64 @@ body.touch #actions{display:grid}
 #abSkill.casting{background:radial-gradient(circle,rgba(255,255,255,.3),rgba(255,122,26,.9));border-color:#fff0c4;box-shadow:0 0 18px 6px rgba(255,160,55,.75)}
 @keyframes skillReadyGlow{from{filter:brightness(1);transform:scale(1)}to{filter:brightness(1.3);transform:scale(1.07)}}
 #hints{position:absolute;left:18px;bottom:calc(92px + env(safe-area-inset-bottom));font-size:11px;color:var(--muted);line-height:2.1;display:none}
-body.pc #hints{display:block}
+body.pc #hints{display:none!important}
 #hints b{color:var(--acc2)}
+/* ---------- интерактивное обучение управлению ---------- */
+#tutorial{position:fixed;inset:0;z-index:90000;font-family:Manrope,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+#tutDim{position:absolute;inset:0;background:rgba(3,6,18,.74);backdrop-filter:blur(2px)}
+#tutSpot{position:absolute;border-radius:16px;border:2px solid #9be4ff;box-shadow:0 0 0 9999px rgba(3,6,18,.74),0 0 26px 4px rgba(120,200,255,.75),inset 0 0 18px rgba(120,200,255,.35);pointer-events:none;animation:tutPulse 1.4s ease-in-out infinite;transition:left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1),width .35s,height .35s}
+@keyframes tutPulse{0%,100%{transform:scale(1);border-color:#9be4ff}50%{transform:scale(1.07);border-color:#d6b5ff}}
+#tutArrow{position:absolute;font-size:30px;line-height:1;color:#bfe9ff;text-shadow:0 0 14px #5fb8ff;pointer-events:none;transform:translateX(-50%);animation:tutBounce .8s ease-in-out infinite}
+@keyframes tutBounce{0%,100%{margin-top:0}50%{margin-top:9px}}
+#tutCard{position:absolute;left:50%;width:min(94vw,470px);transform:translateX(-50%);padding:16px 18px 14px;border-radius:22px;border:1px solid rgba(160,185,255,.4);background:linear-gradient(155deg,rgba(24,32,74,.97),rgba(9,12,32,.98));box-shadow:0 24px 60px -20px rgba(0,0,0,.9),0 0 36px -10px rgba(110,140,255,.55),inset 0 1px 0 rgba(255,255,255,.12);animation:tutCardIn .4s cubic-bezier(.2,.9,.3,1.2)}
+#tutCard.bot{bottom:calc(18px + env(safe-area-inset-bottom))}
+#tutCard.top{top:calc(14px + env(safe-area-inset-top))}
+@keyframes tutCardIn{from{opacity:0;margin-top:14px}to{opacity:1;margin-top:0}}
+.tutHead{display:flex;justify-content:space-between;align-items:center;font:800 9.5px Unbounded,sans-serif;letter-spacing:1.4px;color:#8fa6dc}
+.tutTitle{font:800 17px Unbounded,sans-serif;color:#fff;margin:6px 0 4px;letter-spacing:.4px}
+.tutText{font-size:12.5px;line-height:1.55;color:#c5d2f0}
+.tutText b{color:#ffd982}
+.tutVis{display:flex;justify-content:center;align-items:center;min-height:86px;margin:10px 0 6px;border-radius:16px;background:rgba(6,9,26,.7);border:1px solid rgba(150,175,255,.18);overflow:hidden;position:relative}
+.tutDots{display:flex;gap:6px;justify-content:center;margin:10px 0 2px}
+.tutDots i{width:7px;height:7px;border-radius:50%;background:rgba(160,180,230,.3)}
+.tutDots i.on{background:linear-gradient(135deg,#69baff,#b78bff);box-shadow:0 0 10px #8aa8ff;width:20px;border-radius:6px}
+.tutBtns{display:flex;gap:8px;margin-top:10px}
+.tutBtns button{flex:1;min-height:42px;border-radius:12px;border:1px solid rgba(155,180,255,.3);background:rgba(18,26,62,.8);color:#dce6ff;font:800 10.5px Unbounded,sans-serif;letter-spacing:.5px;cursor:pointer}
+.tutBtns button.go{flex:1.6;border-color:rgba(185,155,255,.85);background:linear-gradient(135deg,#5a8dee,#9e6ef2);color:#fff;box-shadow:0 10px 24px -10px rgba(125,95,245,.8)}
+.tutBtns button.skip{flex:.9;color:#8fa0c8}
+.tutKeys{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,38px);gap:5px;justify-content:center}
+.tutKeys .k{display:grid;place-items:center;border-radius:9px;border:1px solid rgba(170,195,255,.5);background:linear-gradient(180deg,#27346c,#141b42);color:#e8f0ff;font:800 14px Unbounded,sans-serif;font-style:normal;box-shadow:0 4px 0 #0a0f2a;animation:tutKey 2.4s infinite}
+.tutKeys .kw{grid-column:2;grid-row:1;animation-delay:0s}
+.tutKeys .ka{grid-column:1;grid-row:2;animation-delay:.6s}
+.tutKeys .ks{grid-column:2;grid-row:2;animation-delay:1.2s}
+.tutKeys .kd{grid-column:3;grid-row:2;animation-delay:1.8s}
+@keyframes tutKey{0%,18%,100%{transform:none;box-shadow:0 4px 0 #0a0f2a;background:linear-gradient(180deg,#27346c,#141b42)}6%,12%{transform:translateY(4px);box-shadow:0 0 0 #0a0f2a;background:linear-gradient(180deg,#5a8dee,#8c63e6);color:#fff}}
+.tutKeyRow{display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tutKeyRow .k{min-width:38px;height:38px;padding:0 10px;display:grid;place-items:center;border-radius:9px;border:1px solid rgba(170,195,255,.5);background:linear-gradient(180deg,#27346c,#141b42);color:#e8f0ff;font:800 12px Unbounded,sans-serif;font-style:normal;box-shadow:0 4px 0 #0a0f2a;animation:tutKey 2s infinite}
+.tutKeyRow .k:nth-child(2){animation-delay:.35s}.tutKeyRow .k:nth-child(3){animation-delay:.7s}.tutKeyRow .k:nth-child(4){animation-delay:1.05s}
+.tutKeyRow span{color:#8fa6dc;font-size:11px;font-weight:700}
+.tutMouse{position:relative;width:46px;height:68px;border-radius:23px;border:2px solid rgba(180,205,255,.8);background:linear-gradient(180deg,#27346c,#101638)}
+.tutMouse:before{content:"";position:absolute;left:50%;top:0;bottom:50%;width:2px;background:rgba(180,205,255,.5);transform:translateX(-50%)}
+.tutMouse.lmb:after{content:"";position:absolute;left:0;top:0;width:50%;height:46%;border-radius:23px 0 0 0;background:#8c63e6;animation:tutClick 1.1s infinite}
+.tutMouse.rmb:after{content:"";position:absolute;right:0;top:0;width:50%;height:46%;border-radius:0 23px 0 0;background:#3ea8ff;animation:tutHold 2.2s infinite}
+@keyframes tutClick{0%,100%{opacity:.15}40%,60%{opacity:1}}
+@keyframes tutHold{0%,12%,100%{opacity:.15;box-shadow:none}22%,82%{opacity:1;box-shadow:0 0 14px #3ea8ff}}
+.tutMouse.move{animation:tutMove 2.2s ease-in-out infinite}
+@keyframes tutMove{0%,100%{transform:translateX(-26px) rotate(-8deg)}50%{transform:translateX(26px) rotate(8deg)}}
+.tutShieldDemo{position:relative;width:62px;height:62px;border-radius:50%;border:2px solid #59c4ff;background:radial-gradient(circle,rgba(82,192,255,.38),rgba(20,54,110,.75));display:grid;place-items:center;box-shadow:0 0 22px rgba(82,192,255,.7),inset 0 0 14px rgba(170,235,255,.45);animation:tutShieldPulse 2.2s ease-in-out infinite}
+.tutShieldDemo svg{width:30px;height:30px;color:#dff7ff;filter:drop-shadow(0 0 6px #65ccff)}
+@keyframes tutShieldPulse{0%,12%,100%{transform:scale(.88);opacity:.45;box-shadow:0 0 6px rgba(82,192,255,.25)}22%,82%{transform:scale(1.06);opacity:1;box-shadow:0 0 26px 4px rgba(82,192,255,.85),inset 0 0 16px rgba(185,240,255,.6)}}
+.tutHoldFinger{position:relative;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,rgba(65,145,220,.85),rgba(20,55,105,.95));border:2px solid #9bd4ff;display:grid;place-items:center;animation:tutShieldPulse 2.2s ease-in-out infinite}
+.tutHoldFinger:after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px dashed rgba(155,225,255,.75);animation:clanOrbitSpin 6s linear infinite}
+.tutPad{position:relative;width:78px;height:78px;border-radius:50%;border:2px dashed rgba(160,190,255,.55);background:rgba(90,120,220,.12)}
+.tutPad i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bfe3ff,#6a8cf0);box-shadow:0 0 14px #6a8cf0;animation:tutStick 3s ease-in-out infinite}
+@keyframes tutStick{0%{transform:translate(0,0)}15%{transform:translate(0,-22px)}35%{transform:translate(22px,0)}55%{transform:translate(0,22px)}75%{transform:translate(-22px,0)}100%{transform:translate(0,0)}}
+.tutSwipe{position:relative;width:200px;height:70px;border-radius:14px;border:1px dashed rgba(160,190,255,.4)}
+.tutSwipe i{position:absolute;top:50%;left:14px;width:30px;height:30px;margin-top:-15px;border-radius:50%;background:rgba(190,220,255,.9);box-shadow:0 0 0 7px rgba(130,170,255,.3),0 0 18px #8ab4ff;animation:tutSwipeMove 1.8s ease-in-out infinite}
+@keyframes tutSwipeMove{0%{transform:translateX(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(150px);opacity:0}}
+.tutBig{font-size:40px;filter:drop-shadow(0 0 12px rgba(120,180,255,.8));animation:tutIcon 1.3s ease-in-out infinite}
+@keyframes tutIcon{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@media(max-width:520px){#tutCard{padding:13px 14px 12px}.tutTitle{font-size:15px}.tutText{font-size:12px}.tutVis{min-height:76px}}
 /* полоски HP над юнитами */
 .ub{position:fixed;left:0;top:0;width:70px;pointer-events:none;z-index:40;text-align:center;will-change:transform}
 .ub .n{font-size:9px;letter-spacing:1px;color:#ffe3c4;text-shadow:0 1px 3px #000;margin-bottom:2px;font-weight:800}
@@ -578,60 +634,181 @@ body.in-battle .port,body.in-battle .abtn,body.in-battle #stick,body.in-battle .
 .clanRankClickable{cursor:pointer;transition:background .18s,border-color .18s}
 .clanRankClickable:hover{background:rgba(116,147,255,.1);border-color:rgba(142,171,255,.32)}
 .clanMemberAvatar{width:60px;height:60px;flex:none}
-.clanHeroCard{position:relative;overflow:hidden;padding:22px;border:1px solid rgba(145,172,255,.32);border-radius:22px;background:radial-gradient(ellipse at 12% 0%,rgba(118,142,255,.26),transparent 58%),radial-gradient(ellipse at 92% 100%,rgba(165,105,255,.2),transparent 55%),linear-gradient(145deg,rgba(20,28,66,.92),rgba(10,13,34,.95));box-shadow:0 18px 46px -24px rgba(72,102,235,.65),inset 0 1px 0 rgba(255,255,255,.1);margin-bottom:16px}
-.clanHeroTop{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
-.clanHeroCrest{width:82px;height:82px;border-radius:22px;overflow:hidden;flex:none;display:grid;place-items:center;font:900 17px 'Unbounded';color:#e5d8ff;background:radial-gradient(circle at 30% 25%,rgba(155,180,255,.32),rgba(48,34,96,.92));border:1.5px solid rgba(175,152,255,.65);box-shadow:0 0 26px rgba(132,104,255,.38)}
-.clanHeroCrest img{width:100%;height:100%;object-fit:cover}
-.clanHeroInfo{flex:1;min-width:180px}
-.clanHeroTitleRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
-.clanHeroTitleRow h2{font:800 clamp(17px,2.4vw,23px) 'Unbounded';color:#fff;margin:0;overflow-wrap:anywhere}
-.clanTagPill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:9px;background:rgba(130,155,255,.16);border:1px solid rgba(155,178,255,.42);color:#d7e3ff;font:800 11px 'Unbounded';letter-spacing:.5px}
-.clanBadge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font:800 9px Manrope,sans-serif;letter-spacing:.9px;text-transform:uppercase;border:1px solid rgba(160,180,255,.3);background:rgba(120,145,230,.12);color:#c9d7ff}
-.clanBadge.open{border-color:rgba(92,225,165,.48);background:rgba(52,185,128,.14);color:#8ff5c6}
-.clanBadge.closed{border-color:rgba(255,186,92,.48);background:rgba(215,138,42,.15);color:#ffd596}
-.clanBadge.leader{border-color:rgba(212,165,255,.85);background:linear-gradient(120deg,rgba(148,88,245,.32),rgba(88,52,165,.35));color:#f0deff;box-shadow:0 0 12px rgba(162,105,255,.28)}
-.clanBadge.coleader{border-color:rgba(135,185,255,.7);background:rgba(82,135,235,.2);color:#d0e6ff}
-.clanBadge.you{border-color:rgba(112,235,195,.65);background:rgba(62,195,155,.18);color:#9df7da}
-.clanHeroDesc{color:#c5d1ef;font-size:12.5px;line-height:1.55;margin:8px 0 0;overflow-wrap:anywhere}
-.clanHeroActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
-.clanHeroActions .btn{min-height:38px;padding:8px 13px;font-size:10px}
-.clanKpiGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px;padding-top:15px;border-top:1px solid rgba(150,175,255,.16)}
-.clanKpiCard{padding:11px 13px;border-radius:14px;border:1px solid rgba(148,172,255,.16);background:rgba(9,13,32,.55);display:flex;flex-direction:column;gap:4px}
-.clanKpiCard span{font-size:9px;letter-spacing:1px;color:#98aad6;text-transform:uppercase;font-weight:700}
-.clanKpiCard b{font:800 14px 'Unbounded';color:#eef3ff}
-.clanKpiCard small{font-size:10px;color:#8fa3d4}
-.clanCapBar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px}
-.clanCapBar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#58a6ff,#b488ff);box-shadow:0 0 10px rgba(120,160,255,.5)}
-.clanToolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
-.clanSearchWrap{position:relative;flex:1;min-width:200px}
-.clanSearchWrap input{width:100%;height:42px;padding:0 14px;border:1px solid rgba(148,172,255,.24);border-radius:12px;background:rgba(7,11,28,.76);color:#eef3ff;font:600 12px Manrope;outline:none;transition:border-color .16s,box-shadow .16s}
-.clanSearchWrap input:focus{border-color:rgba(135,168,255,.75);box-shadow:0 0 0 3px rgba(110,145,255,.15)}
+/* ---------- LUXURY COSMIC CITADEL CLAN SYSTEM ---------- */
+.clanNavBar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px;margin:0 0 18px;border-radius:18px;background:rgba(8,12,30,.78);border:1px solid rgba(145,172,255,.2);box-shadow:inset 0 2px 12px rgba(0,0,0,.45)}
+.clanNavBtn{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:10px 14px;border:1px solid transparent;border-radius:13px;background:transparent;color:#9eb0dc;font:800 11px 'Unbounded',sans-serif;letter-spacing:.8px;cursor:pointer;transition:all .22s cubic-bezier(.2,.8,.2,1)}
+.clanNavBtn svg{width:17px;height:17px;flex:none;opacity:.75;transition:transform .22s,opacity .22s}
+.clanNavBtn:hover{color:#e5edff;background:rgba(115,145,255,.08)}
+.clanNavBtn.active{color:#fff;border-color:rgba(168,148,255,.65);background:radial-gradient(120% 140% at 50% 0%,rgba(138,108,255,.38),rgba(52,88,205,.24) 65%,rgba(18,26,64,.85));box-shadow:0 8px 24px -10px rgba(124,96,255,.65),inset 0 1px 0 rgba(255,255,255,.22)}
+.clanNavBtn.active svg{opacity:1;transform:scale(1.08);filter:drop-shadow(0 0 8px rgba(175,145,255,.8))}
+.clanTabBadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:rgba(135,162,255,.22);border:1px solid rgba(165,188,255,.42);font:800 10px Manrope;color:#eef3ff}
+.clanTabBadge.alert{background:linear-gradient(135deg,#ff6b4a,#ffb347);border-color:#ffe0a3;color:#180902;box-shadow:0 0 14px rgba(255,120,65,.65)}
+.clanCrestWrap{position:relative;display:grid;place-items:center;flex:none;user-select:none}
+.clanCrestWrap svg.crestSvg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 18px rgba(0,0,0,.55))}
+.clanCrestWrap .crestOrbit{transform-origin:50% 50%;animation:clanOrbitSpin 18s linear infinite}
+@keyframes clanOrbitSpin{to{transform:rotate(360deg)}}
+.clanCrestPhoto{position:relative;width:100%;height:100%;border-radius:22%;overflow:hidden;border:2px solid rgba(195,165,255,.78);box-shadow:0 0 24px rgba(145,105,255,.45),inset 0 0 12px rgba(0,0,0,.6);background:#0d132c}
+.clanCrestPhoto img{width:100%;height:100%;object-fit:cover}
+.clanCrestTagPlate{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);padding:2px 7px;border-radius:7px;background:linear-gradient(135deg,#1d163b,#0d1026);border:1px solid rgba(210,180,255,.75);color:#f3e8ff;font:900 8.5px 'Unbounded';letter-spacing:.6px;box-shadow:0 4px 10px rgba(0,0,0,.6);white-space:nowrap}
+/* Citadel Hero Deck (My Clan) */
+.clanCitadel{position:relative;overflow:hidden;padding:24px;margin-bottom:16px;border-radius:24px;border:1px solid rgba(162,145,255,.38);background:radial-gradient(640px 280px at 15% -10%,rgba(135,98,255,.32),transparent 65%),radial-gradient(520px 260px at 90% 110%,rgba(65,155,255,.24),transparent 62%),linear-gradient(155deg,rgba(19,25,62,.95),rgba(9,12,32,.97));box-shadow:0 24px 55px -28px rgba(88,72,225,.75),inset 0 1px 0 rgba(255,255,255,.16)}
+.clanCitadel::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(125deg,transparent 0 38px,rgba(165,185,255,.025) 39px,transparent 40px 76px)}
+.clanCitadelHead{position:relative;z-index:1;display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:18px;align-items:center}
+.clanCitadelMain{min-width:0}
+.clanCitadelOverline{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.clanCitadelTitle{font:900 clamp(18px,2.6vw,25px) 'Unbounded',sans-serif;color:#fff;letter-spacing:.4px;margin:0;text-shadow:0 2px 18px rgba(135,115,255,.45);overflow-wrap:anywhere}
+.clanCitadelDesc{color:#bac8ec;font-size:12.5px;line-height:1.55;margin:8px 0 0;max-width:640px;overflow-wrap:anywhere}
+.clanLevelStrip{position:relative;z-index:1;margin-top:16px;padding:11px 14px;border-radius:15px;background:rgba(7,10,26,.62);border:1px solid rgba(152,175,255,.18);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.clanLevelBadge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:10px;background:linear-gradient(135deg,rgba(152,102,255,.32),rgba(75,130,245,.26));border:1px solid rgba(188,162,255,.6);color:#f3eaff;font:800 10.5px 'Unbounded';white-space:nowrap}
+.clanLevelTrack{flex:1;min-width:140px}
+.clanLevelTrackTop{display:flex;justify-content:space-between;font-size:10px;color:#a8b9e4;margin-bottom:5px;font-weight:700}
+.clanLevelTrackTop b{color:#e6eeff}
+.clanCapBar{height:7px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden}
+.clanCapBar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#52b4ff,#a478ff,#ff94d6);box-shadow:0 0 12px rgba(145,120,255,.65)}
+.clanCitadelActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.clanActionBtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 14px;border-radius:12px;border:1px solid rgba(155,180,255,.28);background:rgba(18,26,62,.75);color:#dce6ff;font:800 10px 'Unbounded';letter-spacing:.5px;cursor:pointer;transition:all .18s}
+.clanActionBtn svg{width:15px;height:15px;flex:none}
+.clanActionBtn:hover{border-color:rgba(185,165,255,.75);background:rgba(115,135,235,.22);color:#fff;transform:translateY(-1px)}
+.clanActionBtn.primary{border-color:rgba(185,155,255,.85);background:linear-gradient(135deg,#5a8dee,#9e6ef2);color:#fff;box-shadow:0 10px 24px -10px rgba(125,95,245,.8)}
+.clanActionBtn.danger:hover{border-color:rgba(255,115,115,.75);background:rgba(220,58,75,.22);color:#ffb8b8}
+.clanKpiGrid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.clanKpiCard{position:relative;overflow:hidden;padding:13px 14px;border-radius:16px;border:1px solid rgba(152,176,255,.18);background:linear-gradient(145deg,rgba(14,20,48,.78),rgba(7,10,26,.85));display:flex;flex-direction:column;gap:4px}
+.clanKpiCard span{display:flex;align-items:center;gap:5px;font-size:9px;letter-spacing:1px;color:#93a6d6;text-transform:uppercase;font-weight:800}
+.clanKpiCard span svg{width:12px;height:12px;color:#a992ff}
+.clanKpiCard b{font:800 15px 'Unbounded';color:#f4f7ff;margin-top:1px}
+.clanKpiCard small{font-size:10px;color:#8397c8}
+/* Badges & Pills */
+.clanTagPill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:8px;background:rgba(132,112,255,.18);border:1px solid rgba(178,158,255,.48);color:#e6dcff;font:800 10.5px 'Unbounded';letter-spacing:.5px}
+.clanBadge{display:inline-flex;align-items:center;gap:4px;padding:3.5px 9px;border-radius:20px;font:800 9px Manrope,sans-serif;letter-spacing:.8px;text-transform:uppercase;border:1px solid rgba(160,180,255,.28);background:rgba(120,145,230,.12);color:#c9d7ff;white-space:nowrap}
+.clanBadge svg{width:11px;height:11px;flex:none}
+.clanBadge.open{border-color:rgba(88,230,172,.48);background:rgba(42,180,125,.15);color:#8ff5c6}
+.clanBadge.closed{border-color:rgba(255,190,95,.48);background:rgba(215,138,42,.16);color:#ffd89a}
+.clanBadge.leader{border-color:rgba(255,212,115,.82);background:linear-gradient(125deg,rgba(245,182,58,.24),rgba(155,95,240,.28));color:#ffe9a8;box-shadow:0 0 14px rgba(245,185,68,.24)}
+.clanBadge.coleader{border-color:rgba(142,195,255,.72);background:rgba(78,138,242,.22);color:#d8ecff}
+.clanBadge.commander{border-color:rgba(255,152,102,.72);background:rgba(235,102,48,.22);color:#ffd2b8}
+.clanBadge.veteran{border-color:rgba(186,142,255,.72);background:rgba(135,78,242,.24);color:#ead8ff}
+.clanBadge.recruit{border-color:rgba(142,165,205,.38);background:rgba(82,98,142,.18);color:#b8c7e8}
+.clanBadge.you{border-color:rgba(105,240,198,.68);background:rgba(48,195,152,.2);color:#9ffae0}
+.clanBadge.c-gold{border-color:rgba(255,214,102,.82);background:rgba(242,178,42,.24);color:#ffe9a6}
+.clanBadge.c-violet{border-color:rgba(195,148,255,.82);background:rgba(148,82,245,.25);color:#eedbff}
+.clanBadge.c-cyan{border-color:rgba(102,232,255,.82);background:rgba(38,185,235,.22);color:#cbf7ff}
+.clanBadge.c-crimson{border-color:rgba(255,118,135,.82);background:rgba(225,52,82,.24);color:#ffd4dc}
+.clanBadge.c-emerald{border-color:rgba(98,242,175,.82);background:rgba(36,192,125,.24);color:#c8ffe5}
+.clanBadge.c-amber{border-color:rgba(255,168,92,.82);background:rgba(238,118,34,.24);color:#ffe0bd}
+/* Universal Luxury Neon Scrollbars */
+*{scrollbar-width:thin;scrollbar-color:rgba(142,132,255,.45) rgba(8,12,28,.45)}
+*::-webkit-scrollbar{width:6px;height:6px}
+*::-webkit-scrollbar-track{background:rgba(8,12,28,.45);border-radius:8px}
+*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(115,155,255,.62),rgba(165,112,255,.68));border-radius:8px;border:1px solid rgba(210,195,255,.25)}
+*::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(138,178,255,.88),rgba(192,138,255,.92))}
+/* Invited / Disabled Action Button State */
+.clanActionBtn:disabled,.clanActionBtn.invited{opacity:1;cursor:default;pointer-events:none;border-color:rgba(142,158,198,.28)!important;background:rgba(26,33,58,.72)!important;color:#8c9bc2!important;box-shadow:none!important;transform:none!important}
+/* Custom Segmented Visibility Cards (replaces ugly native <select>) */
+.clanVisSwitch{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.clanVisOption{display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:14px;border:1px solid rgba(148,172,255,.22);background:rgba(11,16,38,.78);color:#aebee6;text-align:left;cursor:pointer;transition:all .18s}
+.clanVisOption svg{width:19px;height:19px;flex:none;color:#8fa6dc;transition:color .18s,transform .18s}
+.clanVisOption b{display:block;font:800 11px 'Unbounded';color:#e4ecff;margin-bottom:2px}
+.clanVisOption small{display:block;font-size:10px;color:#899cc9;line-height:1.35}
+.clanVisOption:hover{border-color:rgba(175,192,255,.48);background:rgba(22,32,72,.82)}
+.clanVisOption.active{border-color:rgba(178,148,255,.88);background:radial-gradient(120% 140% at 0% 0%,rgba(138,102,255,.32),rgba(34,54,125,.42) 70%,rgba(14,20,48,.92));box-shadow:0 8px 22px -12px rgba(132,102,255,.75),inset 0 1px 0 rgba(255,255,255,.18)}
+.clanVisOption.active svg{color:#d8bfff;transform:scale(1.08);filter:drop-shadow(0 0 8px rgba(175,135,255,.75))}
+/* Custom Clan Roles Studio & Role Selector Grid */
+.clanRolePickerGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.clanRoleChoice{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,172,255,.22);background:rgba(13,18,44,.78);color:#dce6ff;font:700 11px Manrope;cursor:pointer;transition:all .16s;text-align:left}
+.clanRoleChoice:hover{border-color:rgba(182,162,255,.68);background:rgba(42,56,118,.48);transform:translateY(-1px)}
+.clanRoleChoice.current{border-color:rgba(105,240,198,.75);background:rgba(36,158,122,.22);box-shadow:0 0 16px -6px rgba(92,235,182,.55)}
+.clanCustomRolesBox{grid-column:1/-1;padding:13px 14px;border-radius:15px;border:1px solid rgba(155,175,255,.22);background:rgba(9,13,32,.72);display:flex;flex-direction:column;gap:10px}
+.clanCustomRoleList{display:flex;flex-wrap:wrap;gap:7px}
+.clanCustomRoleChip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;font:800 10px Manrope;letter-spacing:.6px}
+.clanCustomRoleChip button{width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.35);color:#fff;font-size:12px;line-height:1;cursor:pointer}
+.clanCustomRoleChip button:hover{background:rgba(235,65,85,.85)}
+.clanRoleAddBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.clanRoleAddBar input{flex:1;min-width:140px;height:38px;padding:0 12px;border-radius:10px;border:1px solid rgba(148,172,255,.25);background:rgba(12,17,40,.9)}
+.clanColorSwatches{display:flex;gap:5px;align-items:center}
+.clanColorDot{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.22);cursor:pointer;transition:transform .15s,border-color .15s}
+.clanColorDot.active{transform:scale(1.16);border-color:#fff;box-shadow:0 0 10px currentColor}
+/* Top-3 Podium Showcase */
+.clanPodiumGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px;align-items:stretch}
+.clanPodiumCard{position:relative;overflow:hidden;padding:18px 14px 15px;border-radius:20px;border:1px solid rgba(152,176,255,.24);background:radial-gradient(120% 90% at 50% 0%,rgba(120,145,255,.18),rgba(12,16,38,.92) 70%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.clanPodiumCard:hover{transform:translateY(-3px);border-color:rgba(185,202,255,.55)}
+.clanPodiumCard.rank-1{border-color:rgba(255,212,102,.78);background:radial-gradient(130% 95% at 50% 0%,rgba(255,198,68,.26),rgba(38,26,64,.94) 68%);box-shadow:0 16px 38px -18px rgba(255,196,68,.65)}
+.clanPodiumCard.rank-2{border-color:rgba(195,215,250,.55);background:radial-gradient(120% 90% at 50% 0%,rgba(185,210,255,.2),rgba(16,22,48,.94) 70%)}
+.clanPodiumCard.rank-3{border-color:rgba(242,165,118,.55);background:radial-gradient(120% 90% at 50% 0%,rgba(235,148,95,.2),rgba(24,18,44,.94) 70%)}
+.clanPodiumRank{position:absolute;top:11px;left:11px;padding:3px 9px;border-radius:10px;font:900 10px 'Unbounded';letter-spacing:.6px;background:rgba(15,20,44,.8);border:1px solid rgba(165,185,255,.35);color:#dce6ff}
+.clanPodiumCard.rank-1 .clanPodiumRank{background:linear-gradient(135deg,#ffd86b,#d48a18);border-color:#fff0b8;color:#1b1002;box-shadow:0 0 14px rgba(255,205,75,.55)}
+.clanPodiumCard.rank-2 .clanPodiumRank{background:linear-gradient(135deg,#e2ecff,#8fa4cc);border-color:#fff;color:#0e1528}
+.clanPodiumCard.rank-3 .clanPodiumRank{background:linear-gradient(135deg,#f5b183,#b56235);border-color:#ffd8be;color:#1e0c03}
+.clanPodiumName{font:800 13px 'Unbounded';color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clanPodiumMmr{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:10px;background:rgba(255,205,85,.12);border:1px solid rgba(255,210,102,.38);color:#ffde85;font:800 11px 'Unbounded'}
+.clanPodiumMmr svg{width:13px;height:13px}
+/* Search & Filter Dock */
+.clanToolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px;padding:10px;border-radius:16px;background:rgba(8,12,30,.6);border:1px solid rgba(145,170,255,.16)}
+.clanSearchWrap{position:relative;flex:1;min-width:200px;display:flex;align-items:center}
+.clanSearchWrap svg{position:absolute;left:13px;width:15px;height:15px;color:#7f95c8;pointer-events:none}
+.clanSearchWrap input{width:100%;height:40px;padding:0 14px 0 38px;border:1px solid rgba(148,172,255,.22);border-radius:11px;background:rgba(12,17,40,.85);color:#eef3ff;font:600 12px Manrope;outline:none;transition:border-color .16s,box-shadow .16s}
+.clanSearchWrap input:focus{border-color:rgba(152,135,255,.8);box-shadow:0 0 0 3px rgba(132,105,255,.16)}
 .clanFilterPills{display:flex;gap:6px;flex-wrap:wrap}
-.clanFilterPills .btn{min-height:36px;padding:7px 11px;font-size:9.5px;border-radius:10px}
-.clanFilterPills .btn.active{border-color:rgba(145,175,255,.75);background:linear-gradient(125deg,rgba(72,126,225,.3),rgba(138,95,220,.26));color:#fff}
-.clanCardRow{display:flex;align-items:center;gap:13px;padding:14px 15px;border:1px solid rgba(148,171,255,.16);border-radius:16px;background:linear-gradient(115deg,rgba(115,146,255,.08),rgba(255,255,255,.02));transition:transform .15s,border-color .18s,background .18s,box-shadow .18s}
-.clanCardRow:hover{border-color:rgba(155,182,255,.45);background:linear-gradient(115deg,rgba(115,146,255,.14),rgba(145,105,235,.07));transform:translateY(-1px)}
-.clanCardRow.top-1{border-color:rgba(255,212,105,.65);background:linear-gradient(115deg,rgba(255,196,72,.13),rgba(32,26,58,.45));box-shadow:0 8px 26px -16px rgba(255,200,80,.55)}
-.clanCardRow.top-2{border-color:rgba(195,212,245,.52);background:linear-gradient(115deg,rgba(180,202,245,.11),rgba(24,28,56,.45))}
-.clanCardRow.top-3{border-color:rgba(235,162,118,.52);background:linear-gradient(115deg,rgba(225,145,95,.11),rgba(28,24,52,.45))}
-.clanCardRow.is-mine{border-color:rgba(182,138,255,.75);box-shadow:0 0 22px -8px rgba(162,112,255,.45)}
-.clanRankMedal{min-width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:800 12px 'Unbounded';background:rgba(120,145,230,.14);border:1px solid rgba(148,172,255,.28);color:#d4e0ff;flex:none}
-.clanCardRow.top-1 .clanRankMedal{background:linear-gradient(135deg,rgba(255,210,85,.28),rgba(185,125,20,.2));border-color:rgba(255,215,105,.75);color:#ffe494}
-.clanCardRow.top-2 .clanRankMedal{background:linear-gradient(135deg,rgba(210,225,255,.24),rgba(120,140,180,.18));border-color:rgba(205,220,250,.65);color:#eef4ff}
-.clanCardRow.top-3 .clanRankMedal{background:linear-gradient(135deg,rgba(240,165,115,.26),rgba(155,88,45,.2));border-color:rgba(240,170,125,.68);color:#ffd2b3}
-.clanCardMain{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.clanFilterPills .btn{min-height:38px;padding:7px 12px;font-size:9.5px;border-radius:10px}
+.clanFilterPills .btn.active{border-color:rgba(165,148,255,.8);background:linear-gradient(125deg,rgba(88,122,235,.34),rgba(148,95,235,.3));color:#fff;box-shadow:0 0 16px rgba(125,105,255,.25)}
+/* Clan Leaderboard Cards */
+.clanCardRow{display:grid;grid-template-columns:42px 58px minmax(0,1fr) auto;align-items:center;gap:13px;padding:13px 16px;border:1px solid rgba(148,171,255,.16);border-radius:18px;background:linear-gradient(115deg,rgba(24,33,74,.72),rgba(11,15,36,.82));transition:transform .16s,border-color .18s,box-shadow .18s}
+.clanCardRow:hover{border-color:rgba(165,185,255,.48);transform:translateY(-1px);box-shadow:0 12px 28px -18px rgba(95,125,255,.55)}
+.clanCardRow.top-1{border-color:rgba(255,212,105,.65);background:linear-gradient(115deg,rgba(72,52,22,.48),rgba(18,22,48,.88))}
+.clanCardRow.top-2{border-color:rgba(195,212,245,.5)}
+.clanCardRow.top-3{border-color:rgba(235,162,118,.5)}
+.clanCardRow.is-mine{border-color:rgba(182,138,255,.82);box-shadow:0 0 24px -8px rgba(162,112,255,.5)}
+.clanRankMedal{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font:800 12px 'Unbounded';background:rgba(120,145,230,.12);border:1px solid rgba(148,172,255,.26);color:#d4e0ff}
+.clanCardRow.top-1 .clanRankMedal{background:linear-gradient(135deg,rgba(255,210,85,.32),rgba(185,125,20,.22));border-color:rgba(255,215,105,.8);color:#ffe494}
+.clanCardRow.top-2 .clanRankMedal{background:linear-gradient(135deg,rgba(210,225,255,.26),rgba(120,140,180,.2));border-color:rgba(205,220,250,.7);color:#eef4ff}
+.clanCardRow.top-3 .clanRankMedal{background:linear-gradient(135deg,rgba(240,165,115,.28),rgba(155,88,45,.22));border-color:rgba(240,170,125,.72);color:#ffd2b3}
+.clanCardMain{min-width:0;display:flex;flex-direction:column;gap:4px}
 .clanCardTitle{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.clanCardTitle b{font-size:13.5px;color:#f2f5ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.clanCardDesc{font-size:11px;color:#9fb0da;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.clanCardMeta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:10.5px;color:#b8c8ee;margin-top:2px}
+.clanCardTitle b{font:800 13.5px 'Unbounded';color:#f4f7ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.clanCardDesc{font-size:11.5px;color:#98aad8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clanCardMeta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px;color:#b8c8ee;margin-top:2px}
 .clanCardMeta b{color:#ffd982;font:800 11px 'Unbounded'}
-.clanAvatarUploadBox{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px dashed rgba(152,176,255,.36);border-radius:12px;background:rgba(10,14,34,.6);grid-column:1/-1}
-.clanAvatarUploadBox .clanCrest{width:52px;height:52px;border-radius:14px;flex:none}
+/* Clean Symmetrical Member Roster Card (zero inline button clutter!) */
+.clanMemberRow{position:relative;display:grid;grid-template-columns:34px 48px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:12px 15px;border-radius:16px;border:1px solid rgba(148,172,255,.16);background:linear-gradient(115deg,rgba(22,30,68,.65),rgba(10,14,34,.78));color:inherit;text-align:left;cursor:pointer;transition:all .16s}
+.clanMemberRow:hover{border-color:rgba(168,188,255,.48);background:linear-gradient(115deg,rgba(36,48,102,.72),rgba(18,22,52,.85));transform:translateY(-1px)}
+.clanMemberRow.role-leader{border-color:rgba(245,198,92,.68);background:linear-gradient(115deg,rgba(82,54,128,.38),rgba(20,22,52,.85));box-shadow:0 8px 24px -16px rgba(245,192,75,.55)}
+.clanMemberRow.role-coleader{border-color:rgba(135,185,255,.52);background:linear-gradient(115deg,rgba(42,68,135,.34),rgba(14,18,44,.82))}
+.clanMemberIdx{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font:800 11px 'Unbounded';background:rgba(120,145,230,.12);border:1px solid rgba(148,172,255,.24);color:#c5d4fc}
+.clanMemberRow.role-leader .clanMemberIdx{background:linear-gradient(135deg,rgba(255,208,82,.28),rgba(165,105,245,.25));border-color:rgba(255,212,102,.75);color:#ffe8a3}
+.clanMemberAvatarWrap{position:relative;width:48px;height:48px;flex:none}
+.clanMemberAvatarWrap .socialAvatar{width:48px;height:48px;border-radius:14px}
+.clanPresenceDot{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#566285;border:2px solid #0b1026}
+.clanPresenceDot.on{background:#4ef2a8;box-shadow:0 0 10px #4ef2a8}
+.clanMemberBody{min-width:0;display:flex;flex-direction:column;gap:4px}
+.clanMemberNameLine{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.clanMemberNameLine b{font:800 13px Manrope,sans-serif;color:#f4f7ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clanMemberSub{font-size:11px;color:#93a6d6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clanMemberRight{display:flex;align-items:center;gap:10px;flex:none}
+.clanMmrBox{display:flex;flex-direction:column;align-items:flex-end;padding:6px 11px;border-radius:11px;background:rgba(8,11,28,.65);border:1px solid rgba(152,175,255,.18)}
+.clanMmrBox b{font:800 12px 'Unbounded';color:#ffd982;white-space:nowrap}
+.clanMmrBox small{font-size:8.5px;letter-spacing:.8px;color:#8fa3d4;text-transform:uppercase}
+.clanManageHint{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(135,160,255,.12);border:1px solid rgba(155,180,255,.24);color:#c8d6ff;font-size:15px}
+.clanAvatarUploadBox{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px dashed rgba(158,145,255,.45);border-radius:14px;background:rgba(10,14,34,.68);grid-column:1/-1}
 .clanAvatarUploadBox input[type="file"]{display:none}
-.clanTabBadge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 6px;margin-left:7px;border-radius:10px;background:rgba(135,162,255,.22);border:1px solid rgba(155,180,255,.4);font:800 10px Manrope;color:#e4ecff}
-.clanTabBadge.alert{background:linear-gradient(135deg,#ff7b54,#ffb347);border-color:#ffd28e;color:#140a04;box-shadow:0 0 12px rgba(255,135,75,.5)}
-@media(max-width:720px){.clanKpiGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.clanHeroActions{width:100%;margin-left:0}.clanHeroActions .btn{flex:1}}
-@media(max-width:520px){#modal .box.clanDetailBox{padding:15px}.clanModalHead .clanCrest{width:54px;height:54px}.clanModalMembers{max-height:30vh}.clanCardRow{flex-wrap:wrap}.clanCardRow>.btn{width:100%}.clanHeroCrest{width:64px;height:64px;border-radius:17px}}
+@media(max-width:760px){
+  .clanCitadelHead{grid-template-columns:72px minmax(0,1fr)}
+  .clanCitadelActions{grid-column:1/-1;width:100%}
+  .clanCitadelActions .clanActionBtn{flex:1}
+  .clanKpiGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .clanPodiumGrid{grid-template-columns:1fr;gap:9px}
+  .clanPodiumCard{flex-direction:row;text-align:left;padding:12px 14px;gap:12px}
+  .clanPodiumRank{position:static;flex:none}
+}
+@media(max-width:520px){
+  #modal .box.clanDetailBox{padding:15px}
+  .clanNavBtn{padding:8px 8px;gap:6px;font-size:9.5px;letter-spacing:.3px}
+  .clanNavBtn svg{width:14px;height:14px}
+  .clanCitadel{padding:16px}
+  .clanCardRow{grid-template-columns:34px 48px minmax(0,1fr);gap:10px;padding:12px}
+  .clanCardRow>.btn,.clanCardRow>.clanActionBtn{grid-column:1/-1;width:100%}
+  .clanMemberRow{grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:11px 12px}
+  .clanMemberIdx{display:none}
+  .clanManageHint{display:none}
+}
 
 
 .detailSkinPreview{height:190px;border-radius:11px;margin-bottom:10px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,rgba(120,130,150,.18),rgba(7,8,12,.96) 72%);border:1px solid rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center}
@@ -842,7 +1019,7 @@ body.gfx-low .glass,body.gfx-low #sidebar,body.gfx-low #topbar,body.gfx-low #tab
 <div><b>INTERGALACTIC WARS</b><small>HELIOS OUTPOST · SECTOR 7</small></div>
 </div>
 <nav class="snav" id="snav"></nav>
-<div class="sbFoot">BLACK / ORANGE / GLASS<br><span id="seasonFooterLabel">SEASON 1</span> · TELEGRAM MINI APP</div>
+<div class="sbFoot"><span id="seasonFooterLabel">SEASON 1</span> · TELEGRAM MINI APP</div>
 </aside>
 
 <div id="main">
@@ -2057,10 +2234,17 @@ function normalizeState(raw, maxStage = 1e3) {
     if (!(s[k] >= 0 && s[k] <= 1)) s[k] = DEF[k];
   });
   s.muted = !!s.muted;
+  if (!s.tutorialSeen || typeof s.tutorialSeen !== "object") s.tutorialSeen = {};
   if (!["low", "med", "high"].includes(s.gfxQuality)) {
     const lowDev = typeof innerWidth !== "undefined" && (innerWidth < 700 || typeof navigator !== "undefined" && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent));
     s.gfxQuality = lowDev ? "low" : "med";
   }
+  if (!s.privacy || typeof s.privacy !== "object") s.privacy = {};
+  if (!["all", "friends", "clan", "none"].includes(s.privacy.partyInvites)) s.privacy.partyInvites = "all";
+  if (!["all", "friends", "none"].includes(s.privacy.clanInvites)) s.privacy.clanInvites = "all";
+  if (!["all", "none"].includes(s.privacy.friendRequests)) s.privacy.friendRequests = "all";
+  if (!["all", "friends", "clan", "none"].includes(s.privacy.battleInvites)) s.privacy.battleInvites = "all";
+  if (!["all", "friends", "clan", "none"].includes(s.privacy.profileView)) s.privacy.profileView = "all";
   return s;
 }
 function loadState(maxStage = 1e3) {
@@ -6732,7 +6916,11 @@ async function clanAvatarData(file) {
 }
 async function socialRequest(path, body) {
   const token = handlers.getToken();
-  if (!token) throw new Error(handlers.getAuthError() || "Аккаунт Telegram не подключён. Перезапусти мини-приложение из бота.");
+  const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost");
+  if (!token) {
+    if (isLocalHost) return localSocialFallback(path, body);
+    throw new Error(handlers.getAuthError() || "Аккаунт Telegram не подключён. Перезапусти мини-приложение из бота.");
+  }
   const response = await fetch(CLOUD_API + "/api/social" + path, {
     method: body === void 0 ? "GET" : "POST",
     headers: { "content-type": "application/json", "authorization": "Bearer " + token },
@@ -6741,6 +6929,236 @@ async function socialRequest(path, body) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Ошибка сервера: " + response.status);
   return data;
+}
+function localSocialFallback(path, body) {
+  if (!window.__igwAccount) window.__igwAccount = { id: "local_1", firstName: "Звёздный Командор", username: "commander", level: 24, frameId: "champion" };
+  if (!window.__igwLocalDemo) {
+    window.__igwLocalDemo = {
+      myClanId: "c1",
+      myRole: "leader",
+      outgoingInvites: [],
+      clans: [
+        { id: "c1", place: 1, name: "Астральный Легион", tag: "ASTR", description: "Элитный космический орден ветеранов Галактики. Ежедневные рейды, турниры и взаимопомощь.", visibility: "open", rating: 19450, members: 28, avatarUrl: "", customRoles: [{ id: "cr_inquisitor", name: "ИНКВИЗИТОР", color: "crimson" }, { id: "cr_archmage", name: "АРХИМАГ", color: "cyan" }] },
+        { id: "c2", place: 2, name: "Стражи Бездны", tag: "VOID", description: "Хранители тёмного сектора. Принимаем бойцов от 1500 MMR.", visibility: "closed", rating: 17120, members: 42, avatarUrl: "", customRoles: [] },
+        { id: "c3", place: 3, name: "Империя Сверхновой", tag: "NOVA", description: "Агрессивный штурмовой альянс. Топ-3 прошлого сезона.", visibility: "open", rating: 15840, members: 36, avatarUrl: "", customRoles: [] },
+        { id: "c4", place: 4, name: "Крылья Валькирии", tag: "VALK", description: "Командные бои 2v2 и Королевская битва каждый вечер.", visibility: "open", rating: 12900, members: 19, avatarUrl: "", customRoles: [] },
+        { id: "c5", place: 5, name: "Хроно-Синдикат", tag: "TIME", description: "Тактический альянс исследователей разлома.", visibility: "closed", rating: 10450, members: 50, avatarUrl: "", customRoles: [] }
+      ],
+      members: [
+        { id: "local_1", firstName: "Звёздный Командор", username: "commander", role: "leader", rating: 3420, level: 24, online: true, frameId: "champion" },
+        { id: "u2", firstName: "Архонт Вега", username: "archon_vega", role: "coleader", rating: 3110, level: 21, online: true, frameId: "amethyst" },
+        { id: "u3", firstName: "Кайзер Нова", username: "kaiser_nova", role: "commander", rating: 2890, level: 19, online: false, frameId: "inferno" },
+        { id: "u4", firstName: "Серафима", username: "seraph_x", role: "cr_archmage", rating: 2640, level: 17, online: true, frameId: "crystal" },
+        { id: "u5", firstName: "Рейвен Дарк", username: "raven_dark", role: "veteran", rating: 2410, level: 15, online: false, frameId: "violet" },
+        { id: "u6", firstName: "Орион Прайм", username: "orion_prime", role: "recruit", rating: 2180, level: 14, online: true, frameId: "veteran" }
+      ],
+      requests: [
+        { id: "req1", user: { id: "u9", firstName: "Неоновый Призрак", username: "neon_ghost", level: 16, rating: 2350, frameId: "master" } }
+      ],
+      invites: [
+        { id: "inv1", clanId: "c3", clanName: "Империя Сверхновой", tag: "NOVA", from: "Лорд Солярис" }
+      ],
+      friends: [
+        { id: "u7", firstName: "Валькирия Астра", username: "valkyrie_a", level: 20, online: true, frameId: "master" },
+        { id: "u8", firstName: "Солярис Прайм", username: "solaris_p", level: 18, online: true, frameId: "conqueror" },
+        { id: "u2", firstName: "Архонт Вега", username: "archon_vega", level: 21, online: true, frameId: "amethyst" }
+      ]
+    };
+  }
+  const d = window.__igwLocalDemo;
+  const myClanObj = d.clans.find((c) => c.id === d.myClanId) || null;
+  if (path === "/") {
+    return {
+      friends: d.friends,
+      incoming: [],
+      outgoing: [],
+      clan: myClanObj ? Object.assign({}, myClanObj, { role: d.myRole, customRoles: myClanObj.customRoles || [] }) : null,
+      clanInvites: myClanObj ? [] : d.invites,
+      clanOutgoingInvites: d.outgoingInvites || []
+    };
+  }
+  if (path === "/clans") return { clans: d.clans };
+  if (path === "/clans/members") return { members: d.members };
+  if (path === "/clans/requests") return { requests: d.requests };
+  if (path.startsWith("/clans/detail")) {
+    const cid = new URLSearchParams(path.split("?")[1] || "").get("clanId") || "c1";
+    const cl = d.clans.find((x) => x.id === cid) || d.clans[0];
+    return { clan: cl, members: d.members, isMember: d.myClanId === cl.id, currentClanId: d.myClanId, requestPending: false };
+  }
+  if (path === "/clans/settings" && body) {
+    if (myClanObj) {
+      myClanObj.name = body.name || myClanObj.name;
+      myClanObj.tag = (body.tag || myClanObj.tag).toUpperCase();
+      myClanObj.description = body.description ?? myClanObj.description;
+      myClanObj.visibility = body.visibility || myClanObj.visibility;
+      if (body.avatarUrl !== void 0) myClanObj.avatarUrl = body.avatarUrl;
+      if (Array.isArray(body.customRoles)) myClanObj.customRoles = body.customRoles;
+    }
+    return { ok: true };
+  }
+  if (path === "/clans/custom-roles" && body) {
+    if (myClanObj && Array.isArray(body.customRoles)) {
+      myClanObj.customRoles = body.customRoles;
+    }
+    return { ok: true, customRoles: myClanObj?.customRoles || [] };
+  }
+  if (path === "/clans/invite" && body) {
+    const t = String(body.target || "").trim().replace(/^@/, "");
+    const myAcc = window.__igwAccount || {};
+    if (!t) throw new Error("Укажи @username или Telegram ID игрока");
+    if (t.toLowerCase() === String(myAcc.id || "").toLowerCase() || (myAcc.username && t.toLowerCase() === String(myAcc.username).toLowerCase())) {
+      throw new Error("Нельзя отправить приглашение самому себе");
+    }
+    if (d.members.some((m) => String(m.id).toLowerCase() === t.toLowerCase() || String(m.username || "").toLowerCase() === t.toLowerCase())) {
+      throw new Error("Этот боец уже состоит в твоём альянсе");
+    }
+    if (!d.outgoingInvites.includes(t)) d.outgoingInvites.push(t);
+    return { ok: true, invitedId: t };
+  }
+  if (path === "/friends/request" && body) {
+    const t = String(body.target || "").trim().replace(/^@/, "");
+    const myAcc = window.__igwAccount || {};
+    if (!t) throw new Error("Укажи @username или Telegram ID");
+    if (t.toLowerCase() === String(myAcc.id || "").toLowerCase() || (myAcc.username && t.toLowerCase() === String(myAcc.username).toLowerCase())) {
+      throw new Error("Нельзя отправить заявку самому себе");
+    }
+    return { ok: true };
+  }
+  if (path === "/clans/create" && body) {
+    const nc = { id: "c_" + Date.now(), place: d.clans.length + 1, name: body.name || "Новый Альянс", tag: (body.tag || "NEW").toUpperCase(), description: body.description || "", visibility: body.visibility || "open", rating: 3420, members: 1, avatarUrl: body.avatarUrl || "", customRoles: [] };
+    d.clans.unshift(nc);
+    d.myClanId = nc.id;
+    d.myRole = "leader";
+    return { ok: true, clan: nc };
+  }
+  if (path === "/clans/leave") {
+    d.myClanId = null;
+    return { ok: true };
+  }
+  if (path === "/clans/join" && body) {
+    const target = d.clans.find((x) => x.id === body.clanId);
+    if (target && target.visibility === "closed") return { pending: true };
+    d.myClanId = body.clanId;
+    d.myRole = "recruit";
+    return { ok: true };
+  }
+  if (path === "/clans/requests/respond" && body) {
+    d.requests = d.requests.filter((r) => r.id !== body.requestId);
+    return { ok: true };
+  }
+  if (path === "/clans/invite/respond" && body) {
+    const inv = d.invites.find((i) => i.id === body.inviteId);
+    d.invites = d.invites.filter((i) => i.id !== body.inviteId);
+    if (body.accept && inv) { d.myClanId = inv.clanId; d.myRole = "recruit"; }
+    return { ok: true };
+  }
+  if (path === "/clans/role" && body) {
+    const m = d.members.find((x) => String(x.id) === String(body.target || body.memberId));
+    if (m) {
+      if (body.role === "leader") {
+        d.members.forEach((x) => { if (x.role === "leader") x.role = "coleader"; });
+        m.role = "leader";
+        d.myRole = "coleader";
+        return { ok: true, transferred: true };
+      }
+      m.role = body.role;
+    }
+    return { ok: true };
+  }
+  if (path === "/clans/kick" && body) {
+    d.members = d.members.filter((x) => String(x.id) !== String(body.target || body.memberId));
+    return { ok: true };
+  }
+  if (path === "/players/profile") {
+    return { player: { id: body?.target || "u2", firstName: "Архонт Вега", username: "archon_vega", level: 21, frameId: "amethyst" }, rating: 3110, wins: 142, losses: 58, battles: 200, clan: myClanObj, profile: { modeStats: { ranked: 120, team: 80 }, modeWins: { ranked: 86, team: 56 }, bestWinStreak: 14, playSeconds: 94200 } };
+  }
+  return { ok: true };
+}
+var CLAN_BUILTIN_ROLES = [
+  { id: "leader", name: "ЛИДЕР", cls: "leader", order: 0 },
+  { id: "coleader", name: "СО-ЛИДЕР", cls: "coleader", order: 1 },
+  { id: "commander", name: "ОФИЦЕР", cls: "commander", order: 2 },
+  { id: "veteran", name: "ВЕТЕРАН", cls: "veteran", order: 3 },
+  { id: "member", name: "БОЕЦ", cls: "", order: 5 },
+  { id: "recruit", name: "НОВОБРАНЕЦ", cls: "recruit", order: 6 }
+];
+function getClanRoleMeta(roleId, customRoles) {
+  const r = String(roleId || "member");
+  const b = CLAN_BUILTIN_ROLES.find((x) => x.id === r);
+  if (b) {
+    const icon = r === "leader" ? CLAN_SVG.crown : r === "coleader" ? CLAN_SVG.star : r === "commander" ? CLAN_SVG.shield : "";
+    return { id: b.id, name: b.name, cls: b.cls, order: b.order, icon, isCustom: false };
+  }
+  const cList = Array.isArray(customRoles) ? customRoles : (socialStore.socialSnapshot?.clan?.customRoles || []);
+  const found = cList.find((x) => x && String(x.id) === r);
+  if (found) {
+    return { id: found.id, name: String(found.name || "ТИТУЛ").toUpperCase(), cls: "c-" + (found.color || "violet"), order: 4, icon: CLAN_SVG.bolt, isCustom: true };
+  }
+  return { id: "member", name: "БОЕЦ", cls: "", order: 5, icon: "", isCustom: false };
+}
+function renderClanRoleBadge(roleId, customRoles) {
+  const m = getClanRoleMeta(roleId, customRoles);
+  return '<span class="clanBadge ' + m.cls + '">' + (m.icon || "") + "<span>" + socialEsc(m.name) + "</span></span>";
+}
+function renderClanVisSwitch(inputId, currentVal) {
+  const val = currentVal === "closed" ? "closed" : "open";
+  return '<div class="clanVisSwitch" data-clan-vis-target="' + socialEsc(inputId) + '"><input type="hidden" id="' + socialEsc(inputId) + '" value="' + val + '"><button type="button" class="clanVisOption ' + (val === "open" ? "active" : "") + '" data-clan-vis-set="open">' + CLAN_SVG.unlock + '<div><b>ОТКРЫТЫЙ АЛЬЯНС</b><small>Свободный вход для всех бойцов</small></div></button><button type="button" class="clanVisOption ' + (val === "closed" ? "active" : "") + '" data-clan-vis-set="closed">' + CLAN_SVG.lock + '<div><b>ПО ЗАЯВКАМ</b><small>Вступление после одобрения офицеров</small></div></button></div>';
+}
+var CLAN_SVG = {
+  trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+  crown: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v2H3v-2zm0-2 2-9 5 4 2-6 2 6 5-4 2 9H3z"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  unlock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-1.5"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  leave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg>'
+};
+function renderClanCrest(tag, avatarUrl, size) {
+  const sz = Number(size) || 58;
+  const cleanTag = String(tag || "CLAN").toUpperCase().slice(0, 5);
+  if (avatarUrl) {
+    return '<div class="clanCrestWrap" style="width:' + sz + "px;height:" + sz + 'px"><div class="clanCrestPhoto"><img src="' + socialEsc(avatarUrl) + '" alt=""></div><span class="clanCrestTagPlate">' + socialEsc(cleanTag) + "</span></div>";
+  }
+  let h = 0;
+  for (let i = 0; i < cleanTag.length; i++) h = (h * 31 + cleanTag.charCodeAt(i)) >>> 0;
+  const palettes = [
+    ["#a875ff", "#4d7cff", "#ffe08c", "#1c123c"],
+    ["#ff7b54", "#ffb347", "#fff0a8", "#341218"],
+    ["#42e8b8", "#3b9eff", "#c2fff0", "#0d2a34"],
+    ["#ff5e9c", "#9d5cff", "#ffd2eb", "#2e1030"],
+    ["#ffd25a", "#e87a24", "#fff5c0", "#301d0a"],
+    ["#6ad8ff", "#7b68ee", "#e0f7ff", "#101d3c"]
+  ];
+  const pal = palettes[h % palettes.length];
+  const gid = "cg_" + cleanTag.replace(/[^A-Z0-9]/g, "") + "_" + sz + "_" + (h % 997);
+  const motifIdx = h % 3;
+  const motif = motifIdx === 0
+    ? '<path d="M50 24 L56 41 L74 41 L59 51 L65 68 L50 57 L35 68 L41 51 L26 41 L44 41 Z" fill="url(#' + gid + '_acc)" opacity=".92"/>'
+    : motifIdx === 1
+    ? '<path d="M30 58 L35 36 L44 45 L50 30 L56 45 L65 36 L70 58 Z" fill="url(#' + gid + '_acc)"/><rect x="31" y="61" width="38" height="5" rx="2.5" fill="' + pal[2] + '"/>'
+    : '<path d="M50 23 L67 40 L58 40 L64 66 L50 56 L36 66 L42 40 L33 40 Z" fill="url(#' + gid + '_acc)"/>';
+  return '<div class="clanCrestWrap" style="width:' + sz + "px;height:" + sz + 'px"><svg class="crestSvg" viewBox="0 0 100 100"><defs><linearGradient id="' + gid + '_bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="' + pal[0] + '"/><stop offset="100%" stop-color="' + pal[3] + '"/></linearGradient><linearGradient id="' + gid + '_rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="' + pal[2] + '"/><stop offset="55%" stop-color="' + pal[0] + '"/><stop offset="100%" stop-color="' + pal[1] + '"/></linearGradient><linearGradient id="' + gid + '_acc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="' + pal[2] + '"/></linearGradient></defs><circle class="crestOrbit" cx="50" cy="50" r="46" fill="none" stroke="' + pal[0] + '" stroke-width="1.4" stroke-dasharray="7 5" opacity=".6"/><path d="M50 7 L86 22 L86 54 C86 75 69 89 50 95 C31 89 14 75 14 54 L14 22 Z" fill="url(#' + gid + '_bg)" stroke="url(#' + gid + '_rim)" stroke-width="3.6"/><path d="M50 14 L79 26 L79 53 C79 70 65 82 50 87 C35 82 21 70 21 53 L21 26 Z" fill="none" stroke="' + pal[2] + '" stroke-width="1.1" opacity=".45"/>' + motif + '</svg><span class="clanCrestTagPlate">' + socialEsc(cleanTag) + "</span></div>";
+}
+function clanLevelInfo(rating, members) {
+  const pts = Math.max(0, Number(rating || 0)) + Math.max(0, Number(members || 0)) * 150;
+  const tiers = [
+    { lv: 1, min: 0, next: 3000, title: "Звёздный Авангард" },
+    { lv: 2, min: 3000, next: 7500, title: "Орбитальный Бастион" },
+    { lv: 3, min: 7500, next: 13500, title: "Крейсерский Орден" },
+    { lv: 4, min: 13500, next: 21000, title: "Цитадель Сверхновой" },
+    { lv: 5, min: 21000, next: 32000, title: "Имперский Доминион" },
+    { lv: 6, min: 32000, next: 50000, title: "Вечный Пантеон" }
+  ];
+  let cur = tiers[0];
+  for (const t of tiers) if (pts >= t.min) cur = t;
+  const span = Math.max(1, cur.next - cur.min);
+  const pct = Math.min(100, Math.max(6, Math.round((pts - cur.min) / span * 100)));
+  return { level: cur.lv, title: cur.title, pct, pts, next: cur.next };
 }
 async function heartbeatPresence() {
   if (!handlers.getToken()) return;
@@ -7052,7 +7470,8 @@ async function renderSocial() {
   if (!root) return;
   root.innerHTML = '<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Друзья и кланы</div></div><span class="tag">TELEGRAM ONLINE</span></div><div class="socialLoading card glass">ЗАГРУЖАЕМ…</div>';
   const handlers2 = getSocialHandlers();
-  if (!handlers2.getToken()) {
+  const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost");
+  if (!handlers2.getToken() && !isLocalHost) {
     root.querySelector(".socialLoading").innerHTML = '<button class="btn primary" data-social-retry>ПОВТОРИТЬ АВТОРИЗАЦИЮ</button>';
     return;
   }
@@ -7064,7 +7483,10 @@ async function renderSocial() {
     const leaderboard = socialStore.socialTab === "leaderboard" ? await socialRequest("/leaderboard") : { players: [] };
     const season = socialStore.socialTab === "season" ? await socialRequest("/season-leaderboard") : { players: [], seasonId: "" };
     const clanMembers = data.clan ? await socialRequest("/clans/members") : { members: [] };
-    const canManage = data.clan && ["leader", "coleader"].includes(data.clan.role);
+    if (!socialStore.invitedClanTargets) socialStore.invitedClanTargets = new Set();
+    for (const tid of (data.clanOutgoingInvites || [])) socialStore.invitedClanTargets.add(String(tid));
+    const canManage = data.clan && ["leader", "coleader", "commander"].includes(data.clan.role);
+    const canEditSettings = data.clan && ["leader", "coleader"].includes(data.clan.role);
     const requests = canManage ? await socialRequest("/clans/requests") : { requests: [] };
     if (seq !== socialRenderSeq || routerStore.curScreen !== "social") return;
     const mainTabs = '<div class="socialHubTabs"><button class="btn ' + (socialStore.socialTab === "friends" ? "active" : "") + '" data-social-tab="friends">ДРУЗЬЯ</button><button class="btn ' + (socialStore.socialTab === "clans" ? "active" : "") + '" data-social-tab="clans">КЛАНЫ</button></div>';
@@ -7076,7 +7498,14 @@ async function renderSocial() {
       const selected = (data.friends || []).find((u) => String(u.id) === String(socialStore.selectedFriendId));
       if (selected) {
         const st = socialStore.selectedFriendStats || {};
-        detail = '<div class="friendDetail"><div class="socialPerson" style="padding:0;border:0;background:transparent"><div class="socialAvatar" style="width:48px;height:48px">' + (selected.photoUrl ? '<img src="' + socialEsc(selected.photoUrl) + '" alt="">' : "✦") + '</div><div class="socialPersonInfo"><b>' + socialEsc(selected.firstName || selected.username || "Игрок") + "</b><small>" + (selected.username ? "@" + socialEsc(selected.username) : "ID " + socialEsc(selected.id)) + " · " + (selected.online ? "В СЕТИ" : "НЕ В СЕТИ") + '</small></div></div><div class="friendDetailActions"><button class="btn primary" data-social-action="room-invite" data-id="' + socialEsc(selected.id) + '">ПРИГЛАСИТЬ В ЛОББИ</button><button class="btn" data-player-profile="' + socialEsc(selected.id) + '">ПРОФИЛЬ ИГРОКА</button><button class="btn" data-social-action="friend-stats" data-id="' + socialEsc(selected.id) + '">СТАТИСТИКА ИГРОКА</button><button class="btn" data-social-action="message" data-id="' + socialEsc(selected.id) + '" data-username="' + socialEsc(selected.username || "") + '">НАПИСАТЬ</button><button class="btn" data-social-action="clan-invite-friend" data-id="' + socialEsc(selected.id) + '" ' + (data.clan && canManage ? "" : "disabled") + '>ПРИГЛАСИТЬ В КЛАН</button><button class="btn" data-social-action="friend-remove" data-id="' + socialEsc(selected.id) + '">УДАЛИТЬ ИЗ ДРУЗЕЙ</button></div>' + (socialStore.selectedFriendStats ? '<div class="detailStats"><div class="detailStat"><span class="mut">Рейтинг</span><b>' + Math.max(0, Number.isFinite(Number(st.rating)) ? Number(st.rating) : 0) + '</b></div><div class="detailStat"><span class="mut">Победы</span><b>' + Number(st.wins || 0) + '</b></div><div class="detailStat"><span class="mut">Бои</span><b>' + Number(st.battles || 0) + '</b></div><div class="detailStat"><span class="mut">Очки турнира</span><b>' + Number(st.tournamentPoints || 0) + "</b></div></div>" : "") + "</div>";
+        const fInClan = (clanMembers.members || []).some((m) => String(m.id) === String(selected.id));
+        const fInvited = socialStore.invitedClanTargets.has(String(selected.id));
+        const fClanBtn = fInClan
+          ? '<button class="btn" disabled>УЖЕ В АЛЬЯНСЕ</button>'
+          : fInvited
+          ? '<button class="btn" disabled>ПРИГЛАШЁН</button>'
+          : '<button class="btn" data-social-action="clan-invite-friend" data-id="' + socialEsc(selected.id) + '" ' + (data.clan && canManage ? "" : "disabled") + '>ПРИГЛАСИТЬ В КЛАН</button>';
+        detail = '<div class="friendDetail"><div class="socialPerson" style="padding:0;border:0;background:transparent"><div class="socialAvatar" style="width:48px;height:48px">' + (selected.photoUrl ? '<img src="' + socialEsc(selected.photoUrl) + '" alt="">' : "✦") + '</div><div class="socialPersonInfo"><b>' + socialEsc(selected.firstName || selected.username || "Игрок") + "</b><small>" + (selected.username ? "@" + socialEsc(selected.username) : "ID " + socialEsc(selected.id)) + " · " + (selected.online ? "В СЕТИ" : "НЕ В СЕТИ") + '</small></div></div><div class="friendDetailActions"><button class="btn primary" data-social-action="room-invite" data-id="' + socialEsc(selected.id) + '">ПРИГЛАСИТЬ В ЛОББИ</button><button class="btn" data-player-profile="' + socialEsc(selected.id) + '">ПРОФИЛЬ ИГРОКА</button><button class="btn" data-social-action="friend-stats" data-id="' + socialEsc(selected.id) + '">СТАТИСТИКА ИГРОКА</button><button class="btn" data-social-action="message" data-id="' + socialEsc(selected.id) + '" data-username="' + socialEsc(selected.username || "") + '">НАПИСАТЬ</button>' + fClanBtn + '<button class="btn" data-social-action="friend-remove" data-id="' + socialEsc(selected.id) + '">УДАЛИТЬ ИЗ ДРУЗЕЙ</button></div>' + (socialStore.selectedFriendStats ? '<div class="detailStats"><div class="detailStat"><span class="mut">Рейтинг</span><b>' + Math.max(0, Number.isFinite(Number(st.rating)) ? Number(st.rating) : 0) + '</b></div><div class="detailStat"><span class="mut">Победы</span><b>' + Number(st.wins || 0) + '</b></div><div class="detailStat"><span class="mut">Бои</span><b>' + Number(st.battles || 0) + '</b></div><div class="detailStat"><span class="mut">Очки турнира</span><b>' + Number(st.tournamentPoints || 0) + "</b></div></div>" : "") + "</div>";
       }
       body = '<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>СПИСОК ДРУЗЕЙ</h2><p class="mut">Нажми на игрока, чтобы открыть действия</p></div><span class="socialCount">' + (data.friends || []).length + '</span></div><div class="socialForm"><input id="friendTarget" placeholder="@username или Telegram ID"><button class="btn primary" data-social-action="friend-add">ДОБАВИТЬ</button></div><div class="socialList">' + friendRows + "</div>" + detail + '<div class="socialSubhead">ВХОДЯЩИЕ ЗАЯВКИ</div><div class="socialList">' + incoming + "</div></section>";
     } else if (socialStore.socialTab === "leaderboard") {
@@ -7096,8 +7525,8 @@ async function renderSocial() {
       const allClans = clans.clans || [];
       const reqList = requests.requests || [];
       const invList = data.clanInvites || [];
-      const subTabs = '<div class="clanTabs"><button class="btn ' + (socialStore.clanTab === "ranking" ? "active" : "") + '" data-clan-tab="ranking">🏆 РЕЙТИНГ КЛАНОВ <span class="clanTabBadge">' + allClans.length + '</span></button><button class="btn ' + (socialStore.clanTab === "mine" ? "active" : "") + '" data-clan-tab="mine">' + (myClan ? "🛡 МОЙ КЛАН [" + socialEsc(myClan.tag) + "]" : "✦ СОЗДАТЬ КЛАН") + (reqList.length ? '<span class="clanTabBadge alert">' + reqList.length + "</span>" : "") + "</button></div>";
-      const invBanner = invList.length ? '<section class="card glass socialPanelCosmic" style="margin-bottom:14px;border-color:rgba(165,135,255,.45)"><div class="socialPanelHead" style="margin-bottom:10px"><div><h2>ВХОДЯЩИЕ ПРИГЛАШЕНИЯ В КЛАН</h2><p class="mut">Тебя приглашают вступить в альянс</p></div><span class="socialCount">' + invList.length + '</span></div><div class="socialList">' + invList.map((x) => '<div class="socialPerson"><div class="clanCrest" style="width:46px;height:46px;border-radius:13px;font-size:11px">[' + socialEsc(x.tag) + ']</div><div class="socialPersonInfo"><b>' + socialEsc(x.clanName) + ' <span class="clanTagPill">[' + socialEsc(x.tag) + ']</span></b><small>Приглашение от игрока ' + socialEsc(x.from) + '</small></div><div class="socialActions"><button class="btn primary" data-social-action="clan-invite-accept" data-id="' + socialEsc(x.id) + '">ПРИНЯТЬ</button><button class="btn" data-social-action="clan-invite-decline" data-id="' + socialEsc(x.id) + '">ОТКЛОНИТЬ</button></div></div>').join("") + "</div></section>" : "";
+      const subTabs = '<div class="clanNavBar"><button type="button" class="clanNavBtn ' + (socialStore.clanTab === "ranking" ? "active" : "") + '" data-clan-tab="ranking">' + CLAN_SVG.trophy + '<span>РЕЙТИНГ АЛЬЯНСОВ</span><span class="clanTabBadge">' + allClans.length + '</span></button><button type="button" class="clanNavBtn ' + (socialStore.clanTab === "mine" ? "active" : "") + '" data-clan-tab="mine">' + CLAN_SVG.shield + "<span>" + (myClan ? "МОЙ АЛЬЯНС · " + socialEsc(myClan.tag) : "СОЗДАТЬ АЛЬЯНС") + "</span>" + (reqList.length ? '<span class="clanTabBadge alert">' + reqList.length + "</span>" : "") + "</button></div>";
+      const invBanner = invList.length ? '<section class="card glass socialPanelCosmic" style="margin-bottom:16px;border-color:rgba(165,135,255,.55)"><div class="socialPanelHead" style="margin-bottom:10px"><div><h2>ПРИГЛАШЕНИЯ В АЛЬЯНС</h2><p class="mut">Тебя приглашают вступить под знамя клана</p></div><span class="socialCount">' + invList.length + '</span></div><div class="socialList">' + invList.map((x) => '<div class="socialPerson">' + renderClanCrest(x.tag, x.avatarUrl, 48) + '<div class="socialPersonInfo"><b>' + socialEsc(x.clanName) + ' <span class="clanTagPill">[' + socialEsc(x.tag) + ']</span></b><small>Командор: ' + socialEsc(x.from) + '</small></div><div class="socialActions"><button class="clanActionBtn primary" data-social-action="clan-invite-accept" data-id="' + socialEsc(x.id) + '">ПРИНЯТЬ</button><button class="clanActionBtn" data-social-action="clan-invite-decline" data-id="' + socialEsc(x.id) + '">ОТКЛОНИТЬ</button></div></div>').join("") + "</div></section>" : "";
       if (socialStore.clanTab === "ranking") {
         const filterMode = socialStore.clanFilter || "all";
         const qVal = (socialStore.clanSearch || "").trim();
@@ -7108,30 +7537,40 @@ async function renderSocial() {
           if (qLower && !(String(x.name || "").toLowerCase().includes(qLower) || String(x.tag || "").toLowerCase().includes(qLower) || String(x.description || "").toLowerCase().includes(qLower))) return false;
           return true;
         });
+        const top3 = allClans.slice(0, 3);
+        const podiumHtml = (!qLower && filterMode === "all" && top3.length >= 1) ? '<div class="clanPodiumGrid">' + top3.map((x, idx) => {
+          const rk = idx + 1;
+          const lvInfo = clanLevelInfo(x.rating, x.members);
+          return '<div class="clanPodiumCard rank-' + rk + '" data-clan-open="' + socialEsc(x.id) + '"><span class="clanPodiumRank">ТОП #' + rk + "</span>" + renderClanCrest(x.tag, x.avatarUrl, 64) + '<div style="min-width:0;flex:1"><div class="clanPodiumName">' + socialEsc(x.name) + '</div><div class="mut" style="font-size:10px;margin:2px 0 6px">УР. ' + lvInfo.level + " · " + Number(x.members || 0) + '/50 бойцов</div><div class="clanPodiumMmr">' + CLAN_SVG.star + "<span>" + Number(x.rating || 0) + " MMR</span></div></div></div>";
+        }).join("") + "</div>" : "";
         const rows = filtered.map((x, idx) => {
           const place = Number(x.place) || (idx + 1);
           const isMine = myClan && String(myClan.id) === String(x.id);
           const topCls = place === 1 ? "top-1" : place === 2 ? "top-2" : place === 3 ? "top-3" : "";
-          const medal = place === 1 ? "🥇 #1" : place === 2 ? "🥈 #2" : place === 3 ? "🥉 #3" : "#" + place;
           const memCnt = Number(x.members || 0);
           const capPct = Math.min(100, Math.round(memCnt / 50 * 100));
+          const lvInfo = clanLevelInfo(x.rating, memCnt);
+          const visBadge = x.visibility === "closed"
+            ? '<span class="clanBadge closed">' + CLAN_SVG.lock + "<span>ПО ЗАЯВКАМ</span></span>"
+            : '<span class="clanBadge open">' + CLAN_SVG.unlock + "<span>ОТКРЫТЫЙ</span></span>";
           const joinBtn = isMine
-            ? '<button class="btn" data-clan-tab="mine">МОЙ КЛАН</button>'
+            ? '<button class="clanActionBtn" data-clan-tab="mine">МОЙ АЛЬЯНС</button>'
             : myClan
-            ? '<button class="btn" data-clan-open="' + socialEsc(x.id) + '">ОБЗОР</button>'
+            ? '<button class="clanActionBtn" data-clan-open="' + socialEsc(x.id) + '">ДОСЬЕ</button>'
             : memCnt >= 50
-            ? '<button class="btn" disabled>ПОЛНЫЙ</button>'
-            : '<button class="btn ' + (x.visibility === "open" ? "primary" : "") + '" data-social-action="clan-join" data-id="' + socialEsc(x.id) + '">' + (x.visibility === "closed" ? "ЗАЯВКА" : "ВСТУПИТЬ") + "</button>";
-          return '<div class="clanCardRow clanRankClickable ' + topCls + (isMine ? " is-mine" : "") + '" data-clan-open="' + socialEsc(x.id) + '"><div class="clanRankMedal">' + medal + '</div><div class="clanCrest" style="width:56px;height:56px;border-radius:15px">' + (x.avatarUrl ? '<img src="' + socialEsc(x.avatarUrl) + '" alt="">' : "[" + socialEsc(x.tag) + "]") + '</div><div class="clanCardMain"><div class="clanCardTitle"><b>' + socialEsc(x.name) + '</b><span class="clanTagPill">[' + socialEsc(x.tag) + ']</span><span class="clanBadge ' + (x.visibility === "closed" ? "closed" : "open") + '">' + (x.visibility === "closed" ? "🔒 ПО ЗАЯВКАМ" : "🔓 ОТКРЫТЫЙ") + "</span>" + (isMine ? '<span class="clanBadge leader">ТВОЙ КЛАН</span>' : "") + '</div><div class="clanCardDesc">' + socialEsc(x.description || "Боевой альянс Intergalactic Wars") + '</div><div class="clanCardMeta"><span>Рейтинг: <b>★ ' + Number(x.rating || 0) + ' MMR</b></span><span>Бойцы: <strong style="color:#e6eeff">' + memCnt + '/50</strong></span><div class="clanCapBar" style="width:76px;margin:0"><i style="width:' + capPct + '%"></i></div></div></div>' + joinBtn + "</div>";
-        }).join("") || '<div class="socialEmpty">' + (allClans.length ? "По твоему запросу кланы не найдены. Попробуй изменить фильтр." : "Кланов пока нет — создай первый альянс!") + "</div>";
-        body = invBanner + subTabs + '<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>РЕЙТИНГ АЛЬЯНСОВ</h2><p class="mut">Нажми на любой клан, чтобы посмотреть его состав и статистику</p></div><span class="socialCount">' + filtered.length + '</span></div><div class="clanToolbar"><div class="clanSearchWrap"><input id="clanSearchInput" value="' + socialEsc(qVal) + '" placeholder="Поиск клана по названию или [ТЕГУ]…"></div><div class="clanFilterPills"><button type="button" class="btn ' + (filterMode === "all" ? "active" : "") + '" data-clan-filter="all">ВСЕ</button><button type="button" class="btn ' + (filterMode === "open" ? "active" : "") + '" data-clan-filter="open">🔓 ОТКРЫТЫЕ</button><button type="button" class="btn ' + (filterMode === "space" ? "active" : "") + '" data-clan-filter="space">ЕСТЬ МЕСТА</button>' + (!myClan ? '<button type="button" class="btn primary" data-clan-tab="mine">+ СОЗДАТЬ КЛАН</button>' : "") + '</div></div><div class="socialList" id="clanLeaderboardList">' + rows + "</div></section>";
+            ? '<button class="clanActionBtn" disabled>ПОЛНЫЙ</button>'
+            : '<button class="clanActionBtn ' + (x.visibility === "open" ? "primary" : "") + '" data-social-action="clan-join" data-id="' + socialEsc(x.id) + '">' + (x.visibility === "closed" ? "ПОДАТЬ ЗАЯВКУ" : "ВСТУПИТЬ") + "</button>";
+          return '<div class="clanCardRow clanRankClickable ' + topCls + (isMine ? " is-mine" : "") + '" data-clan-open="' + socialEsc(x.id) + '"><div class="clanRankMedal">#' + place + "</div>" + renderClanCrest(x.tag, x.avatarUrl, 54) + '<div class="clanCardMain"><div class="clanCardTitle"><b>' + socialEsc(x.name) + '</b><span class="clanTagPill">[' + socialEsc(x.tag) + "]</span>" + visBadge + '<span class="clanBadge">УР. ' + lvInfo.level + "</span>" + (isMine ? '<span class="clanBadge leader">ТВОЙ АЛЬЯНС</span>' : "") + '</div><div class="clanCardDesc">' + socialEsc(x.description || "Боевой космический альянс Intergalactic Wars") + '</div><div class="clanCardMeta"><span>Рейтинг: <b>' + Number(x.rating || 0) + ' MMR</b></span><span>Состав: <strong style="color:#e6eeff">' + memCnt + '/50</strong></span><div class="clanCapBar" style="width:76px;margin:0"><i style="width:' + capPct + '%"></i></div></div></div>' + joinBtn + "</div>";
+        }).join("") || '<div class="socialEmpty">' + (allClans.length ? "По твоему запросу альянсы не найдены. Попробуй изменить фильтр." : "Альянсов пока нет — основай первый орден!") + "</div>";
+        body = invBanner + subTabs + podiumHtml + '<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>РЕЕСТР АЛЬЯНСОВ ГАЛАКТИКИ</h2><p class="mut">Нажми на любой альянс, чтобы открыть его цитадель и боевой состав</p></div><span class="socialCount">' + filtered.length + '</span></div><div class="clanToolbar"><div class="clanSearchWrap">' + CLAN_SVG.search + '<input id="clanSearchInput" value="' + socialEsc(qVal) + '" placeholder="Поиск альянса по названию или [ТЕГУ]…"></div><div class="clanFilterPills"><button type="button" class="btn ' + (filterMode === "all" ? "active" : "") + '" data-clan-filter="all">ВСЕ</button><button type="button" class="btn ' + (filterMode === "open" ? "active" : "") + '" data-clan-filter="open">ОТКРЫТЫЕ</button><button type="button" class="btn ' + (filterMode === "space" ? "active" : "") + '" data-clan-filter="space">ЕСТЬ МЕСТА</button>' + (!myClan ? '<button type="button" class="btn primary" data-clan-tab="mine">+ СОЗДАТЬ</button>' : "") + '</div></div><div class="socialList" id="clanLeaderboardList">' + rows + "</div></section>";
       } else if (!myClan) {
-        body = invBanner + subTabs + '<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>СОЗДАНИЕ НОВОГО КЛАНА</h2><p class="mut">Собери до 50 бойцов под единым знаменем и поднимайся в топ альянсов</p></div><span class="tag">БЕСПЛАТНО</span></div><div class="clanHeroCard" id="clanCreatePreview" style="margin-bottom:14px"><div class="clanHeroTop"><div class="clanHeroCrest" id="clanPreviewCrest">[TAG]</div><div class="clanHeroInfo"><div class="clanHeroTitleRow"><h2 id="clanPreviewName">Новый Альянс</h2><span class="clanTagPill" id="clanPreviewTag">[TAG]</span><span class="clanBadge open" id="clanPreviewVis">🔓 ОТКРЫТЫЙ</span><span class="clanBadge leader">♛ ЛИДЕР</span></div><p class="clanHeroDesc" id="clanPreviewDesc">Описание твоего клана будет отображаться здесь в рейтинге и карточке альянса.</p></div></div></div><div class="clanSettingsGrid"><input id="clanName" maxlength="24" placeholder="Название клана (3–24 символа)"><input id="clanTag" maxlength="5" placeholder="ТЕГ (2–5 букв/цифр A-Z, 0-9)" style="text-transform:uppercase"><select id="clanVisibility"><option value="open">🔓 Открытый · свободный вход</option><option value="closed">🔒 Закрытый · вход по заявкам</option></select><div style="display:flex;align-items:center;padding:0 10px;font-size:11px;color:#9fb0da">Лимит состава: до 50 участников</div><div class="clanAvatarUploadBox"><div class="clanCrest" id="clanUploadThumb">✦</div><div style="flex:1;min-width:0"><b style="font-size:12px;display:block">Герб / аватар клана</b><small class="mut" id="clanUploadLabel">PNG, JPEG или WebP · автоматически сжимается до 160×160</small></div><label class="btn" for="clanAvatarFile" style="cursor:pointer;margin:0">ВЫБРАТЬ ФАЙЛ</label><button type="button" class="btn" data-clan-avatar-clear="clanAvatar" style="padding:8px 10px">СБРОС</button><input id="clanAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="clanAvatar" type="hidden"></div><textarea id="clanDescription" maxlength="240" placeholder="Девиз, правила и цели клана (до 240 символов)"></textarea></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn primary big" style="flex:1" data-social-action="clan-create">✦ СОЗДАТЬ КЛАН</button><button class="btn big" data-clan-tab="ranking">СМОТРЕТЬ РЕЙТИНГ КЛАНОВ</button></div></section>';
+        body = invBanner + subTabs + '<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>ОСНОВАНИЕ НОВОГО АЛЬЯНСА</h2><p class="mut">Создай собственный космический орден до 50 бойцов с уникальным геральдическим гербом</p></div><span class="tag ok">БЕСПЛАТНО</span></div><div class="clanCitadel" id="clanCreatePreview" style="margin-bottom:16px"><div class="clanCitadelHead"><div id="clanPreviewCrest">' + renderClanCrest("ASTR", "", 84) + '</div><div class="clanCitadelMain"><div class="clanCitadelOverline"><span class="clanTagPill" id="clanPreviewTag">[ASTR]</span><span class="clanBadge open" id="clanPreviewVis">' + CLAN_SVG.unlock + '<span>ОТКРЫТЫЙ</span></span><span class="clanBadge leader">' + CLAN_SVG.crown + '<span>КОМАНДОР</span></span></div><h2 class="clanCitadelTitle" id="clanPreviewName">Новый Альянс</h2><p class="clanCitadelDesc" id="clanPreviewDesc">Девиз, боевой устав и цели твоего альянса будут отображаться в общем реестре Галактики.</p></div></div></div><div class="clanSettingsGrid"><input id="clanName" maxlength="24" placeholder="Название альянса (3–24 символа)"><input id="clanTag" maxlength="5" placeholder="ТЕГ (2–5 символов A-Z, 0-9)" style="text-transform:uppercase">' + renderClanVisSwitch("clanVisibility", "open") + '<div class="clanAvatarUploadBox"><div id="clanUploadThumb">' + renderClanCrest("ASTR", "", 54) + '</div><div style="flex:1;min-width:0"><b style="font-size:12px;display:block;color:#eef3ff">Собственный герб альянса (необязательно)</b><small class="mut" id="clanUploadLabel">По умолчанию создаётся векторный щит по ТЕГУ · можно загрузить PNG/JPEG/WebP</small></div><label class="clanActionBtn" for="clanAvatarFile" style="cursor:pointer;margin:0">ЗАГРУЗИТЬ</label><button type="button" class="clanActionBtn" data-clan-avatar-clear="clanAvatar">СБРОС</button><input id="clanAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="clanAvatar" type="hidden"></div><textarea id="clanDescription" maxlength="240" placeholder="Девиз, правила и цели альянса (до 240 символов)"></textarea></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="clanActionBtn primary" style="flex:1;min-height:46px" data-social-action="clan-create">' + CLAN_SVG.shield + '<span>ОСНОВАТЬ АЛЬЯНС</span></button><button class="clanActionBtn" style="min-height:46px" data-clan-tab="ranking">К РЕЙТИНГУ АЛЬЯНСОВ</button></div></section>';
       } else {
         const cl = myClan;
+        const customRoles = Array.isArray(cl.customRoles) ? cl.customRoles : [];
         const mList = (clanMembers.members || []).slice().sort((a, b) => {
-          const rOrder = { leader: 0, coleader: 1, member: 2 };
-          return (rOrder[a.role] ?? 2) - (rOrder[b.role] ?? 2) || (Number(b.rating) || 0) - (Number(a.rating) || 0);
+          const ma = getClanRoleMeta(a.role, customRoles), mb = getClanRoleMeta(b.role, customRoles);
+          return ma.order - mb.order || (Number(b.rating) || 0) - (Number(a.rating) || 0);
         });
         const myId = String(window.__igwAccount?.id || "");
         const memCount = Number(cl.members || mList.length || 1);
@@ -7139,30 +7578,28 @@ async function renderSocial() {
         const avgRating = memCount ? Math.round(totalRating / memCount) : 0;
         const onlineCount = mList.filter((m) => m.online).length;
         const rankEntry = allClans.findIndex((c) => String(c.id) === String(cl.id));
-        const clanPlace = rankEntry >= 0 ? "#" + (rankEntry + 1) : "—";
+        const clanPlace = rankEntry >= 0 ? "#" + (rankEntry + 1) : (cl.place ? "#" + cl.place : "#1");
         const capPct = Math.min(100, Math.round(memCount / 50 * 100));
-        const myRoleLabel = cl.role === "leader" ? "♛ ЛИДЕР" : cl.role === "coleader" ? "★ СО-ЛИДЕР" : "УЧАСТНИК";
-        const myRoleCls = cl.role === "leader" ? "leader" : cl.role === "coleader" ? "coleader" : "";
+        const lvInfo = clanLevelInfo(totalRating, memCount);
+        const myRoleBadge = renderClanRoleBadge(cl.role, customRoles);
+        const visBadge = cl.visibility === "closed"
+          ? '<span class="clanBadge closed">' + CLAN_SVG.lock + "<span>ПО ЗАЯВКАМ</span></span>"
+          : '<span class="clanBadge open">' + CLAN_SVG.unlock + "<span>ОТКРЫТЫЙ</span></span>";
         const memberRows = mList.map((m, idx) => {
           const isMe = String(m.id) === myId;
-          const roleName = m.role === "leader" ? "ЛИДЕР" : m.role === "coleader" ? "СО-ЛИДЕР" : "УЧАСТНИК";
-          const roleBadge = m.role === "leader" ? '<span class="clanBadge leader">♛ ЛИДЕР</span>' : m.role === "coleader" ? '<span class="clanBadge coleader">★ СО-ЛИДЕР</span>' : '<span class="clanBadge">БОЕЦ</span>';
+          const rMeta = getClanRoleMeta(m.role, customRoles);
+          const roleCls = m.role === "leader" ? "role-leader" : m.role === "coleader" ? "role-coleader" : "";
+          const roleBadge = renderClanRoleBadge(m.role, customRoles);
           const mmr = Number(m.rating || 0);
           const rInfo = rankForRating(mmr);
-          const roleBtn = cl.role === "leader" && m.role !== "leader"
-            ? '<button class="btn" data-social-action="clan-role" data-id="' + socialEsc(m.id) + '" data-role="' + (m.role === "coleader" ? "member" : "coleader") + '">' + (m.role === "coleader" ? "СНЯТЬ СО-ЛИДЕРА" : "★ СО-ЛИДЕР") + "</button>" + (m.role === "coleader" ? '<button class="btn" data-clan-transfer="' + socialEsc(m.id) + '" data-member-name="' + socialEsc(m.firstName || m.username || "Игрок") + '" title="Передать лидерство">♛ ЛИДЕР</button>' : "")
-            : "";
-          const kickBtn = canManage && m.role !== "leader" && !isMe && (cl.role === "leader" || m.role !== "coleader")
-            ? '<button class="btn" data-clan-kick-confirm="' + socialEsc(m.id) + '" data-member-name="' + socialEsc(m.firstName || m.username || "Игрок") + '">ИСКЛЮЧИТЬ</button>'
-            : "";
-          return '<div class="socialPerson ' + (m.role === "leader" ? "clan-leader" : m.role === "coleader" ? "clan-coleader" : "") + '"><button class="socialMemberOpen" data-clan-member="' + socialEsc(m.id) + '" data-member-name="' + socialEsc(m.firstName || m.username || "Игрок") + '" data-member-username="' + socialEsc(m.username || "") + '" data-member-photo="' + socialEsc(m.photoUrl || "") + '" data-member-role="' + roleName + '" data-member-rating="' + mmr + '" data-member-level="' + (Number(m.level) || 1) + '"><span class="socialCount" style="min-width:30px;height:30px;font-size:11px">#' + (idx + 1) + '</span><div class="socialAvatar ' + profileFrameClass(m.frameId) + '">' + (m.photoUrl ? '<img src="' + socialEsc(m.photoUrl) + '" alt="">' : "✦") + '</div><div class="socialPersonInfo"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>' + socialEsc(m.firstName || m.username || "Игрок") + "</b>" + roleBadge + (isMe ? '<span class="clanBadge you">ТЫ</span>' : "") + "</div><small>УР. " + (Number(m.level) || 1) + ' · <span style="color:' + rInfo.color + ';font-weight:800">★ ' + mmr + " MMR</span> · " + (m.username ? "@" + socialEsc(m.username) : "ID " + socialEsc(m.id)) + '</small></div></button><span class="socialOnline ' + (m.online ? "" : "offline") + '" style="margin-right:4px">' + (m.online ? "● В СЕТИ" : "НЕ В СЕТИ") + '</span><div class="socialActions">' + roleBtn + kickBtn + "</div></div>";
+          return '<button type="button" class="clanMemberRow ' + roleCls + '" data-clan-member="' + socialEsc(m.id) + '" data-member-raw-role="' + socialEsc(m.role || "member") + '" data-member-name="' + socialEsc(m.firstName || m.username || "Игрок") + '" data-member-username="' + socialEsc(m.username || "") + '" data-member-photo="' + socialEsc(m.photoUrl || "") + '" data-member-role="' + socialEsc(rMeta.name) + '" data-member-rating="' + mmr + '" data-member-level="' + (Number(m.level) || 1) + '"><div class="clanMemberIdx">#' + (idx + 1) + '</div><div class="clanMemberAvatarWrap"><div class="socialAvatar ' + profileFrameClass(m.frameId) + '">' + (m.photoUrl ? '<img src="' + socialEsc(m.photoUrl) + '" alt="">' : "✦") + '</div><span class="clanPresenceDot ' + (m.online ? "on" : "") + '" title="' + (m.online ? "В сети" : "Не в сети") + '"></span></div><div class="clanMemberBody"><div class="clanMemberNameLine"><b>' + socialEsc(m.firstName || m.username || "Игрок") + "</b>" + roleBadge + (isMe ? '<span class="clanBadge you">ТЫ</span>' : "") + '</div><div class="clanMemberSub">УР. ' + (Number(m.level) || 1) + ' · <span style="color:' + rInfo.color + ';font-weight:700">' + socialEsc(rInfo.name) + "</span> · " + (m.username ? "@" + socialEsc(m.username) : "ID " + socialEsc(m.id)) + " · " + (m.online ? '<span style="color:#6bf2b5">В сети</span>' : "Не в сети") + '</div></div><div class="clanMemberRight"><div class="clanMmrBox"><b>' + mmr + '</b><small>MMR</small></div><span class="clanManageHint">⋯</span></div></button>';
         }).join("");
-        const reqSection = canManage ? '<div class="socialSubhead" style="display:flex;align-items:center;justify-content:space-between"><span>ЗАЯВКИ НА ВСТУПЛЕНИЕ</span><span class="clanBadge ' + (reqList.length ? "closed" : "") + '">' + reqList.length + '</span></div><div class="socialList">' + (reqList.map((r) => '<div class="socialPerson"><button class="socialMemberOpen" type="button" data-player-profile="' + socialEsc(r.user.id) + '"><div class="socialAvatar ' + profileFrameClass(r.user.frameId) + '">' + (r.user.photoUrl ? '<img src="' + socialEsc(r.user.photoUrl) + '" alt="">' : "✦") + '</div><div class="socialPersonInfo"><b>' + socialEsc(r.user.firstName || r.user.username || "Игрок") + "</b><small>УР. " + (Number(r.user.level) || 1) + " · ★ " + Number(r.user.rating || 0) + " MMR · " + (r.user.username ? "@" + socialEsc(r.user.username) : "ID " + socialEsc(r.user.id)) + '</small></div></button><div class="socialActions"><button class="btn" data-player-profile="' + socialEsc(r.user.id) + '">ПРОФИЛЬ</button><button class="btn primary" data-social-action="clan-request-accept" data-id="' + socialEsc(r.id) + '">ПРИНЯТЬ</button><button class="btn" data-social-action="clan-request-decline" data-id="' + socialEsc(r.id) + '">ОТКЛОНИТЬ</button></div></div>').join("") || '<div class="socialEmpty">Новых заявок на вступление пока нет.</div>') + "</div>" : "";
-        body = invBanner + subTabs + '<div class="clanHeroCard"><div class="clanHeroTop"><div class="clanHeroCrest">' + (cl.avatarUrl ? '<img src="' + socialEsc(cl.avatarUrl) + '" alt="">' : "[" + socialEsc(cl.tag) + "]") + '</div><div class="clanHeroInfo"><div class="clanHeroTitleRow"><h2>' + socialEsc(cl.name) + '</h2><span class="clanTagPill">[' + socialEsc(cl.tag) + ']</span><span class="clanBadge ' + (cl.visibility === "closed" ? "closed" : "open") + '">' + (cl.visibility === "closed" ? "🔒 ПО ЗАЯВКАМ" : "🔓 ОТКРЫТЫЙ") + '</span><span class="clanBadge ' + myRoleCls + '">' + myRoleLabel + '</span></div><p class="clanHeroDesc">' + socialEsc(cl.description || "Описание клана пока не добавлено.") + '</p></div><div class="clanHeroActions">' + (canManage ? '<button class="btn primary" type="button" data-clan-invite-open>+ ПРИГЛАСИТЬ</button><button class="btn" type="button" data-clan-settings-open>⚙ НАСТРОЙКИ</button>' : "") + '<button class="btn" type="button" data-clan-leave-confirm>ПОКИНУТЬ</button></div></div><div class="clanKpiGrid"><div class="clanKpiCard"><span>Место в топе</span><b>' + clanPlace + '</b><small>Среди всех кланов</small></div><div class="clanKpiCard"><span>Общий рейтинг</span><b style="color:#ffd982">★ ' + totalRating + '</b><small>Суммарный MMR</small></div><div class="clanKpiCard"><span>Состав альянса</span><b>' + memCount + '/50</b><div class="clanCapBar"><i style="width:' + capPct + '%"></i></div></div><div class="clanKpiCard"><span>Активность</span><b style="color:#78dfa2">' + onlineCount + ' в сети</b><small>Средний MMR: ' + avgRating + '</small></div></div></div><section class="card glass socialPanelCosmic">' + reqSection + '<div class="socialSubhead" style="margin-top:' + (canManage ? "18px" : "0") + '">СОСТАВ АЛЬЯНСА · ' + memCount + '/50</div><div class="socialList">' + memberRows + "</div></section>";
+        const reqSection = (canManage && reqList.length) ? '<div class="socialSubhead" style="display:flex;align-items:center;justify-content:space-between;margin-top:0"><span>ВХОДЯЩИЕ ЗАЯВКИ НА ВСТУПЛЕНИЕ</span><span class="clanTabBadge alert">' + reqList.length + '</span></div><div class="socialList" style="margin-bottom:18px">' + reqList.map((r) => '<div class="socialPerson"><button class="socialMemberOpen" type="button" data-player-profile="' + socialEsc(r.user.id) + '"><div class="socialAvatar ' + profileFrameClass(r.user.frameId) + '">' + (r.user.photoUrl ? '<img src="' + socialEsc(r.user.photoUrl) + '" alt="">' : "✦") + '</div><div class="socialPersonInfo"><b>' + socialEsc(r.user.firstName || r.user.username || "Игрок") + "</b><small>УР. " + (Number(r.user.level) || 1) + " · " + Number(r.user.rating || 0) + " MMR · " + (r.user.username ? "@" + socialEsc(r.user.username) : "ID " + socialEsc(r.user.id)) + '</small></div></button><div class="socialActions"><button class="clanActionBtn" data-player-profile="' + socialEsc(r.user.id) + '">ПРОФИЛЬ</button><button class="clanActionBtn primary" data-social-action="clan-request-accept" data-id="' + socialEsc(r.id) + '">ПРИНЯТЬ</button><button class="clanActionBtn" data-social-action="clan-request-decline" data-id="' + socialEsc(r.id) + '">ОТКЛОНИТЬ</button></div></div>').join("") + "</div>" : "";
+        body = invBanner + subTabs + '<div class="clanCitadel"><div class="clanCitadelHead">' + renderClanCrest(cl.tag, cl.avatarUrl, 88) + '<div class="clanCitadelMain"><div class="clanCitadelOverline"><span class="clanTagPill">[' + socialEsc(cl.tag) + "]</span>" + visBadge + myRoleBadge + '</div><h2 class="clanCitadelTitle">' + socialEsc(cl.name) + '</h2><p class="clanCitadelDesc">' + socialEsc(cl.description || "Космический боевой орден Intergalactic Wars.") + '</p></div><div class="clanCitadelActions">' + (canManage ? '<button class="clanActionBtn primary" type="button" data-clan-invite-open>' + CLAN_SVG.plus + '<span>ПРИГЛАСИТЬ</span></button>' : "") + (canEditSettings ? '<button class="clanActionBtn" type="button" data-clan-settings-open>' + CLAN_SVG.gear + '<span>УСТАВ И РОЛИ</span></button>' : "") + '<button class="clanActionBtn danger" type="button" data-clan-leave-confirm>' + CLAN_SVG.leave + '<span>ПОКИНУТЬ</span></button></div></div><div class="clanLevelStrip"><span class="clanLevelBadge">' + CLAN_SVG.bolt + "<span>УР. " + lvInfo.level + " · " + socialEsc(lvInfo.title) + '</span></span><div class="clanLevelTrack"><div class="clanLevelTrackTop"><span>Прогресс цитадели альянса</span><b>' + lvInfo.pts + " / " + lvInfo.next + ' ОЧКОВ</b></div><div class="clanCapBar"><i style="width:' + lvInfo.pct + '%"></i></div></div></div><div class="clanKpiGrid"><div class="clanKpiCard"><span>' + CLAN_SVG.trophy + 'Место в Галактике</span><b>' + clanPlace + '</b><small>Общий зачёт кланов</small></div><div class="clanKpiCard"><span>' + CLAN_SVG.star + 'Боевая мощь</span><b style="color:#ffd982">' + totalRating + ' MMR</b><small>Средний: ' + avgRating + ' MMR</small></div><div class="clanKpiCard"><span>' + CLAN_SVG.users + 'Гарнизон</span><b>' + memCount + '/50</b><div class="clanCapBar" style="margin-top:4px"><i style="width:' + capPct + '%"></i></div></div><div class="clanKpiCard"><span>' + CLAN_SVG.bolt + 'В строю сейчас</span><b style="color:#6bf2b5">' + onlineCount + ' онлайн</b><small>Готовы к вылету</small></div></div></div><section class="card glass socialPanelCosmic">' + reqSection + '<div class="socialPanelHead" style="margin-bottom:12px"><div><h2>БОЕВОЙ СОСТАВ АЛЬЯНСА</h2><p class="mut">Нажми на любого бойца для вызова личного досье и управления званием</p></div><span class="socialCount">' + memCount + '/50</span></div><div class="socialList">' + memberRows + "</div></section>";
       }
     }
     const showBottomInvites = socialStore.socialTab !== "clans" && (data.clanInvites || []).length;
-    const clanInv = showBottomInvites ? (data.clanInvites || []).map((x) => '<div class="socialPerson"><div class="clanCrest" style="width:42px;height:42px;border-radius:12px;font-size:11px">[' + socialEsc(x.tag) + ']</div><div class="socialPersonInfo"><b>' + socialEsc(x.clanName) + " [" + socialEsc(x.tag) + "]</b><small>Приглашение от " + socialEsc(x.from) + '</small></div><div class="socialActions"><button class="btn primary" data-social-action="clan-invite-accept" data-id="' + socialEsc(x.id) + '">ВСТУПИТЬ</button><button class="btn" data-social-action="clan-invite-decline" data-id="' + socialEsc(x.id) + '">ОТКЛОНИТЬ</button></div></div>').join("") : "";
+    const clanInv = showBottomInvites ? (data.clanInvites || []).map((x) => '<div class="socialPerson">' + renderClanCrest(x.tag, x.avatarUrl, 44) + '<div class="socialPersonInfo"><b>' + socialEsc(x.clanName) + " [" + socialEsc(x.tag) + "]</b><small>Приглашение от " + socialEsc(x.from) + '</small></div><div class="socialActions"><button class="clanActionBtn primary" data-social-action="clan-invite-accept" data-id="' + socialEsc(x.id) + '">ВСТУПИТЬ</button><button class="clanActionBtn" data-social-action="clan-invite-decline" data-id="' + socialEsc(x.id) + '">ОТКЛОНИТЬ</button></div></div>').join("") : "";
     root.innerHTML = '<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Играй вместе. Создавай кланы.</div></div><span class="tag ok">АККАУНТ ПОДКЛЮЧЁН</span></div>' + mainTabs + body + (clanInv ? '<div class="card glass socialPanelCosmic" style="margin-top:14px"><div class="socialSubhead" style="margin-top:0">ПРИГЛАШЕНИЯ В КЛАНЫ</div><div class="socialList">' + clanInv + "</div></div>" : "");
   } catch (error) {
     if (seq !== socialRenderSeq || routerStore.curScreen !== "social") return;
@@ -7197,8 +7634,8 @@ function initSocialEvents() {
     const name = nEl.value.trim() || "Новый Альянс";
     const tagInput = document.getElementById("clanTag");
     if (tagInput) tagInput.value = tagInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const tag = (tagInput?.value.trim() || "TAG").slice(0, 5);
-    const desc = document.getElementById("clanDescription")?.value.trim() || "Описание твоего клана будет отображаться здесь в рейтинге и карточке альянса.";
+    const tag = (tagInput?.value.trim() || "ASTR").slice(0, 5);
+    const desc = document.getElementById("clanDescription")?.value.trim() || "Девиз, боевой устав и цели твоего альянса будут отображаться в общем реестре Галактики.";
     const vis = document.getElementById("clanVisibility")?.value === "closed" ? "closed" : "open";
     const av = document.getElementById("clanAvatar")?.value || "";
     const pName = document.getElementById("clanPreviewName");
@@ -7212,10 +7649,10 @@ function initSocialEvents() {
     if (pDesc) pDesc.textContent = desc;
     if (pVis) {
       pVis.className = "clanBadge " + vis;
-      pVis.textContent = vis === "closed" ? "🔒 ПО ЗАЯВКАМ" : "🔓 ОТКРЫТЫЙ";
+      pVis.innerHTML = (vis === "closed" ? CLAN_SVG.lock + "<span>ПО ЗАЯВКАМ</span>" : CLAN_SVG.unlock + "<span>ОТКРЫТЫЙ</span>");
     }
-    if (pCrest) pCrest.innerHTML = av ? '<img src="' + socialEsc(av) + '" alt="">' : "[" + socialEsc(tag) + "]";
-    if (pThumb) pThumb.innerHTML = av ? '<img src="' + socialEsc(av) + '" alt="">' : "✦";
+    if (pCrest) pCrest.innerHTML = renderClanCrest(tag, av, 84);
+    if (pThumb) pThumb.innerHTML = renderClanCrest(tag, av, 54);
   };
   document.addEventListener("input", (e) => {
     if (e.target.closest("#clanName,#clanTag,#clanDescription,#clanVisibility")) {
@@ -7225,6 +7662,9 @@ function initSocialEvents() {
     const editTag = e.target.closest("#clanEditTag");
     if (editTag) {
       editTag.value = editTag.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const thumb = document.getElementById("clanEditUploadThumb");
+      const av = document.getElementById("clanEditAvatar")?.value || "";
+      if (thumb) thumb.innerHTML = renderClanCrest(editTag.value || "CLAN", av, 54);
       return;
     }
     const searchInput = e.target.closest("#clanSearchInput");
@@ -7255,7 +7695,8 @@ function initSocialEvents() {
         syncClanCreatePreview();
       } else {
         const thumb = document.getElementById("clanEditUploadThumb");
-        if (thumb) thumb.innerHTML = '<img src="' + socialEsc(dataUrl) + '" alt="">';
+        const editTagVal = document.getElementById("clanEditTag")?.value || "CLAN";
+        if (thumb) thumb.innerHTML = renderClanCrest(editTagVal, dataUrl, 54);
       }
       say2("АВАТАР КЛАНА ГОТОВ");
     } catch (err) {
@@ -7277,7 +7718,8 @@ function initSocialEvents() {
         const fileEl = document.getElementById("clanEditAvatarFile");
         if (fileEl) fileEl.value = "";
         const thumb = document.getElementById("clanEditUploadThumb");
-        if (thumb) thumb.innerHTML = "✦";
+        const editTagVal = document.getElementById("clanEditTag")?.value || "CLAN";
+        if (thumb) thumb.innerHTML = renderClanCrest(editTagVal, "", 54);
       }
       say2("АВАТАР СБРОШЕН");
       return;
@@ -7301,18 +7743,93 @@ function initSocialEvents() {
       renderSocial();
       return;
     }
+    const visBtn = e.target.closest("[data-clan-vis-set]");
+    if (visBtn) {
+      const wrap = visBtn.closest("[data-clan-vis-target]");
+      if (wrap) {
+        const val = visBtn.dataset.clanVisSet === "closed" ? "closed" : "open";
+        const inp = document.getElementById(wrap.dataset.clanVisTarget);
+        if (inp) inp.value = val;
+        wrap.querySelectorAll("[data-clan-vis-set]").forEach((el) => el.classList.toggle("active", el === visBtn));
+        if (wrap.dataset.clanVisTarget === "clanVisibility") syncClanCreatePreview();
+      }
+      return;
+    }
+    const colorDot = e.target.closest("[data-clan-role-color]");
+    if (colorDot) {
+      socialStore.newCustomRoleColor = colorDot.dataset.clanRoleColor || "violet";
+      document.querySelectorAll("[data-clan-role-color]").forEach((el) => el.classList.toggle("active", el === colorDot));
+      return;
+    }
+    const renderCustomRoleChips = () => {
+      const box = document.getElementById("clanCustomRolesList");
+      if (!box) return;
+      const list = socialStore.editingCustomRoles || [];
+      box.innerHTML = list.length
+        ? list.map((r) => '<span class="clanCustomRoleChip clanBadge c-' + socialEsc(r.color || "violet") + '">' + CLAN_SVG.bolt + "<span>" + socialEsc(r.name) + '</span><button type="button" data-clan-custom-role-del="' + socialEsc(r.id) + '" title="Удалить роль">×</button></span>').join("")
+        : '<small class="mut">Кастомных ролей пока нет — добавь первую ниже (например: ИНКВИЗИТОР, АРХИМАГ, СТРАЖ)</small>';
+    };
+    const addCustomRoleBtn = e.target.closest("[data-clan-custom-role-add]");
+    if (addCustomRoleBtn) {
+      const inp = document.getElementById("clanNewRoleName");
+      const name = (inp?.value || "").trim().toUpperCase().slice(0, 18);
+      if (name.length < 2) {
+        say2("НАЗВАНИЕ РОЛИ: ОТ 2 СИМВОЛОВ");
+        return;
+      }
+      if (!socialStore.editingCustomRoles) socialStore.editingCustomRoles = [];
+      if (socialStore.editingCustomRoles.length >= 8) {
+        say2("МАКСИМУМ 8 КАСТОМНЫХ РОЛЕЙ");
+        return;
+      }
+      socialStore.editingCustomRoles.push({
+        id: "cr_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5),
+        name,
+        color: socialStore.newCustomRoleColor || "violet"
+      });
+      if (inp) inp.value = "";
+      renderCustomRoleChips();
+      say2("РОЛЬ «" + name + "» ДОБАВЛЕНА");
+      return;
+    }
+    const delCustomRoleBtn = e.target.closest("[data-clan-custom-role-del]");
+    if (delCustomRoleBtn) {
+      const rid = delCustomRoleBtn.dataset.clanCustomRoleDel;
+      socialStore.editingCustomRoles = (socialStore.editingCustomRoles || []).filter((r) => String(r.id) !== String(rid));
+      renderCustomRoleChips();
+      return;
+    }
     const settingsOpen = e.target.closest("[data-clan-settings-open]");
     if (settingsOpen) {
       const cl = socialStore.socialSnapshot?.clan;
       if (!cl) return;
-      openModal('<div class="clanDetailModal"><div class="clanModalHead"><h2>⚙ НАСТРОЙКИ КЛАНА</h2><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><div class="clanSettingsGrid"><input id="clanEditName" maxlength="24" value="' + socialEsc(cl.name) + '" placeholder="Название (3–24)"><input id="clanEditTag" maxlength="5" value="' + socialEsc(cl.tag) + '" placeholder="ТЕГ (A-Z, 0-9)" style="text-transform:uppercase"><select id="clanEditVisibility" style="grid-column:1/-1"><option value="open" ' + (cl.visibility === "open" ? "selected" : "") + '>🔓 Открытый · свободное вступление</option><option value="closed" ' + (cl.visibility === "closed" ? "selected" : "") + '>🔒 Закрытый · вступление по заявкам</option></select><div class="clanAvatarUploadBox"><div class="clanCrest" id="clanEditUploadThumb">' + (cl.avatarUrl ? '<img src="' + socialEsc(cl.avatarUrl) + '" alt="">' : "[" + socialEsc(cl.tag) + "]") + '</div><div style="flex:1;min-width:0"><b style="font-size:12px;display:block">Герб клана</b><small class="mut">PNG, JPEG или WebP</small></div><label class="btn" for="clanEditAvatarFile" style="cursor:pointer;margin:0">ЗАГРУЗИТЬ</label><button type="button" class="btn" data-clan-avatar-clear="clanEditAvatar">СБРОС</button><input id="clanEditAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="clanEditAvatar" type="hidden" value="' + socialEsc(cl.avatarUrl || "") + '"></div><textarea id="clanEditDescription" maxlength="240" placeholder="Описание клана">' + socialEsc(cl.description || "") + '</textarea></div><div style="display:flex;gap:8px;margin-top:6px"><button class="btn primary big" style="flex:1" data-social-action="clan-settings">СОХРАНИТЬ ИЗМЕНЕНИЯ</button><button class="btn big" data-modal-close>ОТМЕНА</button></div></div>');
+      socialStore.editingCustomRoles = Array.isArray(cl.customRoles) ? cl.customRoles.map((r) => Object.assign({}, r)) : [];
+      socialStore.newCustomRoleColor = "violet";
+      const colors = [
+        ["violet", "#b87aff"],
+        ["gold", "#ffd25a"],
+        ["cyan", "#45e3ff"],
+        ["crimson", "#ff5e7a"],
+        ["emerald", "#42e89d"],
+        ["amber", "#ff9d47"]
+      ];
+      const swatches = colors.map((c) => '<button type="button" class="clanColorDot ' + (c[0] === "violet" ? "active" : "") + '" data-clan-role-color="' + c[0] + '" style="background:' + c[1] + ";color:" + c[1] + '" title="Цвет роли"></button>').join("");
+      openModal('<div class="clanDetailModal"><div class="clanModalHead"><h2>УСТАВ И РОЛИ АЛЬЯНСА</h2><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><div class="clanSettingsGrid"><input id="clanEditName" maxlength="24" value="' + socialEsc(cl.name) + '" placeholder="Название (3–24)"><input id="clanEditTag" maxlength="5" value="' + socialEsc(cl.tag) + '" placeholder="ТЕГ (A-Z, 0-9)" style="text-transform:uppercase">' + renderClanVisSwitch("clanEditVisibility", cl.visibility) + '<div class="clanAvatarUploadBox"><div id="clanEditUploadThumb">' + renderClanCrest(cl.tag, cl.avatarUrl, 54) + '</div><div style="flex:1;min-width:0"><b style="font-size:12px;display:block">Герб альянса</b><small class="mut">Векторный щит по ТЕГУ или свой PNG/JPEG/WebP</small></div><label class="clanActionBtn" for="clanEditAvatarFile" style="cursor:pointer;margin:0">ЗАГРУЗИТЬ</label><button type="button" class="clanActionBtn" data-clan-avatar-clear="clanEditAvatar">СБРОС</button><input id="clanEditAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"><input id="clanEditAvatar" type="hidden" value="' + socialEsc(cl.avatarUrl || "") + '"></div><textarea id="clanEditDescription" maxlength="240" placeholder="Девиз и описание альянса">' + socialEsc(cl.description || "") + '</textarea><div class="clanCustomRolesBox"><div><b style="font-size:12px;color:#eef3ff;display:block">КОНСТРУКТОР КАСТОМНЫХ РОЛЕЙ АЛЬЯНСА</b><small class="mut">Создавай собственные звания (до 8 штук) и выдавай их бойцам в досье</small></div><div class="clanCustomRoleList" id="clanCustomRolesList"></div><div class="clanRoleAddBar"><input id="clanNewRoleName" maxlength="18" placeholder="Название роли (напр. ИНКВИЗИТОР)"><div class="clanColorSwatches">' + swatches + '</div><button type="button" class="clanActionBtn primary" data-clan-custom-role-add>+ ДОБАВИТЬ</button></div></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="clanActionBtn primary" style="flex:1;min-height:44px" data-social-action="clan-settings">СОХРАНИТЬ УСТАВ И РОЛИ</button><button class="clanActionBtn" style="min-height:44px" data-modal-close>ОТМЕНА</button></div></div>');
+      renderCustomRoleChips();
       return;
     }
     const inviteOpen = e.target.closest("[data-clan-invite-open]");
     if (inviteOpen) {
       const friends = socialStore.socialSnapshot?.friends || [];
-      const fList = friends.map((u) => '<div class="socialPerson"><div class="socialAvatar ' + profileFrameClass(u.frameId) + '">' + (u.photoUrl ? '<img src="' + socialEsc(u.photoUrl) + '" alt="">' : "✦") + '</div><div class="socialPersonInfo"><b>' + socialEsc(u.firstName || u.username || "Игрок") + "</b><small>УР. " + (Number(u.level) || 1) + " · " + (u.online ? "В сети" : "Не в сети") + '</small></div><button class="btn primary" data-social-action="clan-invite-friend" data-id="' + socialEsc(u.id) + '">ПРИГЛАСИТЬ</button></div>').join("") || '<div class="socialEmpty">В списке друзей пока никого нет — можно пригласить по @username ниже.</div>';
-      openModal('<div class="clanDetailModal"><div class="clanModalHead"><h2>ПРИГЛАСИТЬ В КЛАН</h2><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="mut" style="margin-top:6px">Введи Telegram @username или ID игрока либо выбери из списка друзей:</p><div class="socialForm"><input id="clanInviteTarget" placeholder="@username или Telegram ID"><button class="btn primary" data-social-action="clan-invite">ОТПРАВИТЬ</button></div><div class="socialSubhead">ТВОИ ДРУЗЬЯ</div><div class="clanModalMembers">' + fList + "</div></div>");
+      if (!socialStore.invitedClanTargets) socialStore.invitedClanTargets = new Set();
+      const fList = friends.map((u) => {
+        const isInvited = socialStore.invitedClanTargets.has(String(u.id)) || (u.username && socialStore.invitedClanTargets.has(String(u.username).toLowerCase()));
+        const btnHtml = isInvited
+          ? '<button class="clanActionBtn invited" disabled>ПРИГЛАШЁН</button>'
+          : '<button class="clanActionBtn primary" data-social-action="clan-invite-friend" data-id="' + socialEsc(u.id) + '">ПРИГЛАСИТЬ</button>';
+        return '<div class="socialPerson"><div class="socialAvatar ' + profileFrameClass(u.frameId) + '">' + (u.photoUrl ? '<img src="' + socialEsc(u.photoUrl) + '" alt="">' : "✦") + '</div><div class="socialPersonInfo"><b>' + socialEsc(u.firstName || u.username || "Игрок") + "</b><small>УР. " + (Number(u.level) || 1) + " · " + (u.online ? "В сети" : "Не в сети") + "</small></div>" + btnHtml + "</div>";
+      }).join("") || '<div class="socialEmpty">В списке друзей пока никого нет — можно пригласить по @username ниже.</div>';
+      openModal('<div class="clanDetailModal"><div class="clanModalHead"><h2>ПРИГЛАСИТЬ В АЛЬЯНС</h2><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="mut" style="margin-top:6px">Введи Telegram @username или ID игрока либо выбери из списка друзей:</p><div class="socialForm"><input id="clanInviteTarget" placeholder="@username или Telegram ID"><button class="clanActionBtn primary" data-social-action="clan-invite">ОТПРАВИТЬ</button></div><div class="socialSubhead">ТВОИ ДРУЗЬЯ</div><div class="clanModalMembers">' + fList + "</div></div>");
       return;
     }
     const leaveConfirm = e.target.closest("[data-clan-leave-confirm]");
@@ -7320,21 +7837,21 @@ function initSocialEvents() {
       const cl = socialStore.socialSnapshot?.clan;
       if (!cl) return;
       const warn = cl.role === "leader"
-        ? (Number(cl.members) > 1 ? "Ты лидер клана. При выходе лидерство автоматически перейдёт со-лидеру или старейшему участнику." : "Ты единственный участник клана. При выходе клан будет расформирован.")
-        : "Ты уверен, что хочешь покинуть клан «" + socialEsc(cl.name) + "»?";
-      openModal('<div class="clanDetailModal"><div class="clanModalHead"><h2>ПОКИНУТЬ КЛАН?</h2><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">' + warn + '</p><div style="display:flex;gap:10px"><button class="btn primary big" style="flex:1;background:linear-gradient(135deg,#e04848,#a82438);color:#fff" data-social-action="clan-leave">ПОКИНУТЬ КЛАН</button><button class="btn big" style="flex:1" data-modal-close>ОТМЕНА</button></div></div>');
+        ? (Number(cl.members) > 1 ? "Ты командор альянса. При выходе лидерство автоматически перейдёт офицеру или старейшему бойцу." : "Ты единственный участник альянса. При выходе альянс будет расформирован.")
+        : "Ты уверен, что хочешь покинуть альянс «" + socialEsc(cl.name) + "»?";
+      openModal('<div class="clanDetailModal"><div class="clanModalHead"><h2>ПОКИНУТЬ АЛЬЯНС?</h2><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">' + warn + '</p><div style="display:flex;gap:10px"><button class="clanActionBtn primary" style="flex:1;min-height:44px;background:linear-gradient(135deg,#e04848,#a82438);border-color:#ff8a8a" data-social-action="clan-leave">ПОКИНУТЬ АЛЬЯНС</button><button class="clanActionBtn" style="flex:1;min-height:44px" data-modal-close>ОТМЕНА</button></div></div>');
       return;
     }
     const kickConfirm = e.target.closest("[data-clan-kick-confirm]");
     if (kickConfirm) {
       const kid = kickConfirm.dataset.clanKickConfirm, kname = kickConfirm.dataset.memberName || "Игрок";
-      openModal('<div class="clanDetailModal"><div class="clanModalHead"><h2>ИСКЛЮЧИТЬ УЧАСТНИКА?</h2><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">Исключить бойца <b>' + socialEsc(kname) + '</b> из состава клана?</p><div style="display:flex;gap:10px"><button class="btn primary big" style="flex:1;background:linear-gradient(135deg,#e04848,#a82438);color:#fff" data-social-action="clan-kick" data-id="' + socialEsc(kid) + '">ИСКЛЮЧИТЬ</button><button class="btn big" style="flex:1" data-modal-close>ОТМЕНА</button></div></div>');
+      openModal('<div class="clanDetailModal"><div class="clanModalHead"><h2>ИСКЛЮЧИТЬ БОЙЦА?</h2><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">Исключить бойца <b>' + socialEsc(kname) + '</b> из состава альянса?</p><div style="display:flex;gap:10px"><button class="clanActionBtn primary" style="flex:1;min-height:44px;background:linear-gradient(135deg,#e04848,#a82438);border-color:#ff8a8a" data-social-action="clan-kick" data-id="' + socialEsc(kid) + '">ИСКЛЮЧИТЬ</button><button class="clanActionBtn" style="flex:1;min-height:44px" data-modal-close>ОТМЕНА</button></div></div>');
       return;
     }
     const transferBtn = e.target.closest("[data-clan-transfer]");
     if (transferBtn) {
       const tid = transferBtn.dataset.clanTransfer, tname = transferBtn.dataset.memberName || "Игрок";
-      openModal('<div class="clanDetailModal"><div class="clanModalHead"><h2>♛ ПЕРЕДАТЬ ЛИДЕРСТВО?</h2><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">Назначить <b>' + socialEsc(tname) + '</b> новым лидером клана? Ты станешь со-лидером.</p><div style="display:flex;gap:10px"><button class="btn primary big" style="flex:1" data-social-action="clan-role" data-id="' + socialEsc(tid) + '" data-role="leader">ПЕРЕДАТЬ ЛИДЕРСТВО</button><button class="btn big" style="flex:1" data-modal-close>ОТМЕНА</button></div></div>');
+      openModal('<div class="clanDetailModal"><div class="clanModalHead"><h2>ПЕРЕДАТЬ КОМАНДОВАНИЕ?</h2><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">Назначить <b>' + socialEsc(tname) + '</b> новым лидером альянса? Ты получишь звание офицера (со-лидера).</p><div style="display:flex;gap:10px"><button class="clanActionBtn primary" style="flex:1;min-height:44px" data-social-action="clan-role" data-id="' + socialEsc(tid) + '" data-role="leader">ПЕРЕДАТЬ ЛИДЕРСТВО</button><button class="clanActionBtn" style="flex:1;min-height:44px" data-modal-close>ОТМЕНА</button></div></div>');
       return;
     }
     const memberOpen = e.target.closest("[data-clan-member]");
@@ -7343,15 +7860,51 @@ function initSocialEvents() {
       const myId = String(window.__igwAccount?.id || "");
       const isMe = String(id) === myId;
       const backClanId = memberOpen.dataset.backClan || "";
+      const rawRole = memberOpen.dataset.memberRawRole || "";
+      const myClan = socialStore.socialSnapshot?.clan;
+      const inMyClan = !backClanId && !!myClan;
       const friend = (socialStore.socialSnapshot?.friends || []).some((u) => String(u.id) === String(id));
       const pending = (socialStore.socialSnapshot?.outgoing || []).some((x) => String(x.user?.id) === String(id));
-      const name = memberOpen.dataset.memberName || "Игрок", username = memberOpen.dataset.memberUsername || "", photo = memberOpen.dataset.memberPhoto || "", role = memberOpen.dataset.memberRole || "УЧАСТНИК";
+      const name = memberOpen.dataset.memberName || "Игрок", username = memberOpen.dataset.memberUsername || "", photo = memberOpen.dataset.memberPhoto || "", role = memberOpen.dataset.memberRole || "БОЕЦ";
       const mmr = Number(memberOpen.dataset.memberRating || 0), lv = Number(memberOpen.dataset.memberLevel || 1);
-      const backBtn = backClanId ? '<button class="btn" data-clan-open="' + socialEsc(backClanId) + '">← НАЗАД К КЛАНУ</button>' : "";
+      const backBtn = backClanId ? '<button class="clanActionBtn" data-clan-open="' + socialEsc(backClanId) + '">← НАЗАД К АЛЬЯНСУ</button>' : "";
+      let manageHtml = "";
+      if (inMyClan && !isMe && rawRole !== "leader") {
+        const isLeader = myClan.role === "leader";
+        const isColeader = myClan.role === "coleader";
+        const isCommander = myClan.role === "commander";
+        const canAssignRole = isLeader || (isColeader && rawRole !== "coleader");
+        const canKick = isLeader || (isColeader && rawRole !== "coleader") || (isCommander && !["coleader", "commander"].includes(rawRole));
+        let roleGridHtml = "";
+        if (canAssignRole) {
+          const customRoles = Array.isArray(myClan.customRoles) ? myClan.customRoles : [];
+          const assignable = [
+            ...(isLeader ? [{ id: "coleader" }] : []),
+            { id: "commander" },
+            { id: "veteran" },
+            ...customRoles.map((r) => ({ id: r.id })),
+            { id: "member" },
+            { id: "recruit" }
+          ];
+          const choices = assignable.map((item) => {
+            const cur = String(rawRole) === String(item.id);
+            return '<button type="button" class="clanRoleChoice ' + (cur ? "current" : "") + '" data-social-action="clan-role" data-id="' + socialEsc(id) + '" data-role="' + socialEsc(item.id) + '">' + renderClanRoleBadge(item.id, customRoles) + '<small class="mut">' + (cur ? "ТЕКУЩАЯ" : "НАЗНАЧИТЬ") + "</small></button>";
+          }).join("");
+          roleGridHtml = '<div class="socialSubhead" style="margin-top:14px">НАЗНАЧИТЬ ЗВАНИЕ ИЛИ КАСТОМНУЮ РОЛЬ</div><div class="clanRolePickerGrid">' + choices + "</div>";
+        }
+        const mBtns = [];
+        if (isLeader && rawRole === "coleader") {
+          mBtns.push('<button class="clanActionBtn" data-clan-transfer="' + socialEsc(id) + '" data-member-name="' + socialEsc(name) + '">ПЕРЕДАТЬ ЛИДЕРСТВО</button>');
+        }
+        if (canKick) {
+          mBtns.push('<button class="clanActionBtn danger" data-clan-kick-confirm="' + socialEsc(id) + '" data-member-name="' + socialEsc(name) + '">ИСКЛЮЧИТЬ ИЗ АЛЬЯНСА</button>');
+        }
+        manageHtml = roleGridHtml + (mBtns.length ? '<div class="socialSubhead" style="margin-top:14px">КОМАНДНЫЕ ДЕЙСТВИЯ</div><div class="friendDetailActions">' + mBtns.join("") + "</div>" : "");
+      }
       const actions = isMe
-        ? backBtn + '<button class="btn primary" data-player-profile="' + socialEsc(id) + '">МОЙ ПРОФИЛЬ</button>'
-        : backBtn + '<button class="btn" data-player-profile="' + socialEsc(id) + '">ПРОФИЛЬ ИГРОКА</button>' + (friend ? '<button class="btn primary" data-social-action="room-invite" data-id="' + socialEsc(id) + '">ПРИГЛАСИТЬ В ЛОББИ</button><button class="btn" data-social-action="friend-stats" data-id="' + socialEsc(id) + '">СТАТИСТИКА</button><button class="btn" data-social-action="message" data-id="' + socialEsc(id) + '" data-username="' + socialEsc(username) + '">НАПИСАТЬ</button><button class="btn" data-social-action="friend-remove" data-id="' + socialEsc(id) + '">УДАЛИТЬ ИЗ ДРУЗЕЙ</button>' : '<button class="btn" data-social-action="room-invite" data-id="' + socialEsc(id) + '" disabled title="Сначала добавьте игрока в друзья">ПРИГЛАСИТЬ В ЛОББИ</button><button class="btn" data-social-action="message" data-id="' + socialEsc(id) + '" data-username="' + socialEsc(username) + '">НАПИСАТЬ</button>' + (pending ? '<button class="btn" disabled>ЗАЯВКА УЖЕ ОТПРАВЛЕНА</button>' : '<button class="btn primary" data-social-action="friend-add" data-id="' + socialEsc(id) + '">ДОБАВИТЬ В ДРУЗЬЯ</button>'));
-      openModal('<div class="clanDetailModal"><div class="clanModalHead"><div class="socialAvatar clanMemberAvatar">' + (photo ? '<img src="' + socialEsc(photo) + '" alt="">' : "✦") + '</div><div class="clanModalTitle"><h2>' + socialEsc(name) + " " + (isMe ? '<span class="clanBadge you">ТЫ</span>' : "") + '</h2><div class="mut">' + role + " · УР. " + lv + " · ★ " + mmr + " MMR · " + (isMe ? "ТВОЙ АККАУНТ" : friend ? "В ДРУЗЬЯХ" : pending ? "ЗАЯВКА ОТПРАВЛЕНА" : "УЧАСТНИК КЛАНА") + '</div></div><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><div class="friendDetailActions">' + actions + "</div></div>");
+        ? backBtn + '<button class="clanActionBtn primary" data-player-profile="' + socialEsc(id) + '">ОТКРЫТЬ МОЙ ПРОФИЛЬ</button>'
+        : backBtn + '<button class="clanActionBtn primary" data-player-profile="' + socialEsc(id) + '">ПОЛНЫЙ ПРОФИЛЬ</button>' + (friend ? '<button class="clanActionBtn" data-social-action="room-invite" data-id="' + socialEsc(id) + '">В ЛОББИ</button><button class="clanActionBtn" data-social-action="message" data-id="' + socialEsc(id) + '" data-username="' + socialEsc(username) + '">НАПИСАТЬ</button><button class="clanActionBtn danger" data-social-action="friend-remove" data-id="' + socialEsc(id) + '">УДАЛИТЬ ИЗ ДРУЗЕЙ</button>' : '<button class="clanActionBtn" data-social-action="message" data-id="' + socialEsc(id) + '" data-username="' + socialEsc(username) + '">НАПИСАТЬ</button>' + (pending ? '<button class="clanActionBtn" disabled>ЗАЯВКА В ДРУЗЬЯ ОТПРАВЛЕНА</button>' : '<button class="clanActionBtn" data-social-action="friend-add" data-id="' + socialEsc(id) + '">ДОБАВИТЬ В ДРУЗЬЯ</button>'));
+      openModal('<div class="clanDetailModal"><div class="clanModalHead"><div class="socialAvatar clanMemberAvatar">' + (photo ? '<img src="' + socialEsc(photo) + '" alt="">' : "✦") + '</div><div class="clanModalTitle"><h2>' + socialEsc(name) + " " + (isMe ? '<span class="clanBadge you">ТЫ</span>' : "") + '</h2><div class="mut">' + role + " · УР. " + lv + " · " + mmr + " MMR · " + (isMe ? "ТВОЙ АККАУНТ" : friend ? "В ДРУЗЬЯХ" : pending ? "ЗАЯВКА ОТПРАВЛЕНА" : "БОЕЦ АЛЬЯНСА") + '</div></div><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><div class="friendDetailActions" style="margin-top:12px">' + actions + "</div>" + manageHtml + "</div>");
       return;
     }
     const select = e.target.closest("[data-friend-select]");
@@ -7371,27 +7924,31 @@ function initSocialEvents() {
     if (clanOpen && !e.target.closest("[data-social-action],[data-clan-tab]")) {
       try {
         const detail = await socialRequest("/clans/detail?clanId=" + encodeURIComponent(clanOpen.dataset.clanOpen)), c = detail.clan;
+        const cCustomRoles = Array.isArray(c.customRoles) ? c.customRoles : [];
         const mList = (detail.members || []).slice().sort((a, b) => {
-          const rOrder = { leader: 0, coleader: 1, member: 2 };
-          return (rOrder[a.role] ?? 2) - (rOrder[b.role] ?? 2) || (Number(b.rating) || 0) - (Number(a.rating) || 0);
+          const ma = getClanRoleMeta(a.role, cCustomRoles), mb = getClanRoleMeta(b.role, cCustomRoles);
+          return ma.order - mb.order || (Number(b.rating) || 0) - (Number(a.rating) || 0);
         });
         const avgMmr = mList.length ? Math.round(Number(c.rating || 0) / mList.length) : 0;
         const onlineCnt = mList.filter((m) => m.online).length;
+        const lvInfo = clanLevelInfo(c.rating, c.members);
+        const visBadge = c.visibility === "closed"
+          ? '<span class="clanBadge closed">' + CLAN_SVG.lock + "<span>ПО ЗАЯВКАМ</span></span>"
+          : '<span class="clanBadge open">' + CLAN_SVG.unlock + "<span>ОТКРЫТЫЙ</span></span>";
         const members = mList.map((m, idx) => {
-          const roleText = m.role === "leader" ? "♛ ЛИДЕР" : m.role === "coleader" ? "★ СО-ЛИДЕР" : "БОЕЦ";
-          const roleCls = m.role === "leader" ? "leader" : m.role === "coleader" ? "coleader" : "";
-          return '<button type="button" class="clanModalMember" data-clan-member="' + socialEsc(m.id) + '" data-back-clan="' + socialEsc(c.id) + '" data-member-name="' + socialEsc(m.firstName || m.username || "Игрок") + '" data-member-username="' + socialEsc(m.username || "") + '" data-member-photo="' + socialEsc(m.photoUrl || "") + '" data-member-role="' + roleText + '" data-member-rating="' + Number(m.rating || 0) + '" data-member-level="' + (Number(m.level) || 1) + '"><span class="socialCount" style="min-width:28px;height:28px;font-size:10px">#' + (idx + 1) + '</span><div class="socialAvatar ' + profileFrameClass(m.frameId) + '">' + (m.photoUrl ? '<img src="' + socialEsc(m.photoUrl) + '" alt="">' : "✦") + '</div><div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>' + socialEsc(m.firstName || m.username || "Игрок") + '</b><span class="clanBadge ' + roleCls + '">' + roleText + '</span></div><small>УР. ' + (Number(m.level) || 1) + " · ★ " + Number(m.rating || 0) + ' MMR</small></div><span class="socialOnline ' + (m.online ? "" : "offline") + '">' + (m.online ? "● В СЕТИ" : "НЕ В СЕТИ") + "</span></button>";
+          const rMeta = getClanRoleMeta(m.role, cCustomRoles);
+          return '<button type="button" class="clanModalMember" data-clan-member="' + socialEsc(m.id) + '" data-member-raw-role="' + socialEsc(m.role || "member") + '" data-back-clan="' + socialEsc(c.id) + '" data-member-name="' + socialEsc(m.firstName || m.username || "Игрок") + '" data-member-username="' + socialEsc(m.username || "") + '" data-member-photo="' + socialEsc(m.photoUrl || "") + '" data-member-role="' + socialEsc(rMeta.name) + '" data-member-rating="' + Number(m.rating || 0) + '" data-member-level="' + (Number(m.level) || 1) + '"><span class="socialCount" style="min-width:28px;height:28px;font-size:10px">#' + (idx + 1) + '</span><div class="socialAvatar ' + profileFrameClass(m.frameId) + '">' + (m.photoUrl ? '<img src="' + socialEsc(m.photoUrl) + '" alt="">' : "✦") + '</div><div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>' + socialEsc(m.firstName || m.username || "Игрок") + "</b>" + renderClanRoleBadge(m.role, cCustomRoles) + '</div><small>УР. ' + (Number(m.level) || 1) + " · " + Number(m.rating || 0) + ' MMR</small></div><span class="socialOnline ' + (m.online ? "" : "offline") + '">' + (m.online ? "В СЕТИ" : "НЕ В СЕТИ") + "</span></button>";
         }).join("") || '<div class="socialEmpty">Участников пока нет.</div>';
         const join = detail.isMember
-          ? '<button class="btn primary big" data-clan-tab="mine" data-modal-close>ПЕРЕЙТИ В МОЙ КЛАН</button>'
+          ? '<button class="clanActionBtn primary" style="width:100%;min-height:46px" data-clan-tab="mine" data-modal-close>ПЕРЕЙТИ В МОЙ АЛЬЯНС</button>'
           : detail.currentClanId
-          ? '<button class="btn big" disabled>ТЫ УЖЕ СОСТОИШЬ В ДРУГОМ КЛАНЕ</button>'
+          ? '<button class="clanActionBtn" style="width:100%;min-height:46px" disabled>ТЫ УЖЕ СОСТОИШЬ В ДРУГОМ АЛЬЯНСЕ</button>'
           : detail.requestPending
-          ? '<button class="btn big" disabled>⏳ ЗАЯВКА НА РАССМОТРЕНИИ</button>'
+          ? '<button class="clanActionBtn" style="width:100%;min-height:46px" disabled>ЗАЯВКА НА РАССМОТРЕНИИ</button>'
           : Number(c.members || 0) >= 50
-          ? '<button class="btn big" disabled>КЛАН ЗАПОЛНЕН (50/50)</button>'
-          : '<button class="btn primary big" data-social-action="clan-join" data-id="' + socialEsc(c.id) + '">' + (c.visibility === "closed" ? "📨 ПОДАТЬ ЗАЯВКУ В КЛАН" : "✦ ВСТУПИТЬ В КЛАН") + "</button>";
-        openModal('<div class="clanDetailModal"><div class="clanModalHead"><div class="clanHeroCrest" style="width:68px;height:68px;border-radius:18px">' + (c.avatarUrl ? '<img src="' + socialEsc(c.avatarUrl) + '" alt="">' : "[" + socialEsc(c.tag) + "]") + '</div><div class="clanModalTitle"><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><h2>' + socialEsc(c.name) + '</h2><span class="clanTagPill">[' + socialEsc(c.tag) + ']</span><span class="clanBadge ' + (c.visibility === "closed" ? "closed" : "open") + '">' + (c.visibility === "closed" ? "🔒 ПО ЗАЯВКАМ" : "🔓 ОТКРЫТЫЙ") + '</span></div></div><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">' + socialEsc(c.description || "Описание не добавлено") + '</p><div class="detailStats"><div class="detailStat"><span class="mut">Общий рейтинг</span><b style="color:#ffd982">★ ' + Number(c.rating || 0) + '</b></div><div class="detailStat"><span class="mut">Средний MMR</span><b>' + avgMmr + '</b></div><div class="detailStat"><span class="mut">Участники</span><b>' + Number(c.members || 0) + '/50</b></div><div class="detailStat"><span class="mut">В сети</span><b style="color:#78dfa2">' + onlineCnt + '</b></div></div><div class="socialSubhead">СОСТАВ АЛЬЯНСА</div><div class="clanModalMembers">' + members + '</div><div class="clanModalJoin">' + join + "</div></div>");
+          ? '<button class="clanActionBtn" style="width:100%;min-height:46px" disabled>АЛЬЯНС ЗАПОЛНЕН (50/50)</button>'
+          : '<button class="clanActionBtn primary" style="width:100%;min-height:46px" data-social-action="clan-join" data-id="' + socialEsc(c.id) + '">' + (c.visibility === "closed" ? "ПОДАТЬ ЗАЯВКУ В АЛЬЯНС" : "ВСТУПИТЬ В АЛЬЯНС") + "</button>";
+        openModal('<div class="clanDetailModal"><div class="clanModalHead">' + renderClanCrest(c.tag, c.avatarUrl, 70) + '<div class="clanModalTitle"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px"><span class="clanTagPill">[' + socialEsc(c.tag) + "]</span>" + visBadge + '<span class="clanBadge">УР. ' + lvInfo.level + " · " + socialEsc(lvInfo.title) + '</span></div><h2>' + socialEsc(c.name) + '</h2></div><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">' + socialEsc(c.description || "Описание не добавлено") + '</p><div class="detailStats"><div class="detailStat"><span class="mut">Общий рейтинг</span><b style="color:#ffd982">' + Number(c.rating || 0) + ' MMR</b></div><div class="detailStat"><span class="mut">Средний MMR</span><b>' + avgMmr + '</b></div><div class="detailStat"><span class="mut">Гарнизон</span><b>' + Number(c.members || 0) + '/50</b></div><div class="detailStat"><span class="mut">В строю</span><b style="color:#6bf2b5">' + onlineCnt + '</b></div></div><div class="socialSubhead">БОЕВОЙ СОСТАВ АЛЬЯНСА</div><div class="clanModalMembers">' + members + '</div><div class="clanModalJoin">' + join + "</div></div>");
       } catch (err) {
         say2(err.message || "НЕ УДАЛОСЬ ОТКРЫТЬ КЛАН");
       }
@@ -7406,7 +7963,13 @@ function initSocialEvents() {
     b.disabled = true;
     try {
       if (action === "friend-add") {
-        await socialRequest("/friends/request", { target: id || val("friendTarget") });
+        const tVal = (id || val("friendTarget")).replace(/^@/, "");
+        const myAcc = window.__igwAccount || {};
+        if (!tVal) throw new Error("Укажи @username или Telegram ID");
+        if (tVal.toLowerCase() === String(myAcc.id || "").toLowerCase() || (myAcc.username && tVal.toLowerCase() === String(myAcc.username).toLowerCase())) {
+          throw new Error("Нельзя отправить заявку в друзья самому себе");
+        }
+        await socialRequest("/friends/request", { target: tVal });
         say2("ЗАЯВКА ОТПРАВЛЕНА");
       } else if (action === "friend-accept") {
         await socialRequest("/friends/respond", { requestId: id, accept: true });
@@ -7427,11 +7990,23 @@ function initSocialEvents() {
         socialStore.selectedFriendStats = res.stats || {};
       } else if (action === "message") {
         const username = b.dataset.username;
-        if (username && window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink("https://t.me/" + username);
+        const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost");
+        if (username && !isLocalHost && window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink("https://t.me/" + username);
+        else if (username) say2("TELEGRAM: @" + username.toUpperCase());
         else say2("У ИГРОКА НЕ УКАЗАН USERNAME В TELEGRAM");
+        b.disabled = false;
+        return;
       } else if (action === "clan-invite-friend") {
         await socialRequest("/clans/invite", { target: id });
-        say2("ПРИГЛАШЕНИЕ В КЛАН ОТПРАВЛЕНО");
+        if (!socialStore.invitedClanTargets) socialStore.invitedClanTargets = new Set();
+        socialStore.invitedClanTargets.add(String(id));
+        b.textContent = "ПРИГЛАШЁН";
+        b.classList.remove("primary");
+        b.classList.add("invited");
+        b.disabled = true;
+        say2("ПРИГЛАШЕНИЕ В АЛЬЯНС ОТПРАВЛЕНО");
+        if (!$("#modal")?.classList.contains("on")) await renderSocial();
+        return;
       } else if (action === "friend-invite") {
         await socialRequest("/battle-invites/send", { friendId: id });
         say2("ПРИГЛАШЕНИЕ В БОЙ ОТПРАВЛЕНО");
@@ -7468,11 +8043,11 @@ function initSocialEvents() {
       } else if (action === "clan-create") {
         await socialRequest("/clans/create", { name: val("clanName"), tag: val("clanTag"), description: val("clanDescription"), avatarUrl: val("clanAvatar"), visibility: val("clanVisibility") || "open" });
         socialStore.clanTab = "mine";
-        say2("КЛАН СОЗДАН");
+        say2("АЛЬЯНС ОСНОВАН");
       } else if (action === "clan-settings") {
-        await socialRequest("/clans/settings", { name: val("clanEditName"), tag: val("clanEditTag"), description: val("clanEditDescription"), avatarUrl: val("clanEditAvatar"), visibility: val("clanEditVisibility") || "open" });
+        await socialRequest("/clans/settings", { name: val("clanEditName"), tag: val("clanEditTag"), description: val("clanEditDescription"), avatarUrl: val("clanEditAvatar"), visibility: val("clanEditVisibility") || "open", customRoles: socialStore.editingCustomRoles || [] });
         $("#modal").classList.remove("on");
-        say2("НАСТРОЙКИ КЛАНА СОХРАНЕНЫ");
+        say2("УСТАВ И РОЛИ СОХРАНЕНЫ");
       } else if (action === "clan-join") {
         const res = await socialRequest("/clans/join", { clanId: id });
         $("#modal").classList.remove("on");
@@ -7488,9 +8063,31 @@ function initSocialEvents() {
         await socialRequest("/clans/requests/respond", { requestId: id, accept: false });
         say2("ЗАЯВКА ОТКЛОНЕНА");
       } else if (action === "clan-invite") {
-        await socialRequest("/clans/invite", { target: val("clanInviteTarget") });
-        $("#modal").classList.remove("on");
-        say2("ПРИГЛАШЕНИЕ В КЛАН ОТПРАВЛЕНО");
+        const tVal = val("clanInviteTarget").replace(/^@/, "");
+        const myAcc = window.__igwAccount || {};
+        if (!tVal) throw new Error("Укажи @username или Telegram ID игрока");
+        if (tVal.toLowerCase() === String(myAcc.id || "").toLowerCase() || (myAcc.username && tVal.toLowerCase() === String(myAcc.username).toLowerCase())) {
+          throw new Error("Нельзя отправить приглашение самому себе");
+        }
+        const res = await socialRequest("/clans/invite", { target: tVal });
+        if (!socialStore.invitedClanTargets) socialStore.invitedClanTargets = new Set();
+        socialStore.invitedClanTargets.add(String(res.invitedId || tVal).toLowerCase());
+        socialStore.invitedClanTargets.add(tVal.toLowerCase());
+        const inp = document.getElementById("clanInviteTarget");
+        if (inp) inp.value = "";
+        b.textContent = "ПРИГЛАШЁН ✓";
+        b.classList.remove("primary");
+        b.classList.add("invited");
+        setTimeout(() => {
+          if (b && document.body.contains(b)) {
+            b.textContent = "ОТПРАВИТЬ";
+            b.classList.remove("invited");
+            b.classList.add("primary");
+            b.disabled = false;
+          }
+        }, 1800);
+        say2("ПРИГЛАШЕНИЕ В АЛЬЯНС ОТПРАВЛЕНО");
+        return;
       } else if (action === "clan-invite-accept") {
         await socialRequest("/clans/invite/respond", { inviteId: id, accept: true });
         socialStore.clanTab = "mine";
@@ -8533,6 +9130,7 @@ function playerUnit() {
 }
 function clearKeys() {
   for (const k in battleStore.keys) battleStore.keys[k] = false;
+  battleStore.lmbHeld = false;
   if (typeof window !== "undefined" && window.bGuard) window.bGuard(false);
 }
 
@@ -12468,11 +13066,216 @@ function banner(t, s) {
   banner.t = setTimeout(() => b.classList.remove("show"), 2e3);
 }
 function updateHints() {
-  if (playerStore.state.control === "pc") {
-    $("#hints").innerHTML = "<b>WASD / стрелки</b> ходьба · <b>Ё</b> захват курсора (без захвата — держи <b>ЛКМ</b> и веди мышь) · <b>ЛКМ / C</b> атака · <b>E / F / R / G</b> умение · <b>SPACE / кнопка</b> рывок · <b>ПКМ / Shift / X</b> щит и контратака · <b>1 2 3</b> смена бойца · <b>V</b> камера от 3 лица · <b>Q / Tab</b> захват цели";
-  } else {
-    $("#hints").innerHTML = "<b>СТИК СЛЕВА</b> ходьба · <b>СВАЙП ПО ЭКРАНУ</b> обзор · кнопки справа — атака, умение, щит, рывок";
+  const el = $("#hints");
+  if (el) el.innerHTML = "";
+}
+var TUT_STEPS = {
+  pc: [
+    {
+      title: "ПЕРЕМЕЩЕНИЕ БОЙЦА (W A S D)",
+      text: "Нажимай клавиши <b>W · A · S · D</b> или <b>Стрелки</b>, чтобы двигаться по арене. Прячься за укрытиями, прыгай на трамплинах и подбирай руны усиления в центре!",
+      vis: '<div class="tutKeys"><i class="k kw">W</i><i class="k ka">A</i><i class="k ks">S</i><i class="k kd">D</i></div>',
+      target: null,
+      pos: "bot"
+    },
+    {
+      title: "АТАКА НА ЛКМ И КОМБО",
+      text: "Кликай <b>Левую кнопку мыши (ЛКМ)</b> в любом месте арены (или клавишу <b>C / J</b>), чтобы наносить серию ударов. Каждые <b>5 попаданий</b> полностью заряжают ультимейт!",
+      vis: '<div class="tutKeyRow"><div class="tutMouse lmb"></div><span>ЛКМ</span><span>или</span><i class="k">C</i><span>→</span><span class="tutBig">⚔️</span></div>',
+      target: null,
+      pos: "bot"
+    },
+    {
+      title: "КАК ИСПОЛЬЗОВАТЬ ЩИТ (ПКМ / SHIFT)",
+      text: "<b>ЗАЖМИ и УДЕРЖИВАЙ Правую кнопку мыши (ПКМ)</b>, клавишу <b>SHIFT</b> или <b>X</b> — вокруг героя появится энергетический купол щита! Если включить щит прямо перед ударом врага (0.28 сек), сработает <b>ИДЕАЛЬНЫЙ БЛОК</b>, который оглушит врага.",
+      vis: '<div class="tutKeyRow"><div class="tutMouse rmb"></div><span>УДЕРЖИВАЙ ПКМ</span><span>/</span><i class="k">SHIFT</i><span>→</span><div class="tutShieldDemo"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="M9 12l2 2 4-4"/></svg></div></div>',
+      target: null,
+      pos: "bot"
+    },
+    {
+      title: "СУПЕР-УМЕНИЕ (КЛАВИША E) И РЫВОК (ПРОБЕЛ)",
+      text: "После 5 ударов вокруг героя вспыхнет аура — нажми <b>E</b> (или <b>F / R / G</b>), чтобы применить ультимативную способность! Нажми <b>ПРОБЕЛ (SPACE)</b> для мгновенного рывка из-под атаки.",
+      vis: '<div class="tutKeyRow"><i class="k">E</i><span>УЛЬТА ⚡</span><span>·</span><i class="k">SPACE</i><span>РЫВОК 💨</span></div>',
+      target: null,
+      pos: "bot"
+    },
+    {
+      title: "ОБЗОР КАМЕРОЙ И ЗАХВАТ ЦЕЛИ",
+      text: "Зажми <b>ЛКМ и веди мышь</b> (или нажми <b>Ё / ~</b> для захвата курсора), чтобы вращать камеру. Верхние кнопки или клавиша <b>V</b> меняют вид камеры, а <b>Q / Tab</b> фокусируют прицел на враге!",
+      vis: '<div class="tutKeyRow"><div class="tutMouse move lmb"></div><i class="k">Ё (~)</i><i class="k">V</i><i class="k">Q / TAB</i></div>',
+      target: "#camBtn",
+      pos: "bot"
+    },
+    {
+      title: "СМЕНА ГЕРОЯ В БОЮ (1 · 2 · 3)",
+      text: "Нажимай клавиши <b>1 · 2 · 3</b> на клавиатуре или кликай по <b>портретам отряда снизу</b>, чтобы мгновенно переключаться между бойцами прямо во время боя!",
+      vis: '<div class="tutKeyRow"><i class="k">1</i><i class="k">2</i><i class="k">3</i><span>→ СМЕНА БОЙЦА</span></div>',
+      target: "#ports",
+      pos: "top"
+    }
+  ],
+  touch: [
+    {
+      title: "ДЖОЙСТИК ДВИЖЕНИЯ",
+      text: "Тяни <b>виртуальный стик слева внизу</b> в нужную сторону, чтобы двигаться по арене, обходить преграды и собирать руны усиления!",
+      vis: '<div class="tutPad"><i></i></div>',
+      target: "#stick",
+      pos: "top"
+    },
+    {
+      title: "ПОВОРОТ КАМЕРЫ СВАЙПОМ",
+      text: "Проводи пальцем <b>по любому свободному месту экрана</b> влево или вправо, чтобы плавно вращать камеру вокруг арены (работает в любом режиме камеры!).",
+      vis: '<div class="tutSwipe"><i></i></div>',
+      target: "#camBtn",
+      pos: "bot"
+    },
+    {
+      title: "АТАКА И КОМБО",
+      text: "Нажимай большую оранжевую кнопку <b>МЕЧА</b> справа внизу для серии ударов по врагу. Каждые 5 попаданий заряжают супер-умение!",
+      vis: '<div class="tutKeyRow"><span class="tutBig">⚔️</span><span>НАЖИМАЙ ДЛЯ АТАКИ</span></div>',
+      target: "#abAtk",
+      pos: "top"
+    },
+    {
+      title: "КАК ИСПОЛЬЗОВАТЬ ЩИТ",
+      text: "<b>ЗАЖМИ и УДЕРЖИВАЙ палец на кнопке ЩИТА</b> справа — вокруг героя раскроется синий защитный купол! Пока держишь кнопку — урон блокируется. Включение щита прямо перед ударом врага оглушает его!",
+      vis: '<div class="tutKeyRow"><div class="tutHoldFinger"><svg viewBox="0 0 24 24" style="width:26px;height:26px;color:#dff7ff"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="M9 12l2 2 4-4"/></svg></div><span>ЗАЖМИ И ДЕРЖИ</span><span>→</span><div class="tutShieldDemo"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="M9 12l2 2 4-4"/></svg></div></div>',
+      target: "#abGuard",
+      pos: "top"
+    },
+    {
+      title: "РЫВОК И СУПЕР-УМЕНИЕ",
+      text: "Нажми кнопку <b>ВЕТРА</b> сверху для быстрого рывка из-под удара. Когда после 5 атак ярко вспыхнет кнопка <b>МОЛНИИ</b> снизу — нажми её для ультимейта!",
+      vis: '<div class="tutKeyRow"><span class="tutBig">💨</span><span>РЫВОК</span><span>·</span><span class="tutBig">⚡</span><span>УЛЬТА</span></div>',
+      target: "#abSkill",
+      pos: "top"
+    },
+    {
+      title: "СМЕНА ГЕРОЯ В БОЮ",
+      text: "Нажимай на <b>портреты своих бойцов</b> внизу экрана, чтобы мгновенно переключаться между героями отряда прямо во время боя!",
+      vis: '<div class="tutKeyRow"><span class="tutBig">👥</span><span>НАЖМИ НА ПОРТРЕТ</span></div>',
+      target: "#ports",
+      pos: "top"
+    }
+  ]
+};
+var _tutState = { active: false, mode: "pc", idx: 0, el: null, resizeFn: null };
+function closeTutorial(markSeen = true) {
+  battleStore.tutorialPause = false;
+  if (markSeen && _tutState.mode) {
+    const s = playerStore.state;
+    if (!s.tutorialSeen || typeof s.tutorialSeen !== "object") s.tutorialSeen = {};
+    s.tutorialSeen[_tutState.mode] = 1;
+    save();
   }
+  _tutState.active = false;
+  if (_tutState.resizeFn) {
+    window.removeEventListener("resize", _tutState.resizeFn);
+    _tutState.resizeFn = null;
+  }
+  const el = document.getElementById("tutorial");
+  if (el) el.remove();
+  _tutState.el = null;
+}
+function positionTutorialSpotlight() {
+  if (!_tutState.active) return;
+  const steps = TUT_STEPS[_tutState.mode] || TUT_STEPS.pc;
+  const step = steps[_tutState.idx];
+  const spot = document.getElementById("tutSpot");
+  const arrow = document.getElementById("tutArrow");
+  const dim = document.getElementById("tutDim");
+  if (!spot || !arrow || !dim || !step) return;
+  const tgt = step.target ? document.querySelector(step.target) : null;
+  const rect = tgt ? tgt.getBoundingClientRect() : null;
+  if (rect && rect.width > 4 && rect.height > 4) {
+    const pad = 8;
+    const l = Math.max(4, rect.left - pad);
+    const t = Math.max(4, rect.top - pad);
+    const w = Math.min(innerWidth - l - 4, rect.width + pad * 2);
+    const h = Math.min(innerHeight - t - 4, rect.height + pad * 2);
+    spot.style.display = "block";
+    spot.style.left = l + "px";
+    spot.style.top = t + "px";
+    spot.style.width = w + "px";
+    spot.style.height = h + "px";
+    dim.style.background = "transparent";
+    arrow.style.display = "block";
+    const cx = l + w / 2;
+    arrow.style.left = cx + "px";
+    if (t > innerHeight * 0.48) {
+      arrow.textContent = "⬇";
+      arrow.style.top = Math.max(8, t - 36) + "px";
+    } else {
+      arrow.textContent = "⬆";
+      arrow.style.top = Math.min(innerHeight - 38, t + h + 6) + "px";
+    }
+  } else {
+    spot.style.display = "none";
+    arrow.style.display = "none";
+    dim.style.background = "rgba(3,6,18,.74)";
+  }
+}
+function renderTutorialStep() {
+  if (!_tutState.active) return;
+  const steps = TUT_STEPS[_tutState.mode] || TUT_STEPS.pc;
+  const step = steps[_tutState.idx];
+  if (!step) {
+    closeTutorial(true);
+    return;
+  }
+  let root = document.getElementById("tutorial");
+  if (!root) {
+    root = document.createElement("div");
+    root.id = "tutorial";
+    root.innerHTML = '<div id="tutDim"></div><div id="tutSpot"></div><div id="tutArrow"></div><div id="tutCard"></div>';
+    document.body.appendChild(root);
+    _tutState.el = root;
+  }
+  const card = document.getElementById("tutCard");
+  card.className = step.pos === "top" ? "top" : "bot";
+  const dots = steps.map((_, i) => '<i class="' + (i === _tutState.idx ? "on" : "") + '"></i>').join("");
+  const isLast = _tutState.idx >= steps.length - 1;
+  const devLabel = _tutState.mode === "pc" ? "ОБУЧЕНИЕ · ПК (КЛАВИАТУРА И МЫШЬ)" : "ОБУЧЕНИЕ · СМАРТФОН (СЕНСОР)";
+  card.innerHTML = '<div class="tutHead"><span>' + devLabel + " · ШАГ " + (_tutState.idx + 1) + "/" + steps.length + '</span><span style="color:#6bf2b5">⏸ БОЙ НА ПАУЗЕ</span></div><div class="tutTitle">' + step.title + '</div><div class="tutText">' + step.text + '</div><div class="tutVis">' + step.vis + '</div><div class="tutDots">' + dots + '</div><div class="tutBtns">' + (_tutState.idx > 0 ? '<button type="button" data-tut-act="prev">← НАЗАД</button>' : '<button type="button" class="skip" data-tut-act="skip">ПРОПУСТИТЬ</button>') + '<button type="button" class="go" data-tut-act="next">' + (isLast ? "В БОЙ! ⚔️" : "ДАЛЕЕ →") + "</button>" + (_tutState.idx > 0 && !isLast ? '<button type="button" class="skip" data-tut-act="skip">ПРОПУСТИТЬ</button>' : "") + "</div>";
+  card.querySelectorAll("[data-tut-act]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      SND.sfx("click");
+      const act = btn.dataset.tutAct;
+      if (act === "prev" && _tutState.idx > 0) {
+        _tutState.idx--;
+        renderTutorialStep();
+      } else if (act === "next") {
+        if (_tutState.idx < steps.length - 1) {
+          _tutState.idx++;
+          renderTutorialStep();
+        } else {
+          closeTutorial(true);
+        }
+      } else if (act === "skip") {
+        closeTutorial(true);
+      }
+    };
+  });
+  positionTutorialSpotlight();
+}
+function maybeStartTutorial(cfg) {
+  closeTutorial(false);
+  if (!cfg || cfg.online || cfg.type !== "stage" || Number(cfg.idx) !== 1) return;
+  const s = playerStore.state;
+  const mode = s.control === "touch" ? "touch" : "pc";
+  if (s.tutorialSeen && s.tutorialSeen[mode]) return;
+  if (document.pointerLockElement) {
+    try { document.exitPointerLock(); } catch {}
+  }
+  clearKeys();
+  battleStore.tutorialPause = true;
+  _tutState.active = true;
+  _tutState.mode = mode;
+  _tutState.idx = 0;
+  renderTutorialStep();
+  _tutState.resizeFn = () => positionTutorialSpotlight();
+  window.addEventListener("resize", _tutState.resizeFn);
 }
 function nearest(u, team) {
   let best = null, bd = 1e9;
@@ -13909,6 +14712,7 @@ function startBattle(cfg) {
     curLv.name + " · " + FEATURES[curLv.feat] + " · " + curLv.mod.name
   );
   updateHints();
+  maybeStartTutorial(cfg);
   SND.sfx("start");
   SND.battle(curLv);
 }
@@ -13935,6 +14739,7 @@ function checkEnd() {
   }
 }
 function endBattle(win) {
+  closeTutorial(false);
   if (routerStore.curScreen !== "battle") return;
   const state = playerStore.state;
   const units = battleStore.units, battleCfg = battleStore.battleCfg, onlineSession = battleStore.onlineSession;
@@ -14103,13 +14908,18 @@ function toggleCam() {
   say2(s.camMode === "third" ? "КАМЕРА: ОТ 3 ЛИЦА" : "КАМЕРА: ТАКТИЧЕСКАЯ");
 }
 function toggleTgt() {
-  if (battleStore.mode !== "battle" || playerStore.state.camMode !== "third") return;
+  if (battleStore.mode !== "battle") return;
+  if (playerStore.state.camMode !== "third") {
+    playerStore.state.camMode = "third";
+    save();
+  }
   battleStore.lockOn = !battleStore.lockOn;
   battleStore.lockTgt = battleStore.lockOn ? closestEnemy(playerUnit(), 99) : null;
   if (battleStore.lockOn && !battleStore.lockTgt) battleStore.lockOn = false;
   say2(battleStore.lockOn ? "ЦЕЛЬ ЗАХВАЧЕНА" : "ЗАХВАТ СНЯТ");
 }
 function bExit() {
+  closeTutorial(false);
   const session = battleStore.onlineSession;
   if (session.ws) {
     try {
@@ -14139,6 +14949,7 @@ function bExit() {
   show("menu");
 }
 function bSwitch(i) {
+  if (battleStore.tutorialPause) return;
   const ps = battleStore.units.filter((u) => u.team === "player" && !u.netRemote);
   if (ps[i] && ps[i].alive && i !== battleStore.activeIdx) {
     const prev = ps[battleStore.activeIdx];
@@ -14151,10 +14962,12 @@ function bSwitch(i) {
   }
 }
 function bAttack() {
+  if (battleStore.tutorialPause) return;
   const u = playerUnit();
   if (u) tryAttack(u);
 }
 function bGuard(on) {
+  if (battleStore.tutorialPause) return;
   const u = playerUnit();
   if (!u || !u.alive) {
     syncGuardHud(null);
@@ -14186,10 +14999,12 @@ function bGuard(on) {
   syncGuardHud(u);
 }
 function bSkill() {
+  if (battleStore.tutorialPause) return;
   const u = playerUnit();
   if (u && u.skillHits >= 5 && !u.skillActive && (u.cds.skill || 0) <= 0 && u.alive && u.fx.stun <= 0) useSkill(u);
 }
 function bDash() {
+  if (battleStore.tutorialPause) return;
   const u = playerUnit();
   if (!u || u.cds.dash > 0 || !u.alive || u.fx.stun > 0) return;
   u.cds.dash = 2;
@@ -14338,8 +15153,9 @@ function initBattleInput() {
       bGuard(false);
     }
   });
-  renderer.domElement.addEventListener("mousedown", (e) => {
-    if (battleStore.mode !== "battle" || playerStore.state.control !== "pc") return;
+  const onPcMouseDown = (e) => {
+    if (battleStore.mode !== "battle" || playerStore.state.control !== "pc" || battleStore.tutorialPause) return;
+    if (e.target && e.target.closest && e.target.closest("button,a,input,select,textarea,#modal,#tutorial,#ports,.hudTop")) return;
     if (e.button === 2) {
       e.preventDefault();
       bGuard(true);
@@ -14347,47 +15163,53 @@ function initBattleInput() {
     }
     if (e.button !== 0) return;
     if (document.pointerLockElement !== renderer.domElement) battleStore.dragLook = true;
+    battleStore.lmbHeld = true;
     bAttack();
-  });
+  };
+  window.addEventListener("mousedown", onPcMouseDown);
   addEventListener("mouseup", (e) => {
     if (e.button === 2) {
       bGuard(false);
       return;
     }
+    if (e.button === 0) battleStore.lmbHeld = false;
     battleStore.dragLook = false;
   });
   document.addEventListener("mousemove", (e) => {
     const s = playerStore.state;
-    if (battleStore.mode !== "battle" || s.control !== "pc") return;
+    if (battleStore.mode !== "battle" || s.control !== "pc" || battleStore.tutorialPause) return;
     const locked = document.pointerLockElement === renderer.domElement;
     if (!locked && !battleStore.dragLook) return;
     battleStore.camYaw -= e.movementX * 22e-4 * s.sensM;
     battleStore.camPitch += e.movementY * 22e-4 * s.sensM * (s.invertY ? -1 : 1);
     battleStore.camPitch = Math.max(0.08, Math.min(1.48, battleStore.camPitch));
+    battleStore.manualLookUntil = performance.now() + 2600;
   });
   let lookPid = null, lookX = 0, lookY = 0;
-  renderer.domElement.addEventListener("pointerdown", (e) => {
-    if (battleStore.mode !== "battle" || playerStore.state.control !== "touch") return;
+  window.addEventListener("pointerdown", (e) => {
+    if (battleStore.mode !== "battle" || battleStore.tutorialPause) return;
+    if (e.target && e.target.closest && e.target.closest("button,a,input,select,textarea,#stick,#actions,#ports,.hudTop,#modal,#tutorial")) return;
+    if (playerStore.state.control !== "touch" && e.pointerType !== "touch") return;
     lookPid = e.pointerId;
     lookX = e.clientX;
     lookY = e.clientY;
-    renderer.domElement.setPointerCapture(lookPid);
   });
-  renderer.domElement.addEventListener("pointermove", (e) => {
-    if (e.pointerId !== lookPid) return;
+  window.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== lookPid || battleStore.mode !== "battle" || battleStore.tutorialPause) return;
     const s = playerStore.state;
     const dx = e.clientX - lookX, dy = e.clientY - lookY;
     lookX = e.clientX;
     lookY = e.clientY;
-    battleStore.camYaw -= dx * 6e-3 * s.sensT;
-    battleStore.camPitch += dy * 4e-3 * s.sensT * (s.invertY ? -1 : 1);
+    battleStore.camYaw -= dx * 6e-3 * (s.sensT || 1);
+    battleStore.camPitch += dy * 4e-3 * (s.sensT || 1) * (s.invertY ? -1 : 1);
     battleStore.camPitch = Math.max(0.08, Math.min(1.48, battleStore.camPitch));
+    battleStore.manualLookUntil = performance.now() + 2600;
   });
   const lookEnd = (e) => {
     if (e.pointerId === lookPid) lookPid = null;
   };
-  renderer.domElement.addEventListener("pointerup", lookEnd);
-  renderer.domElement.addEventListener("pointercancel", lookEnd);
+  window.addEventListener("pointerup", lookEnd);
+  window.addEventListener("pointercancel", lookEnd);
   const stick = $("#stick"), nub = $("#nub");
   let pid = null;
   if (stick && nub) {
@@ -14512,6 +15334,7 @@ function startGameLoop() {
     last = now;
     const battleCfg = battleStore.battleCfg, onlineSession = battleStore.onlineSession;
     if (battleCfg && battleCfg.online) sendOnlineSnapshot(now);
+    if (battleStore.tutorialPause) dt = 0;
     if (battleStore.hitStopT > 0) {
       battleStore.hitStopT -= dt;
       dt *= 0.12;
@@ -14825,7 +15648,7 @@ function startGameLoop() {
         }
       }
       const isPlayer = u.team === "player" && _psUnits[battleStore.activeIdx] === u && !battleStore.QA.auto;
-      if (!isPlayer && !u.netRemote && !u.netDriven && !(battleCfg && battleCfg.online && battleCfg.coop && onlineSession.teamIndex !== 0 && u.team === "enemy")) {
+      if (!battleStore.tutorialPause && !isPlayer && !u.netRemote && !u.netDriven && !(battleCfg && battleCfg.online && battleCfg.coop && onlineSession.teamIndex !== 0 && u.team === "enemy")) {
         const ai = u.ai;
         ai.dodgeCd -= dt;
         u.aiT -= dt;
@@ -14970,8 +15793,9 @@ function startGameLoop() {
           u.mesh.position.x += mvx * sp * dt;
           u.mesh.position.z += mvz * sp * dt;
         }
-      } else if (isPlayer) {
+      } else if (isPlayer && !battleStore.tutorialPause) {
         if (u.fx.stun <= 0) {
+          if (state.control === "pc" && battleStore.lmbHeld && u.cds.atk <= 0) tryAttack(u);
           if (state.control === "pc") {
             const keys = battleStore.keys;
             const inF = (keys["w"] || keys["arrowup"] ? 1 : 0) - (keys["s"] || keys["arrowdown"] ? 1 : 0);
@@ -15416,9 +16240,10 @@ function startGameLoop() {
       if (state.camMode === "third") {
         if (battleStore.lockOn && !(battleStore.lockTgt && battleStore.lockTgt.alive)) battleStore.lockTgt = closestEnemy(act, 99);
         const focusEnemy = battleStore.lockOn && battleStore.lockTgt && battleStore.lockTgt.alive ? battleStore.lockTgt : closestEnemy(act, 99);
-        if (focusEnemy) {
+        const manualLookActive = (battleStore.manualLookUntil || 0) > now;
+        if (focusEnemy && (battleStore.lockOn || !manualLookActive)) {
           const a = act.mesh.position, t = focusEnemy.mesh.position;
-          battleStore.camYaw = lerpYaw(battleStore.camYaw, Math.atan2(-(t.x - a.x), -(t.z - a.z)), 0.1);
+          battleStore.camYaw = lerpYaw(battleStore.camYaw, Math.atan2(-(t.x - a.x), -(t.z - a.z)), battleStore.lockOn ? 0.14 : 0.08);
         }
         battleStore.camPitch = Math.max(0.05, Math.min(1.1, battleStore.camPitch));
         const cp3 = Math.cos(battleStore.camPitch), R = camRight(), T = act.mesh.position;
@@ -15924,7 +16749,25 @@ function renderSettings() {
   const root = $("#scr-settings");
   if (!root) return;
   const gfx = normalizeGfxQuality(state.gfxQuality);
-  root.innerHTML = '<div class="hRow"><div><h1>НАСТРО<em>ЙКИ</em></h1><div class="sub">Камера, графика и звук</div></div></div><div class="card glass"><div class="taskSection" style="margin-top:0">КАМЕРА</div><div class="setRow"><span class="lbl">Камера в бою</span><div class="seg"><button id="camTac" class="' + (state.camMode !== "third" ? "on" : "") + '">ТАКТИЧЕСКАЯ</button><button id="cam3" class="' + (state.camMode === "third" ? "on" : "") + '">ОТ 3 ЛИЦА</button></div></div><div class="taskSection">ГРАФИКА</div><div class="setRow"><span class="lbl">Качество графики</span><div class="seg"><button data-gfx="low" class="' + (gfx === "low" ? "on" : "") + '">НИЗКОЕ</button><button data-gfx="med" class="' + (gfx === "med" ? "on" : "") + '">СРЕДНЕЕ</button><button data-gfx="high" class="' + (gfx === "high" ? "on" : "") + '">ВЫСОКОЕ</button></div></div><div class="taskSection">ЗВУК</div><div class="setRow"><span class="lbl">Громкость музыки</span><input type="range" min="0" max="1" step="0.05" value="' + state.musicVol + '" id="rMus"><b style="width:36px;text-align:right;font-size:12px" id="vMus">' + Math.round(state.musicVol * 100) + '%</b></div><div class="setRow"><span class="lbl">Громкость эффектов</span><input type="range" min="0" max="1" step="0.05" value="' + state.sfxVol + '" id="rSfx"><b style="width:36px;text-align:right;font-size:12px" id="vSfx">' + Math.round(state.sfxVol * 100) + '%</b></div><div class="setRow"><span class="lbl">Звук</span><div class="seg"><button id="sndOn" class="' + (!state.muted ? "on" : "") + '">ВКЛ</button><button id="sndOff" class="' + (state.muted ? "on" : "") + '">ВЫКЛ</button></div></div></div>';
+  if (!state.privacy || typeof state.privacy !== "object") state.privacy = {};
+  const priv = {
+    partyInvites: ["all", "friends", "clan", "none"].includes(state.privacy.partyInvites) ? state.privacy.partyInvites : "all",
+    clanInvites: ["all", "friends", "none"].includes(state.privacy.clanInvites) ? state.privacy.clanInvites : "all",
+    friendRequests: ["all", "none"].includes(state.privacy.friendRequests) ? state.privacy.friendRequests : "all",
+    battleInvites: ["all", "friends", "clan", "none"].includes(state.privacy.battleInvites) ? state.privacy.battleInvites : "all",
+    profileView: ["all", "friends", "clan", "none"].includes(state.privacy.profileView) ? state.privacy.profileView : "all"
+  };
+  state.privacy = priv;
+  const privSeg = (key, opts) => '<div class="seg">' + opts.map((o) => '<button type="button" data-priv-key="' + key + '" data-priv-val="' + o[0] + '" class="' + (priv[key] === o[0] ? "on" : "") + '">' + o[1] + "</button>").join("") + "</div>";
+  root.innerHTML = '<div class="hRow"><div><h1>НАСТРО<em>ЙКИ</em></h1><div class="sub">Управление, камера, графика, звук и конфиденциальность</div></div></div><div class="card glass"><div class="taskSection" style="margin-top:0">УПРАВЛЕНИЕ И ОБУЧЕНИЕ</div><div class="setRow"><span class="lbl">Тип управления</span><div class="seg"><button id="ctrlPc" class="' + (state.control !== "touch" ? "on" : "") + '">ПК (КЛАВИАТУРА)</button><button id="ctrlTouch" class="' + (state.control === "touch" ? "on" : "") + '">ТЕЛЕФОН (СЕНСОР)</button></div></div><div class="setRow"><span class="lbl">Анимированное обучение на 1-й карте</span><button type="button" class="btn" id="resetTutBtn">ПОКАЗАТЬ СНОВА</button></div><div class="taskSection">КАМЕРА</div><div class="setRow"><span class="lbl">Камера в бою</span><div class="seg"><button id="camTac" class="' + (state.camMode !== "third" ? "on" : "") + '">ТАКТИЧЕСКАЯ</button><button id="cam3" class="' + (state.camMode === "third" ? "on" : "") + '">ОТ 3 ЛИЦА</button></div></div><div class="taskSection">ГРАФИКА</div><div class="setRow"><span class="lbl">Качество графики</span><div class="seg"><button data-gfx="low" class="' + (gfx === "low" ? "on" : "") + '">НИЗКОЕ</button><button data-gfx="med" class="' + (gfx === "med" ? "on" : "") + '">СРЕДНЕЕ</button><button data-gfx="high" class="' + (gfx === "high" ? "on" : "") + '">ВЫСОКОЕ</button></div></div><div class="taskSection">ЗВУК</div><div class="setRow"><span class="lbl">Громкость музыки</span><input type="range" min="0" max="1" step="0.05" value="' + state.musicVol + '" id="rMus"><b style="width:36px;text-align:right;font-size:12px" id="vMus">' + Math.round(state.musicVol * 100) + '%</b></div><div class="setRow"><span class="lbl">Громкость эффектов</span><input type="range" min="0" max="1" step="0.05" value="' + state.sfxVol + '" id="rSfx"><b style="width:36px;text-align:right;font-size:12px" id="vSfx">' + Math.round(state.sfxVol * 100) + '%</b></div><div class="setRow"><span class="lbl">Звук</span><div class="seg"><button id="sndOn" class="' + (!state.muted ? "on" : "") + '">ВКЛ</button><button id="sndOff" class="' + (state.muted ? "on" : "") + '">ВЫКЛ</button></div></div><div class="taskSection">КОНФИДЕНЦИАЛЬНОСТЬ И ПРИГЛАШЕНИЯ</div><div class="setRow"><span class="lbl">Кто может приглашать меня в лобби (пати)</span>' + privSeg("partyInvites", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["clan", "КЛАН"], ["none", "НИКТО"]]) + '</div><div class="setRow"><span class="lbl">Кто может приглашать меня в альянсы (кланы)</span>' + privSeg("clanInvites", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["none", "НИКТО"]]) + '</div><div class="setRow"><span class="lbl">Кто может вызывать меня на дуэль</span>' + privSeg("battleInvites", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["clan", "КЛАН"], ["none", "НИКТО"]]) + '</div><div class="setRow"><span class="lbl">Заявки в друзья</span>' + privSeg("friendRequests", [["all", "РАЗРЕШЕНЫ"], ["none", "ЗАКРЫТЫ"]]) + '</div><div class="setRow"><span class="lbl">Кто видит мой подробный профиль и статистику</span>' + privSeg("profileView", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["clan", "КЛАН"], ["none", "НИКТО"]]) + "</div></div>";
+  $("#ctrlPc").onclick = () => setControl("pc");
+  $("#ctrlTouch").onclick = () => setControl("touch");
+  $("#resetTutBtn").onclick = () => {
+    state.tutorialSeen = {};
+    save();
+    SND.sfx("click");
+    say2("ОБУЧЕНИЕ БУДЕТ ПОКАЗАНО НА ЭТАПЕ 1");
+  };
   $("#rMus").oninput = (e) => {
     state.musicVol = +e.target.value;
     $("#vMus").textContent = Math.round(state.musicVol * 100) + "%";
@@ -15964,6 +16807,16 @@ function renderSettings() {
     btn.onclick = () => {
       state.gfxQuality = normalizeGfxQuality(btn.dataset.gfx);
       applyGraphicsQuality(state.gfxQuality);
+      save();
+      renderSettings();
+    };
+  });
+  root.querySelectorAll("[data-priv-key]").forEach((btn) => {
+    btn.onclick = () => {
+      const k = btn.dataset.privKey, v = btn.dataset.privVal;
+      if (!state.privacy || typeof state.privacy !== "object") state.privacy = {};
+      state.privacy[k] = v;
+      SND.sfx("click");
       save();
       renderSettings();
     };
@@ -16057,7 +16910,7 @@ window.bAttack = bAttack;
 window.bGuard = bGuard;
 window.bSkill = bSkill;
 window.bDash = bDash;
-window.QA = Object.assign(battleStore.QA, {
+window.QA = Object.defineProperties(battleStore.QA, Object.getOwnPropertyDescriptors({
   get units() {
     return battleStore.units;
   },
@@ -16074,7 +16927,7 @@ window.QA = Object.assign(battleStore.QA, {
   useSkill: (u) => useSkill(u),
   portrait: (id) => PORTRAIT[id] || (portraitRender(id), PORTRAIT[id]),
   full: (id, w, h) => renderModelPreviewImage(byId(id), void 0, w || 260, h || 300)
-});
+}));
 initControlPicker({
   renderSettings,
   renderLobbyFallback: renderLobby
