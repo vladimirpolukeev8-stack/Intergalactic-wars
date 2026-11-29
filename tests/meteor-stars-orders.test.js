@@ -254,10 +254,18 @@ test("invoice payload uses XTR, the order payload and the exact Star price", () 
     title: "100 Метеоров",
     description: "Пополнение кошелька Intergalactic Wars",
     payload: "meteor:v1:abc",
+    provider_token: "",
     currency: "XTR",
     prices: [{ label: "100 Метеоров", amount: 150 }],
   });
   assert.throws(() => buildMeteorInvoicePayload({ meteors: 0 }), TypeError);
+});
+
+test("test pack invoice charges exactly one Star", () => {
+  const payload = buildMeteorInvoicePayload({ meteors: 5, starsAmount: 1, payload: "meteor:v1:test" });
+  assert.equal(payload.currency, "XTR");
+  assert.equal(payload.provider_token, "");
+  assert.deepEqual(payload.prices, [{ label: "5 Метеоров", amount: 1 }]);
 });
 
 test("Bot API transport reports failures without leaking the token", async () => {

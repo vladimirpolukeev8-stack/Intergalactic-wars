@@ -38,6 +38,14 @@ jobs:
         run: |
           BOT_INFO="$(curl -fsS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getMe")"
           echo "$BOT_INFO" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);if(!r.ok)process.exit(1);console.log("Telegram token bot identity: id="+r.result.id+" username=@"+r.result.username)})'
+      - name: Verify the bot can create a real Telegram Stars invoice
+        if: env.TELEGRAM_BOT_TOKEN != ''
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          BODY="$(node -e 'console.log(JSON.stringify({title:"Проверка оплаты",description:"Тестовый счёт Intergalactic Wars",payload:"meteor:verify:"+Date.now(),currency:"XTR",provider_token:"",prices:[{label:"Проверка",amount:1}]}))')"
+          RESPONSE="$(curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/createInvoiceLink" -H "content-type: application/json" -d "$BODY")"
+          echo "$RESPONSE" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);if(!r.ok||typeof r.result!=="string"||!r.result){console.error("createInvoiceLink failed: "+(r.description||"unknown"));process.exit(1)}console.log("Telegram Stars invoice creation: ok (XTR, 1 Star)")})'
       - uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

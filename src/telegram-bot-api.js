@@ -43,6 +43,9 @@ export function buildMeteorInvoicePayload(order) {
     title: meteors + " Метеоров",
     description: "Пополнение кошелька Intergalactic Wars",
     payload: order.payload,
+    // Telegram Stars invoices are paid in XTR and must not use a payment
+    // provider; Bot API requires the field with an empty value for Stars.
+    provider_token: "",
     currency: "XTR",
     prices: [{ label: meteors + " Метеоров", amount: starsAmount }],
   };
