@@ -6,6 +6,8 @@
  * `METEOR_PAYMENTS_ENABLED` switch is turned on.
  */
 export const METEOR_PACKS = [
+  // Cheap live-payment smoke test: one real Star buys five Meteors.
+  { id: "meteor_test", meteors: 5, stars: 1, priceRub: null, test: true },
   { id: "meteor_10", meteors: 10, stars: 15, priceRub: 20 },
   { id: "meteor_50", meteors: 50, stars: 75, priceRub: 100 },
   { id: "meteor_100", meteors: 100, stars: 150, priceRub: 200 },
