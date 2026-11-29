@@ -15,6 +15,10 @@ import {
 } from "./telegram-bot-api.js";
 import { validateMeteorStarsPreCheckout } from "./meteor-stars-validation.js";
 import { verifyTelegramWebhookSecret } from "./meteor-stars-hardening.js";
+import {
+  writeOffAllMeteorBalances,
+  meteorBalanceWriteoffStatus,
+} from "./meteor-balance-writeoff.js";
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "access-control-allow-origin": "*",
@@ -960,6 +964,15 @@ export class AccountStore {
     try { this.ctx.storage.sql.exec("ALTER TABLE ranked_match_reports ADD COLUMN main_character_id TEXT NOT NULL DEFAULT ''"); } catch {}
     try { this.ctx.storage.sql.exec("ALTER TABLE users ADD COLUMN presence_at INTEGER NOT NULL DEFAULT 0"); } catch {}
     for (const sql of ["ALTER TABLE clans ADD COLUMN description TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''","ALTER TABLE clans ADD COLUMN visibility TEXT NOT NULL DEFAULT 'open'","ALTER TABLE clans ADD COLUMN rating INTEGER NOT NULL DEFAULT 0"]) { try { this.ctx.storage.sql.exec(sql); } catch {} }
+    // One-time owner-requested write-off of all Meteor balances. It runs once
+    // per account store, records the previous balance in the ledger, and never
+    // touches purchases made after the marker timestamp.
+    try {
+      const writeoff = writeOffAllMeteorBalances(this.ctx.storage);
+      if (!writeoff.alreadyDone) console.log("Meteor balance write-off:", JSON.stringify(writeoff));
+    } catch (error) {
+      console.error("Meteor balance write-off failed:", String(error?.message || error));
+    }
   }
   recordEconomyTransaction(userId, kind, currency, amount, balanceAfter, details = {}, now = Date.now()) {
     const id = crypto.randomUUID();
@@ -996,7 +1009,12 @@ export class AccountStore {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/_internal/health" && request.method === "GET") {
-      return Response.json({ ok: true, class: "AccountStore", sessionCreateRoute: true });
+      return Response.json({
+        ok: true,
+        class: "AccountStore",
+        sessionCreateRoute: true,
+        maintenance: { meteorBalanceWriteoffAt: meteorBalanceWriteoffStatus(this.ctx.storage).completedAt },
+      });
     }
     // Internal order endpoints. They are reachable only through the Worker's
     // Durable Object binding, never from the public internet.

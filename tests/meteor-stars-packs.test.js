@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { METEOR_PACKS, findMeteorPack } from "../src/meteor-stars-packs.js";
@@ -19,42 +19,17 @@ test("meteor pack catalogue is valid and has unique ids", () => {
   }
 });
 
-test("test pack costs one Star and credits five Meteors", () => {
-  const pack = findMeteorPack("meteor_test");
-  assert.ok(pack, "meteor_test pack must exist");
-  assert.equal(pack.meteors, 5);
-  assert.equal(pack.stars, 1);
-  assert.equal(pack.test, true);
+test("no test-only packs are published", () => {
+  assert.equal(findMeteorPack("meteor_test"), null);
+  for (const pack of METEOR_PACKS) {
+    assert.notEqual(pack.test, true, pack.id + " must not be a test pack");
+  }
 });
 
 test("unknown pack ids are rejected", () => {
   assert.equal(findMeteorPack("meteor_nope"), null);
   assert.equal(findMeteorPack(""), null);
   assert.equal(findMeteorPack(undefined), null);
-});
-
-test("one-Star test pack can be ordered", () => {
-  let inserted = null;
-  const storage = {
-    sql: {
-      exec(query, ...params) {
-        if (query.includes("INSERT INTO meteor_orders")) inserted = params;
-        return { toArray: () => [] };
-      },
-    },
-    transactionSync(fn) { return fn(); },
-  };
-  const order = createMeteorOrder(storage, {
-    telegramId: "123456789",
-    pack: findMeteorPack("meteor_test"),
-    now: 1_760_000_000_000,
-  });
-  assert.equal(order.starsAmount, 1);
-  assert.equal(order.meteors, 5);
-  assert.equal(order.packId, "meteor_test");
-  assert.ok(inserted, "order row must be inserted");
-  assert.equal(inserted[3], 1);
-  assert.equal(inserted[4], 5);
 });
 
 test("client fallback catalogue mirrors the server catalogue", () => {
