@@ -1009,11 +1009,18 @@ export class AccountStore {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/_internal/health" && request.method === "GET") {
+      const writeoff = meteorBalanceWriteoffStatus(this.ctx.storage);
       return Response.json({
         ok: true,
         class: "AccountStore",
         sessionCreateRoute: true,
-        maintenance: { meteorBalanceWriteoffAt: meteorBalanceWriteoffStatus(this.ctx.storage).completedAt },
+        maintenance: {
+          meteorBalanceWriteoffAt: writeoff.completedAt,
+          meteorWallets: writeoff.wallets,
+          meteorWalletsWithBalance: writeoff.walletsWithBalance,
+          meteorBalanceTotal: writeoff.balanceTotal,
+          meteorWriteoffEntries: writeoff.writeoffEntries,
+        },
       });
     }
     // Internal order endpoints. They are reachable only through the Worker's

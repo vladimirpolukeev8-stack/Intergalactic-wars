@@ -47,7 +47,27 @@ export function writeOffAllMeteorBalances(storage, { now = Date.now() } = {}) {
 }
 
 export function meteorBalanceWriteoffStatus(storage) {
-  if (!storage?.sql) return { completedAt: 0 };
+  if (!storage?.sql) return { completedAt: 0, walletsWithBalance: 0, writeoffEntries: 0 };
   const row = storage.sql.exec("SELECT value FROM app_meta WHERE key=?", METEOR_BALANCE_WRITEOFF_KEY).toArray()[0];
-  return { completedAt: Number(row?.value) || 0 };
+  return { completedAt: Number(row?.value) || 0, ...meteorWalletAudit(storage) };
+}
+
+/**
+ * Aggregate, non-personal wallet counters used by /health to prove that the
+ * one-time write-off left no positive balances behind.
+ */
+export function meteorWalletAudit(storage) {
+  if (!storage?.sql) return { wallets: 0, walletsWithBalance: 0, balanceTotal: 0, writeoffEntries: 0 };
+  const wallets = storage.sql.exec(
+    "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN balance>0 THEN 1 ELSE 0 END),0) AS funded, COALESCE(SUM(balance),0) AS balance FROM meteor_wallets"
+  ).toArray()[0] || {};
+  const ledger = storage.sql.exec(
+    "SELECT COUNT(*) AS entries FROM meteor_transactions WHERE kind='writeoff'"
+  ).toArray()[0] || {};
+  return {
+    wallets: Number(wallets.total) || 0,
+    walletsWithBalance: Number(wallets.funded) || 0,
+    balanceTotal: Number(wallets.balance) || 0,
+    writeoffEntries: Number(ledger.entries) || 0,
+  };
 }
