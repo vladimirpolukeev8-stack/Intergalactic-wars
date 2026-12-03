@@ -1,4 +1,6 @@
 import { initializeMeteorStarsTestLedger } from "./meteor-stars-test-ledger.js";
+import { readJsonBody } from "./request-json.js";
+import { applyCharacterCratePity } from "./character-crate-rules.js";
 import { readMeteorWalletSnapshot } from "./meteor-wallet-store.js";
 import { METEOR_PACKS, findMeteorPack, meteorPaymentsEnabled } from "./meteor-stars-packs.js";
 import {
@@ -37,10 +39,15 @@ function ratingWindow(rating) {
 async function verifyTelegramInitData(initData, botToken) {
   if (typeof initData !== "string" || initData.length < 1 || initData.length > 12000) throw new Error("Invalid Telegram initData");
   const params = new URLSearchParams(initData);
+  const seenKeys = new Set();
+  for (const [key] of params) {
+    if (seenKeys.has(key)) throw new Error("Duplicate Telegram initData parameter");
+    seenKeys.add(key);
+  }
   const suppliedHash = params.get("hash") || "";
   const authDate = Number(params.get("auth_date") || 0);
   const now = Math.floor(Date.now() / 1000);
-  if (!/^[a-f0-9]{64}$/i.test(suppliedHash) || !Number.isFinite(authDate) || authDate > now + 60 || now - authDate > 86400) throw new Error("Expired or invalid Telegram session");
+  if (!/^[a-f0-9]{64}$/i.test(suppliedHash) || !Number.isSafeInteger(authDate) || authDate <= 0 || authDate > now + 60 || now - authDate > 86400) throw new Error("Expired or invalid Telegram session");
   const entries = [...params.entries()].filter(([key]) => key !== "hash").sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, value]) => key + "=" + value);
   const encoder = new TextEncoder();
   const hmacKey = await crypto.subtle.importKey("raw", encoder.encode("WebAppData"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -114,29 +121,29 @@ export default {
 
     if (url.pathname === "/api/auth/telegram" && request.method === "POST") {
       if (!env.TELEGRAM_BOT_TOKEN) return Response.json({ error: "Telegram authentication is not configured" }, { status: 503, headers: JSON_HEADERS });
+      const parsed = await readJsonBody(request, 16 * 1024);
+      if (!parsed.ok) return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid JSON" }, { status: parsed.status, headers: JSON_HEADERS });
+      let user;
       try {
-        const body = await request.json();
-        const user = await verifyTelegramInitData(body?.initData, env.TELEGRAM_BOT_TOKEN);
+        user = await verifyTelegramInitData(parsed.value?.initData, env.TELEGRAM_BOT_TOKEN);
+      } catch {
+        return Response.json({ error: "Telegram authentication failed" }, { status: 401, headers: JSON_HEADERS });
+      }
+      try {
         const result = await accountRequest(env, "/session/create", "POST", { user });
-        if (!result.ok) {
-          const detail = await result.clone().json().catch(() => ({}));
-          return Response.json(
-            { error: "AccountStore /session/create failed", stage: "account_store_session_create", upstreamStatus: result.status, detail: detail.error || "Unknown AccountStore response" },
-            { status: 502, headers: JSON_HEADERS },
-          );
-        }
+        if (!result.ok) return Response.json({ error: "Account service temporarily unavailable" }, { status: 502, headers: JSON_HEADERS });
         return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
-      } catch (error) {
-        return Response.json({ error: error.message || "Telegram authentication failed" }, { status: 401, headers: JSON_HEADERS });
+      } catch {
+        return Response.json({ error: "Account service unavailable" }, { status: 503, headers: JSON_HEADERS });
       }
     }
     if (url.pathname === "/api/profile/promotion" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-      const raw = await request.text();
-      if (raw.length > 524288) return Response.json({ error: "Profile payload too large" }, { status: 413, headers: JSON_HEADERS });
-      let body;
-      try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
-      const result = await accountRequest(env, "/profile/promotion", "POST", body, token);
+      const parsed = await readJsonBody(request, 1024);
+      if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+        return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid JSON" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
+      }
+      const result = await accountRequest(env, "/profile/promotion", "POST", parsed.value, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
@@ -153,10 +160,11 @@ export default {
       }
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (!token || token.length > 256) return Response.json({ error: "Unauthorized" }, { status: 401, headers: JSON_HEADERS });
-      const raw = await request.text();
-      if (raw.length > 2048) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
-      let body;
-      try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const parsed = await readJsonBody(request, 2048);
+      if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+        return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid JSON" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
+      }
+      const body = parsed.value;
       const pack = findMeteorPack(body?.packId);
       if (!pack) return Response.json({ error: "Unknown Meteor pack" }, { status: 400, headers: JSON_HEADERS });
       const result = await accountRequest(env, "/meteors/order", "POST", { packId: pack.id }, token);
@@ -196,9 +204,10 @@ export default {
       }
       // Settlement must keep working even when the owner has just switched new
       // purchases off: an invoice created a minute earlier can still be paid.
-      const update = await request.json().catch(() => null);
+      const parsed = await readJsonBody(request, 64 * 1024);
+      const update = parsed.ok ? parsed.value : null;
       if (!update || typeof update !== "object" || Array.isArray(update)) {
-        return Response.json({ error: "Invalid update" }, { status: 400, headers: JSON_HEADERS });
+        return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid update" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
       }
       const query = update.pre_checkout_query;
       if (query && typeof query === "object") {
@@ -278,12 +287,10 @@ export default {
       if (!["GET", "PUT"].includes(request.method)) return Response.json({ error: "Method not allowed" }, { status: 405, headers: JSON_HEADERS });
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       if (url.pathname === "/api/profile" && request.method === "PUT") {
-        const raw = await request.text();
-        if (raw.length > 524288) return Response.json({ error: "Profile payload too large" }, { status: 413, headers: JSON_HEADERS });
-        let body;
-        try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
-        const result = await accountRequest(env, "/profile", "PUT", body, token);
-        return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+        return Response.json(
+          { error: "Profile is read-only; client profile writes are disabled", code: "PROFILE_WRITE_DISABLED" },
+          { status: 403, headers: JSON_HEADERS },
+        );
       }
       const path = url.pathname === "/api/me" ? "/me" : "/profile";
       const result = await accountRequest(env, path, "GET", undefined, token);
@@ -302,35 +309,43 @@ export default {
     }
     if (url.pathname === "/api/economy/profile-frame" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-      const raw = await request.text();
-      if (raw.length > 1024) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
-      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const parsed = await readJsonBody(request, 1024);
+      if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+        return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid JSON" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
+      }
+      const body = parsed.value;
       const result = await accountRequest(env, "/economy/profile-frame", "POST", body, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
     if (url.pathname === "/api/economy/equip-skin" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-      const raw = await request.text();
-      if (raw.length > 1024) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
-      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const parsed = await readJsonBody(request, 1024);
+      if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+        return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid JSON" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
+      }
+      const body = parsed.value;
       const result = await accountRequest(env, "/economy/equip-skin", "POST", body, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
     if (url.pathname === "/api/economy/open-crate" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-      const raw = await request.text();
-      if (raw.length > 1024) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
-      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const parsed = await readJsonBody(request, 1024);
+      if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+        return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid JSON" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
+      }
+      const body = parsed.value;
       const result = await accountRequest(env, "/economy/open-crate", "POST", body, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
     if (url.pathname === "/api/economy/hero-upgrade" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-      const raw = await request.text();
-      if (raw.length > 4096) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
-      let body; try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); }
+      const parsed = await readJsonBody(request, 4096);
+      if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+        return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid JSON" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
+      }
+      const body = parsed.value;
       const result = await accountRequest(env, "/economy/hero-upgrade", "POST", body, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
@@ -344,10 +359,14 @@ export default {
     if (url.pathname.startsWith("/api/social")) {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const suffix = url.pathname.slice("/api/social".length).replace(/\/$/, "");
-      const raw = request.method === "GET" ? undefined : await request.text();
-      if (raw && raw.length > 524288) return Response.json({ error: "Payload too large" }, { status: 413, headers: JSON_HEADERS });
       let body;
-      if (raw) { try { body = JSON.parse(raw); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: JSON_HEADERS }); } }
+      if (request.method !== "GET") {
+        const parsed = await readJsonBody(request, 512 * 1024);
+        if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+          return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid JSON" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
+        }
+        body = parsed.value;
+      }
       const result = await accountRequest(env, "/social" + suffix + (url.search || ""), request.method, body, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
@@ -2048,8 +2067,9 @@ export class AccountStore {
       const heroId = String(body.heroId || "");
       const action = String(body.action || "upgrade");
       const key = String(body.key || "");
+      if (!Object.prototype.hasOwnProperty.call(SERVER_HERO_RARITY, heroId)) return Response.json({ error: "Unknown character" }, { status: 400 });
       const rarity = SERVER_HERO_RARITY[heroId];
-      if (!rarity) return Response.json({ error: "Unknown character" }, { status: 400 });
+      const cap = SERVER_UPGRADE_CAPS[rarity];
       const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
       if (!row) return Response.json({ error: "Profile not initialized" }, { status: 409 });
       let profile; try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
@@ -2058,24 +2078,30 @@ export class AccountStore {
       if (!owned.includes(heroId)) return Response.json({ error: "Character is not owned" }, { status: 403 });
       profile.heroProgress = profile.heroProgress && typeof profile.heroProgress === "object" && !Array.isArray(profile.heroProgress) ? profile.heroProgress : {};
       profile.heroUpgrades = profile.heroUpgrades && typeof profile.heroUpgrades === "object" && !Array.isArray(profile.heroUpgrades) ? profile.heroUpgrades : {};
-      const progress = profile.heroProgress[heroId] && typeof profile.heroProgress[heroId] === "object" ? profile.heroProgress[heroId] : { xp: 0, skillPoints: 0 };
-      const upgrades = profile.heroUpgrades[heroId] && typeof profile.heroUpgrades[heroId] === "object" ? profile.heroUpgrades[heroId] : { power: 0, vitality: 0, guard: 0 };
-      for (const field of ["power", "vitality", "guard"]) upgrades[field] = Math.max(0, Math.floor(Number(upgrades[field]) || 0));
+      const storedProgress = profile.heroProgress[heroId];
+      const storedUpgrades = profile.heroUpgrades[heroId];
+      const progress = storedProgress && typeof storedProgress === "object" && !Array.isArray(storedProgress)
+        ? storedProgress : { xp: 0, skillPoints: 0 };
+      const upgrades = storedUpgrades && typeof storedUpgrades === "object" && !Array.isArray(storedUpgrades)
+        ? storedUpgrades : { power: 0, vitality: 0, guard: 0 };
+      for (const field of ["power", "vitality", "guard"]) {
+        upgrades[field] = Math.min(cap, Math.max(0, Math.floor(Number(upgrades[field]) || 0)));
+      }
       progress.xp = Math.max(0, Math.floor(Number(progress.xp) || 0));
       progress.skillPoints = Math.max(0, Math.floor(Number(progress.skillPoints) || 0));
-      const cap = SERVER_UPGRADE_CAPS[rarity];
       if (action === "reset") {
         const spent = upgrades.power + upgrades.vitality + upgrades.guard;
         progress.skillPoints += spent;
         profile.heroUpgrades[heroId] = { power: 0, vitality: 0, guard: 0 };
         profile.heroProgress[heroId] = progress;
         const updatedAt = Date.now();
-        if (spent) this.recordEconomyTransaction(session.telegram_id,"hero_upgrade_reset","skill_points",spent,progress.skillPoints,{heroId},updatedAt);
-        this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+        this.ctx.storage.transactionSync(() => {
+          if (spent) this.recordEconomyTransaction(session.telegram_id,"hero_upgrade_reset","skill_points",spent,progress.skillPoints,{heroId},updatedAt);
+          this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+        });
         return Response.json({ ok: true, action, refundedPoints: spent, profile, updatedAt });
       }
       if (action !== "upgrade" || !["power", "vitality", "guard"].includes(key)) return Response.json({ error: "Invalid upgrade action" }, { status: 400 });
-      const spent = upgrades.power + upgrades.vitality + upgrades.guard;
       if (progress.skillPoints < 1) return Response.json({ error: "No skill points available" }, { status: 409 });
       if (upgrades[key] >= cap) return Response.json({ error: "Upgrade cap reached" }, { status: 409 });
       const cost = 50 * (upgrades[key] + 1);
@@ -2087,7 +2113,10 @@ export class AccountStore {
       profile.heroProgress[heroId] = progress;
       profile.heroUpgrades[heroId] = upgrades;
       const updatedAt = Date.now();
-      this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      this.ctx.storage.transactionSync(() => {
+        this.recordEconomyTransaction(session.telegram_id,"hero_upgrade","coins",-cost,profile.coins,{heroId,key,skillPointSpent:1},updatedAt);
+        this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
+      });
       return Response.json({ ok: true, action, cost, cap, profile, updatedAt });
     }
 
