@@ -91,8 +91,9 @@ export default {
       try {
         const probe = await accountRequest(env, "/_internal/health", "GET");
         accountStore = { reachable: probe.ok, status: probe.status, ...(await probe.json().catch(() => ({}))) };
-      } catch (error) {
-        accountStore = { reachable: false, error: String(error?.message || error).slice(0, 160) };
+      } catch {
+        // Keep internal binding and storage diagnostics out of the public health response.
+        accountStore = { reachable: false };
       }
       return Response.json(
         {
