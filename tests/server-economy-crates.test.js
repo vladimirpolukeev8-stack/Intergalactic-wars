@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
 const client = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const pityRules = readFileSync(new URL("../src/character-crate-rules.js", import.meta.url), "utf8");
 
 test("character crates are rolled and charged by AccountStore", () => {
   assert.match(source, /url\.pathname === "\/economy\/open-crate"/);
@@ -37,7 +38,7 @@ test("character crate preserves the configured secret drop and pity distribution
   assert.match(source, /const secretDrop = randomUnit\(\) < 0\.003/);
   assert.match(source, /secretDrop \? 6 : roll < 49\.7 \? 1 : roll < 84\.7 \? 2 : roll < 94\.7 \? 3 : roll < 98\.7 \? 4 : 5/);
   assert.match(source, /applyCharacterCratePity\(rolledRarity, profile\.sinceEpic, profile\.sinceLeg\)/);
-  assert.match(source, /if \(rarity !== 6\)/);
+  assert.match(pityRules, /if \(rarity !== 6\)/);
 });
 test("crate reward events still refresh achievement and task checks", () => {
   assert.match(client, /async function summon\(n\)[\s\S]{0,800}updateTaskProgress\("summon"\)/);
