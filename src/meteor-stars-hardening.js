@@ -1,8 +1,10 @@
 /**
- * Four-stage Telegram Stars hardening primitives.
+ * Telegram webhook authentication plus isolated test-only Stars helpers.
  *
- * SANDBOX / TEST ONLY. This module is not mounted in the Worker, does not
- * create invoices, does not call Telegram, and cannot mutate production wallets.
+ * verifyTelegramWebhookSecret is used by the production Worker to validate
+ * Telegram's configured secret_token header. It is a shared-secret check, not
+ * a Telegram request signature. The remaining order/ledger helpers below are
+ * pure test fixtures and are not mounted into production wallet operations.
  */
 
 // Stage 1: Telegram webhook authentication uses Telegram's configured
