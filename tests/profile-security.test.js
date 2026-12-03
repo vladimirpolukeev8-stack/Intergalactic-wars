@@ -94,3 +94,14 @@ test("special reference grant is gated by immutable Telegram ID, not username", 
   assert.match(server, /REFERENCE_ACCOUNT_TELEGRAM_ID/);
   assert.doesNotMatch(server, /user\.username\s*\|\|\s*""\)\.toLowerCase\(\)\s*===\s*"ostonovite"/);
 });
+
+test("public request boundaries use bounded JSON parsing and Telegram initData rejects duplicate keys", () => {
+  assert.match(server, /readJsonBody\(request, 16 \* 1024\)/);
+  assert.match(server, /readJsonBody\(request, 64 \* 1024\)/);
+  assert.match(server, /const seenKeys = new Set\(\)/);
+  assert.match(server, /Duplicate Telegram initData parameter/);
+  const apiStart = server.indexOf('if (url.pathname === "/api/profile" && request.method === "PUT")');
+  const apiRoute = server.slice(apiStart, apiStart + 360);
+  assert.match(apiRoute, /PROFILE_WRITE_DISABLED/);
+  assert.match(apiRoute, /status: 403/);
+});
