@@ -87,12 +87,15 @@ curl -X POST "https://api.telegram.org/bot<TOKEN>/setWebhook" \
 
 Workflow `deploy-online-worker.yml` на каждый деплой в `main`:
 
-1. публикует `TELEGRAM_WEBHOOK_SECRET` из GitHub Secrets как секрет Worker;
-2. читает `getWebhookInfo`, печатает текущий URL;
-3. если webhook пустой или уже указывает на
+1. проверяет синтаксис всех модулей `src/*.js` и запускает `npm test`;
+2. при наличии GitHub Secret `TELEGRAM_BOT_TOKEN` проверяет bot identity через `getMe` (без печати токена);
+3. деплоит Worker, затем обновляет настроенные Cloudflare Worker secrets;
+4. читает `getWebhookInfo`; если webhook пустой или уже указывает на
    `https://intergalactic-wars-online.vladimirpolukeev8.workers.dev/api/telegram/webhook`,
-   вызывает `setWebhook` с этим секретом; **чужой webhook не перезаписывает**;
-4. деплоит Worker.
+   вызывает `setWebhook` и проверяет поле `ok` в ответе Telegram;
+5. если у бота уже настроен другой webhook, workflow завершается ошибкой и не перезаписывает адрес.
+
+CI больше не создаёт пробные invoice links: такой вызов создавал бы реальные ссылки Telegram Stars при каждом деплое и не заменял бы проверку полного платёжного цикла. Реальную оплату и возврат следует проверять отдельно по согласованию с владельцем бота.
 
 Боевые адреса:
 
@@ -147,3 +150,8 @@ curl -s https://intergalactic-wars-online.vladimirpolukeev8.workers.dev/health
 - Налоги, оферта, возрастные ограничения и поддержка — на владельце проекта.
 - Ручной инструмент возвратов: сейчас возврат обрабатывается по update от
   Telegram; инициация возврата из админки не реализована.
+
+
+## Привилегия тестового/reference-аккаунта
+
+Однократная выдача повышенного уровня больше не определяется по Telegram `username`, поскольку username можно менять и повторно занимать. Для её включения владелец проекта должен вручную задать Cloudflare Worker secret `REFERENCE_ACCOUNT_TELEGRAM_ID` с неизменяемым Telegram user ID. Если secret отсутствует или имеет неверный формат, специальная выдача отключена. Не добавляй ID в исходный код, публичные переменные или клиентское приложение. Уже выданные флаги в профилях не удаляются.
