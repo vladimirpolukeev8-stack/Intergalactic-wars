@@ -79,7 +79,9 @@ test("economy changes persist profile and ledger atomically", () => {
   const route = server.slice(start, end);
   assert.match(route, /recordEconomyTransaction\(session\.telegram_id,"hero_upgrade","coins",-cost/);
   assert.match(route, /transactionSync\(\(\) =>/);
-  assert.match(server, /transactionSync\(\(\) => \{[\s\S]{0,900}season_reward/);
+  const seasonStart = server.indexOf("grantSeasonReward(userId, now)");
+  const seasonEnd = server.indexOf("async fetch(request)", seasonStart);
+  assert.match(server.slice(seasonStart, seasonEnd), /transactionSync\(\(\) => \{[\s\S]*recordEconomyTransaction/);
 });
 
 test("catalogue lookups reject inherited object properties", () => {
