@@ -1224,6 +1224,7 @@ export class AccountStore {
       // by the deployment owner and the grant is disabled when it is absent.
       const referenceAccountId = String(this.env?.REFERENCE_ACCOUNT_TELEGRAM_ID || "");
       if (/^[0-9]{1,24}$/.test(referenceAccountId) && String(user.id) === referenceAccountId) {
+        this.ctx.storage.transactionSync(() => {
         const profileRow = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", String(user.id)).toArray()[0];
         let profile = {}; try { profile = JSON.parse(profileRow?.data_json || "{}"); } catch {}
         let profileChanged = false;
@@ -1270,6 +1271,7 @@ export class AccountStore {
             String(user.id), JSON.stringify(profile), now
           );
         }
+        });
       }
       const rawToken = new Uint8Array(32);
       crypto.getRandomValues(rawToken);
@@ -1901,32 +1903,36 @@ export class AccountStore {
       return Response.json({ user: user ? { id: user.telegram_id, username: user.username, firstName: user.first_name, lastName: user.last_name, photoUrl: user.photo_url, createdAt: user.created_at, updatedAt: user.updated_at } : null });
     }
     if (url.pathname === "/profile/promotion" && request.method === "POST") {
-      const user = this.ctx.storage.sql.exec("SELECT created_at FROM users WHERE telegram_id=?", session.telegram_id).toArray()[0];
-      const cutoffRow = this.ctx.storage.sql.exec("SELECT value FROM app_meta WHERE key='existing_player_gift_cutoff'").toArray()[0];
-      const cutoff = Number(cutoffRow?.value) || 0;
-      if (!user || Number(user.created_at) >= cutoff) return Response.json({ ok:true, eligible:false });
-      const prior = this.ctx.storage.sql.exec("SELECT granted_at FROM account_promotions WHERE telegram_id=?", session.telegram_id).toArray()[0];
-      const existing = this.ctx.storage.sql.exec("SELECT data_json,updated_at FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
-      // The promotion is a server-owned, one-time grant. Never import profile
-      // state, currency, skins, or titles from the caller.
-      let profile = {};
-      if (existing) {
-        try { profile = JSON.parse(existing.data_json || "{}"); } catch { profile = {}; }
-      }
-      if (!profile || typeof profile !== "object" || Array.isArray(profile)) profile = {};
-      if (!prior) {
-        profile.coins = Math.max(0, Number(profile.coins) || 0) + 100000;
-        this.recordEconomyTransaction(session.telegram_id,"legacy_promotion","coins",100000,profile.coins,{},Date.now());
-        profile.crystals = Math.max(0, Number(profile.crystals) || 0) + 100000;
-        this.recordEconomyTransaction(session.telegram_id,"legacy_promotion","crystals",100000,profile.crystals,{},Date.now());
-        profile.owned = [...new Set([...(Array.isArray(profile.owned) ? profile.owned : []), "pravosudie"])];
-        profile._existingPlayerGift = 1;
-        const now = Date.now(), data = JSON.stringify(profile);
-        this.ctx.storage.sql.exec("INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at", session.telegram_id, data, now);
-        this.ctx.storage.sql.exec("INSERT INTO account_promotions (telegram_id,granted_at) VALUES (?,?)", session.telegram_id, now);
-        return Response.json({ ok:true, eligible:true, granted:true, profile, updatedAt:now });
-      }
-      return Response.json({ ok:true, eligible:true, granted:false, profile, updatedAt:existing?.updated_at||0 });
+      const result = this.ctx.storage.transactionSync(() => {
+        const user = this.ctx.storage.sql.exec("SELECT created_at FROM users WHERE telegram_id=?", session.telegram_id).toArray()[0];
+        const cutoffRow = this.ctx.storage.sql.exec("SELECT value FROM app_meta WHERE key='existing_player_gift_cutoff'").toArray()[0];
+        const cutoff = Number(cutoffRow?.value) || 0;
+        if (!user || Number(user.created_at) >= cutoff) return { ok:true, eligible:false };
+        const prior = this.ctx.storage.sql.exec("SELECT granted_at FROM account_promotions WHERE telegram_id=?", session.telegram_id).toArray()[0];
+        const existing = this.ctx.storage.sql.exec("SELECT data_json,updated_at FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+        // The promotion is a server-owned, one-time grant. Never import profile
+        // state, currency, skins, or titles from the caller.
+        let profile = {};
+        if (existing) {
+          try { profile = JSON.parse(existing.data_json || "{}"); } catch { profile = {}; }
+        }
+        if (!profile || typeof profile !== "object" || Array.isArray(profile)) profile = {};
+        if (!prior) {
+          const now = Date.now();
+          profile.coins = Math.max(0, Number(profile.coins) || 0) + 100000;
+          this.recordEconomyTransaction(session.telegram_id,"legacy_promotion","coins",100000,profile.coins,{},now);
+          profile.crystals = Math.max(0, Number(profile.crystals) || 0) + 100000;
+          this.recordEconomyTransaction(session.telegram_id,"legacy_promotion","crystals",100000,profile.crystals,{},now);
+          profile.owned = [...new Set([...(Array.isArray(profile.owned) ? profile.owned : []), "pravosudie"])];
+          profile._existingPlayerGift = 1;
+          const data = JSON.stringify(profile);
+          this.ctx.storage.sql.exec("INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at", session.telegram_id, data, now);
+          this.ctx.storage.sql.exec("INSERT INTO account_promotions (telegram_id,granted_at) VALUES (?,?)", session.telegram_id, now);
+          return { ok:true, eligible:true, granted:true, profile, updatedAt:now };
+        }
+        return { ok:true, eligible:true, granted:false, profile, updatedAt:existing?.updated_at||0 };
+      });
+      return Response.json(result);
     }
     if (url.pathname === "/profile" && request.method === "GET") {
       const row = this.ctx.storage.sql.exec("SELECT data_json, updated_at FROM profiles WHERE telegram_id = ?", session.telegram_id).toArray()[0];
