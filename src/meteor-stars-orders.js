@@ -217,9 +217,9 @@ export function refundMeteorPayment(storage, { payload, message, now = Date.now(
     }
     const chargeId = String(refund.telegram_payment_charge_id ?? "");
     if (!chargeId || chargeId.length > 256) return { ok: false, reason: "charge_id_missing" };
+    if (order.telegramPaymentChargeId !== chargeId) return { ok: false, reason: "charge_mismatch" };
     if (order.status === "refunded") return { ok: true, duplicate: true, debited: 0 };
     if (order.status !== "settled") return { ok: false, reason: "order_not_settled" };
-    if (order.telegramPaymentChargeId !== chargeId) return { ok: false, reason: "charge_mismatch" };
 
     const prior = storage.sql.exec(
       "SELECT id FROM meteor_transactions WHERE provider=? AND provider_charge_id=?",

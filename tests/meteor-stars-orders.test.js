@@ -234,6 +234,13 @@ test("refunds debited Meteors and clamps at zero when they were already spent", 
   assert.equal(storage.sql.wallets.get(USER).balance, 0);
   assert.equal(findMeteorOrderByPayload(storage, order.payload).status, "refunded");
   assert.deepEqual(refundMeteorPayment(storage, { payload: order.payload, message: refundMessage }), { ok: true, duplicate: true, debited: 0 });
+  const forgedRefund = {
+    ...refundMessage,
+    refunded_payment: { ...refundMessage.refunded_payment, telegram_payment_charge_id: "different-charge" },
+  };
+  assert.deepEqual(refundMeteorPayment(storage, { payload: order.payload, message: forgedRefund }), {
+    ok: false, reason: "charge_mismatch",
+  });
 
   const second = newOrder(storage, "meteor_10");
   settleMeteorPayment(storage, { payload: second.payload, message: payment(second, { telegram_payment_charge_id: "prod-charge-2" }) });

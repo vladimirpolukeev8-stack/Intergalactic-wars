@@ -24,6 +24,7 @@ export function validateMeteorStarsPreCheckout(query, expectedOrder) {
   if (!query || typeof query !== "object" || !expectedOrder || typeof expectedOrder !== "object") {
     return { ok: false, reason: "invalid_request" };
   }
+  if (expectedOrder.status !== "pending") return { ok: false, reason: "order_not_pending" };
   if (typeof query.id !== "string" || query.id.length < 1 || query.id.length > 128) {
     return { ok: false, reason: "invalid_query_id" };
   }

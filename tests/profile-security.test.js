@@ -72,3 +72,36 @@ test("client hero upgrades call the server and apply the returned profile", () =
   assert.match(client, /api\/economy\/hero-upgrade/);
   assert.match(client, /Once authenticated, the server snapshot is the only source of progression/);
 });
+
+test("economy changes persist profile and ledger atomically", () => {
+  const start = server.indexOf('if (url.pathname === "/economy/hero-upgrade" && request.method === "POST")');
+  const end = server.indexOf('if (url.pathname === "/profile" && request.method === "PUT")', start);
+  const route = server.slice(start, end);
+  assert.match(route, /recordEconomyTransaction\(session\.telegram_id,"hero_upgrade","coins",-cost/);
+  assert.match(route, /transactionSync\(\(\) =>/);
+  const seasonStart = server.indexOf("grantSeasonReward(userId, now)");
+  const seasonEnd = server.indexOf("async fetch(request)", seasonStart);
+  assert.match(server.slice(seasonStart, seasonEnd), /transactionSync\(\(\) => \{[\s\S]*recordEconomyTransaction/);
+});
+
+test("catalogue lookups reject inherited object properties", () => {
+  assert.match(server, /hasOwnProperty\.call\(SERVER_HERO_RARITY, heroId\)/);
+  assert.match(server, /hasOwnProperty\.call\(SERVER_PROFILE_FRAMES, frameId\)/);
+  assert.match(server, /hasOwnProperty\.call\(SERVER_SKIN_CATALOG, skinId\)/);
+});
+
+test("special reference grant is gated by immutable Telegram ID, not username", () => {
+  assert.match(server, /REFERENCE_ACCOUNT_TELEGRAM_ID/);
+  assert.doesNotMatch(server, /user\.username\s*\|\|\s*""\)\.toLowerCase\(\)\s*===\s*"ostonovite"/);
+});
+
+test("public request boundaries use bounded JSON parsing and Telegram initData rejects duplicate keys", () => {
+  assert.match(server, /readJsonBody\(request, 16 \* 1024\)/);
+  assert.match(server, /readJsonBody\(request, 64 \* 1024\)/);
+  assert.match(server, /const seenKeys = new Set\(\)/);
+  assert.match(server, /Duplicate Telegram initData parameter/);
+  const apiStart = server.indexOf('if (url.pathname === "/api/profile" && request.method === "PUT")');
+  const apiRoute = server.slice(apiStart, apiStart + 360);
+  assert.match(apiRoute, /PROFILE_WRITE_DISABLED/);
+  assert.match(apiRoute, /status: 403/);
+});
