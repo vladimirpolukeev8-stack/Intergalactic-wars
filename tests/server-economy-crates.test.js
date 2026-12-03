@@ -36,8 +36,8 @@ test("profile frame purchases and equip actions require server-owned state", () 
 test("character crate preserves the configured secret drop and pity distribution", () => {
   assert.match(source, /const secretDrop = randomUnit\(\) < 0\.003/);
   assert.match(source, /secretDrop \? 6 : roll < 49\.7 \? 1 : roll < 84\.7 \? 2 : roll < 94\.7 \? 3 : roll < 98\.7 \? 4 : 5/);
-  assert.match(source, /if \(profile\.sinceLeg >= 50\) rarity = 4/);
-  assert.match(source, /profile\.sinceEpic >= 15 && rarity < 3/);
+  assert.match(source, /applyCharacterCratePity\(rolledRarity, profile\.sinceEpic, profile\.sinceLeg\)/);
+  assert.match(source, /if \(rarity !== 6\)/);
 });
 test("crate reward events still refresh achievement and task checks", () => {
   assert.match(client, /async function summon\(n\)[\s\S]{0,800}updateTaskProgress\("summon"\)/);
@@ -71,4 +71,14 @@ test("every economy API proxy strips a Bearer prefix correctly", () => {
     const snippet = source.slice(start, start + 650);
     assert.match(snippet, /replace\(\/\^Bearer\\s\+\/i/);
   }
+});
+
+test("pity helper is imported and UI retries re-enable the upgrade button", () => {
+  assert.match(source, /import \{ applyCharacterCratePity \} from "\.\/character-crate-rules\.js"/);
+  const start = client.indexOf('document.querySelectorAll("[data-upgrade]")');
+  const end = client.indexOf('const resetUp', start);
+  const handler = client.slice(start, end);
+  assert.match(handler, /try \{/);
+  assert.match(handler, /finally \{/);
+  assert.match(handler, /if \(b\.isConnected\) b\.disabled = false/);
 });
