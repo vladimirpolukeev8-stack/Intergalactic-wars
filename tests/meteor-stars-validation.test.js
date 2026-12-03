@@ -10,6 +10,7 @@ const order = {
   telegramId: "123456789",
   starsAmount: 75,
   payload: "meteor-test-order-001",
+  status: "pending",
 };
 
 test("accepts a matching XTR pre-checkout query", () => {
@@ -109,5 +110,20 @@ test("rejects forged identity and malformed Telegram payment structures", () => 
   ];
   for (const update of invalidUpdates) {
     assert.equal(normalizeMeteorStarsSuccessfulPayment(update, order).ok, false);
+  }
+});
+
+test("rejects pre-checkout for orders that are no longer pending", () => {
+  const query = {
+    id: "query-closed",
+    from: { id: 123456789 },
+    currency: "XTR",
+    total_amount: 75,
+    invoice_payload: order.payload,
+  };
+  for (const status of ["settled", "refunded", "cancelled"]) {
+    assert.deepEqual(validateMeteorStarsPreCheckout(query, { ...order, status }), {
+      ok: false, reason: "order_not_pending",
+    });
   }
 });
