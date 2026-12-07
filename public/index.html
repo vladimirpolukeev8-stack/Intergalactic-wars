@@ -969,63 +969,2021 @@ body.gfx-low #igwAmbientVideo{display:none!important}
 body.gfx-low .glass,body.gfx-low #sidebar,body.gfx-low #topbar,body.gfx-low #tabbar,body.gfx-low #modal,body.gfx-low .bootCard{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.gfx-low .glass,body.gfx-low #sidebar,body.gfx-low #topbar,body.gfx-low #tabbar{background:rgba(10,12,24,.92)!important}
 
+
+/* ==========================================================================
+   ЧИСТЫЙ КОСМИЧЕСКИЙ ФОН (#igwBgCanvas) + WARP-ЗАСТАВКА БЕЗ ЗАТЕМНЕНИЯ И БЛЮРА
+   ========================================================================== */
+#igwBgCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  display: block;
+}
+body.in-battle #igwBgCanvas {
+  display: none !important;
+}
+/* Скрываем 3D-холст Three.js вне боя, чтобы серая сцена menuG никогда не перекрывала фон! */
+body:not(.in-battle) > canvas:not(#igwBgCanvas) {
+  display: none !important;
+}
+
+/* Жёсткая защита от мелькания размытого экрана управления (#scr-boot) с 0-й миллисекунды! */
+body.igw-booting #sidebar,
+body.igw-booting #main,
+body.igw-booting #tabbar,
+body.igw-booting #scr-boot {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+/* Пока открыто меню выбора управления (#scr-boot.on), прячем задний каркас, чтобы не просвечивал призраком */
+body.igw-boot-menu #sidebar,
+body.igw-boot-menu #main,
+body.igw-boot-menu #tabbar,
+body:has(#scr-boot.on) #sidebar,
+body:has(#scr-boot.on) #main,
+body:has(#scr-boot.on) #tabbar {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.igw-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 250000;
+  background:
+    radial-gradient(640px 420px at 50% 44%, rgba(255, 59, 92, .16) 0%, rgba(44, 229, 255, .09) 42%, rgba(4, 6, 13, 0) 72%),
+    #03050B;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  opacity: 1;
+  transform: scale(1);
+}
+.igw-splash-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.igw-splash-flare {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 160px;
+  height: 160px;
+  margin: -80px 0 0 -80px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  border: 2px solid rgba(255, 228, 230, .85);
+  background: radial-gradient(circle, rgba(255,255,255,.65) 0%, rgba(255,184,48,.35) 32%, rgba(255,59,92,.18) 60%, transparent 74%);
+  box-shadow: 0 0 60px rgba(255, 59, 92, .65), 0 0 90px rgba(44, 229, 255, .45);
+}
+.igw-splash-core {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px;
+  margin-top: -2vh;
+  text-align: center;
+}
+.igw-splash-crest-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  animation: igw-crest-in 0.55s cubic-bezier(.22, 1, .36, 1) both;
+}
+.igw-splash-crest {
+  overflow: visible;
+  filter: drop-shadow(0 0 24px rgba(255, 59, 92, .45)) drop-shadow(0 0 36px rgba(44, 229, 255, .25));
+}
+.igw-ring-outer {
+  fill: none;
+  stroke: rgba(44, 229, 255, .32);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 7;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: igw-sp-spin 18s linear infinite;
+}
+.igw-ring-arc {
+  fill: none;
+  stroke: #FF3B5C;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 110 110;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: igw-sp-spin-rev 8s linear infinite;
+}
+.igw-ring-inner {
+  fill: none;
+  stroke: rgba(255, 184, 48, .55);
+  stroke-width: 1.4;
+  stroke-dasharray: 18 10;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: igw-sp-spin 11s linear infinite;
+}
+.igw-crosshair line {
+  stroke: rgba(226, 232, 240, .42);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.igw-core-aura {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: igw-sp-pulse 1.6s ease-in-out infinite alternate;
+}
+.igw-star-diag {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: .9;
+  animation: igw-sp-pulse 1.8s ease-in-out 0.2s infinite alternate;
+}
+.igw-star-prime {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 12px rgba(255, 184, 48, .75));
+}
+.igw-core-dot {
+  filter: drop-shadow(0 0 10px #FFFFFF);
+}
+
+.igw-splash-kicker {
+  font: 800 10.5px/1 'Manrope', sans-serif;
+  letter-spacing: .38em;
+  text-indent: .38em;
+  color: #2CE5FF;
+  text-transform: uppercase;
+  animation: igw-text-up 0.45s ease-out 0.12s both;
+}
+.igw-splash-title {
+  font: 800 clamp(24px, 5vw, 38px)/1.12 'Unbounded', sans-serif;
+  color: #FFFFFF;
+  letter-spacing: .16em;
+  text-indent: .16em;
+  text-shadow: 0 4px 28px rgba(255, 59, 92, .45);
+  animation: igw-text-up 0.5s cubic-bezier(.22, 1, .36, 1) 0.18s both;
+}
+.igw-splash-title em {
+  font-style: normal;
+  background: linear-gradient(135deg, #FFB830 0%, #FF3B5C 52%, #2CE5FF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.igw-splash-loader {
+  width: min(340px, 84vw);
+  margin-top: 16px;
+  animation: igw-text-up 0.45s ease-out 0.24s both;
+}
+.igw-splash-bar {
+  height: 7px;
+  width: 100%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 11px, rgba(255,255,255,.045) 11px 12px),
+    rgba(6, 9, 17, .94);
+  border: 1px solid rgba(255, 59, 92, .34);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.85);
+  overflow: hidden;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+.igw-splash-bar i {
+  position: relative;
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #881337 0%, #BE123C 52%, #FF3B5C 100%);
+  box-shadow: 0 0 12px rgba(255, 59, 92, .55);
+  transition: width 0.1s ease-out;
+}
+.igw-splash-bar i::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #FFE4E6;
+  box-shadow: 0 0 8px #FF3B5C;
+}
+.igw-splash-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+  font: 700 10px/1.2 'Manrope', sans-serif;
+  letter-spacing: .12em;
+  color: #CBD5E1;
+  text-transform: uppercase;
+}
+.igw-splash-meta b {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 10.5px;
+  color: #FFB830;
+}
+
+/* Яркий чистый варп-выход за 360 мс — НИКАКОГО чёрного затемнения и НИКАКОГО блюра! */
+.igw-splash.ignite {
+  pointer-events: none;
+  transition: opacity 0.36s cubic-bezier(.22, 1, .36, 1), transform 0.38s cubic-bezier(.22, 1, .36, 1);
+  opacity: 0;
+  transform: scale(1.06);
+}
+.igw-splash.ignite .igw-splash-flare {
+  animation: igw-flare-burst 0.38s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+.igw-splash.ignite .igw-splash-core {
+  transition: transform 0.36s cubic-bezier(.22, 1, .36, 1), opacity 0.28s ease-out;
+  transform: scale(1.12);
+  opacity: 0;
+}
+
+@keyframes igw-crest-in { from { opacity: 0; transform: scale(0.84); } to { opacity: 1; transform: scale(1); } }
+@keyframes igw-text-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes igw-sp-spin { to { transform: rotate(360deg); } }
+@keyframes igw-sp-spin-rev { to { transform: rotate(-360deg); } }
+@keyframes igw-sp-pulse { from { opacity: .72; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes igw-flare-burst { 0% { opacity: .95; transform: scale(.5); } 100% { opacity: 0; transform: scale(4.2); } }
+
+/* Чистый микро-вход вкладок БЕЗ анимации opacity < 1 на родителе (убирает баг мигания блюра в Chromium!) */
+.screen {
+  animation: igwScrSlide 0.16s cubic-bezier(.22, 1, .36, 1) !important;
+}
+@keyframes igwScrSlide {
+  from { transform: translateY(6px); }
+  to   { transform: none; }
+}
+
+/* ==========================================================================
+   БАЛАНС 70 / 20 / 10 — СОЧНЫЙ И ЧЁТКИЙ ИГРОВОЙ ИНТЕРФЕЙС:
+   - Плотные тёмно-обсидиановые панели (90–94%) без размытых цветных пятен под вкладками!
+   - Сочные семантические акценты: Рубин (#FF3B5C), Циан (#2CE5FF),
+     Янтарное Золото (#FFB830), Изумруд (#2EE59D), Аметист (#B56AFF).
+   ========================================================================== */
+:root,
+body,
+body.cosmic-screen {
+  --igw-crimson: #D91E45;
+  --igw-crimson-hi: #FF3B5C;
+  --igw-crimson-lo: #8C112D;
+  --igw-crimson-soft: rgba(255, 59, 92, .18);
+  --igw-crimson-glow: rgba(255, 59, 92, .38);
+
+  --igw-cobalt: #2563EB;
+  --igw-cobalt-hi: #2CE5FF;
+  --igw-cobalt-lo: #1D4ED8;
+  --igw-cobalt-soft: rgba(44, 229, 255, .15);
+  --igw-cobalt-glow: rgba(44, 229, 255, .32);
+
+  --igw-gold: #FFB830;
+  --igw-gold-soft: rgba(255, 184, 48, .16);
+  --igw-emerald: #2EE59D;
+  --igw-emerald-soft: rgba(46, 229, 157, .16);
+  --igw-amethyst: #B56AFF;
+  --igw-amethyst-soft: rgba(181, 106, 255, .18);
+
+  --void: #04060D;
+  --bg: #04060D;
+  --line: rgba(148, 178, 224, .19);
+  --line-strong: rgba(44, 229, 255, .44);
+  --line-crimson: rgba(255, 59, 92, .52);
+
+  --text: #F4F7FC;
+  --steel: #B2C3DB;
+  --muted: #7C8FA9;
+
+  --acc: #FF3B5C;
+  --acc2: #FFB830;
+  --accSoft: rgba(255, 59, 92, .16);
+  --good: #2EE59D;
+  --danger: #FF4255;
+
+  --r1: #94A3B8;
+  --r2: #2CE5FF;
+  --r3: #B56AFF;
+  --r4: #FFB830;
+  --r5: #FF3B5C;
+  --r6: #FF2E93;
+
+  --cut: 11px;
+  --rad: 0px;
+  /* Полупрозрачное тёмное стекло (80–85%) БЕЗ backdrop-filter, чтобы Планета светилась сзади и никогда не прыгала/не мылилась! */
+  --glassBg: linear-gradient(160deg, rgba(14, 20, 36, .80), rgba(7, 10, 19, .85));
+  --glassSh: 0 18px 44px -24px rgba(0, 0, 0, .90), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+
+/* Палитра 2: «КРАСНО-ЗОЛОТОЙ ШТУРМ» */
+html[data-igw-accent="crimson-only"],
+html[data-igw-accent="crimson-only"] body,
+html[data-igw-accent="crimson-only"] body.cosmic-screen {
+  --igw-cobalt: #D97706;
+  --igw-cobalt-hi: #FFB830;
+  --igw-cobalt-lo: #92400E;
+  --igw-cobalt-soft: rgba(255, 184, 48, .15);
+  --igw-cobalt-glow: rgba(255, 184, 48, .30);
+  --line: rgba(255, 200, 175, .17);
+  --line-strong: rgba(255, 184, 48, .45);
+  --steel: #CBB8BE;
+  --muted: #907B82;
+  --glassBg: linear-gradient(160deg, rgba(24, 14, 20, .81), rgba(9, 6, 10, .86));
+}
+
+body,
+body.cosmic-screen {
+  background: var(--void) !important;
+  color: var(--text) !important;
+}
+body.cosmic-screen::before {
+  display: none !important;
+}
+#gm-grain {
+  position: fixed;
+  top: -100%;
+  left: -100%;
+  width: 300%;
+  height: 300%;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: .026;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>");
+  animation: gmGrain 1.2s steps(4) infinite;
+  will-change: transform;
+}
+@keyframes gmGrain {
+  0%   { transform: translate(0,0); }
+  25%  { transform: translate(-3%,2%); }
+  50%  { transform: translate(2%,-4%); }
+  75%  { transform: translate(-5%,3%); }
+  100% { transform: translate(0,0); }
+}
+@keyframes gmSweep {
+  to { transform: translateX(480px) skewX(-18deg); }
+}
+
+/* --- Скроллбары --- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--igw-crimson-hi) rgba(8,11,18,.6) !important;
+}
+*::-webkit-scrollbar-track { background: rgba(8, 11, 18, .6) !important; border-radius: 0 !important; }
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--igw-crimson-hi), var(--igw-cobalt-hi)) !important;
+  border-radius: 0 !important;
+}
+
+/* --- МЕНЮШКА ВХОДА (#scr-boot) — ЧЁТКАЯ КОМАНДНАЯ ПАЛУБА ПОВЕРХ ЖИВОГО КОСМОСА --- */
+#scr-boot {
+  z-index: 90 !important;
+  padding: 20px !important;
+  background:
+    radial-gradient(680px 380px at 50% 36%, rgba(255, 59, 92, .14), rgba(44, 229, 255, .06) 48%, transparent 72%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation: none !important;
+}
+.bootDeck {
+  width: min(500px, 94vw);
+  padding: clamp(22px, 4vw, 34px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  background:
+    radial-gradient(460px 200px at 50% 0%, rgba(255, 59, 92, .20), transparent 68%),
+    linear-gradient(165deg, rgba(14, 20, 36, .92), rgba(7, 10, 19, .96));
+  border: 1px solid rgba(255, 59, 92, .42);
+  box-shadow: 0 28px 70px -24px rgba(0, 0, 0, .92), inset 0 1px 0 rgba(255, 255, 255, .14);
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+}
+.bootBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  background: rgba(44, 229, 255, .10);
+  border: 1px solid rgba(44, 229, 255, .36);
+  color: var(--igw-cobalt-hi);
+  font: 800 10px 'Manrope', sans-serif;
+  letter-spacing: 2.6px;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.bootBadge span { color: #FFB830; }
+#scr-boot h1 {
+  font-size: clamp(24px, 5vw, 36px) !important;
+  letter-spacing: 3.5px !important;
+  color: #FFFFFF !important;
+  text-shadow: 0 4px 26px rgba(255, 59, 92, .38) !important;
+  margin-top: 2px !important;
+}
+#scr-boot h1 span {
+  background: linear-gradient(135deg, #FFB830 0%, #FF3B5C 52%, var(--igw-cobalt-hi) 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  filter: drop-shadow(0 2px 16px rgba(255, 59, 92, .40)) !important;
+}
+#scr-boot .bsub {
+  color: var(--steel) !important;
+  letter-spacing: 2px !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  margin-bottom: 8px !important;
+}
+.bootCardsWrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+#scr-boot .bootCard {
+  width: 100% !important;
+  padding: 16px 18px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  background: linear-gradient(145deg, rgba(22, 31, 54, .88), rgba(11, 16, 29, .94)) !important;
+  border: 1px solid var(--line) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, background .16s ease !important;
+}
+.bootIconBox {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, rgba(255, 59, 92, .22), rgba(44, 229, 255, .14));
+  border: 1px solid rgba(255, 184, 48, .45);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.bootCard svg {
+  width: 25px !important;
+  height: 25px !important;
+  color: #FFB830 !important;
+  filter: drop-shadow(0 0 8px rgba(255, 184, 48, .5)) !important;
+}
+.bootCardText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.bootCard b { color: #FFFFFF !important; font-size: 13.5px !important; margin: 0 !important; }
+.bootCardText span { color: var(--steel) !important; font-size: 11.5px !important; line-height: 1.45 !important; }
+.bootGoArrow {
+  flex: 0 0 auto;
+  font-size: 18px;
+  color: var(--igw-crimson-hi);
+  transition: transform .16s ease, color .16s ease;
+}
+#scr-boot .bootCard:hover,
+#scr-boot .bootCard.last {
+  border-color: var(--line-crimson) !important;
+  background: linear-gradient(145deg, rgba(255, 59, 92, .24), rgba(18, 25, 44, .95)) !important;
+  box-shadow: 0 0 0 1px rgba(255, 59, 92, .25), 0 14px 34px -14px rgba(255, 59, 92, .52) !important;
+  transform: translateY(-2px);
+}
+#scr-boot .bootCard:hover .bootGoArrow,
+#scr-boot .bootCard.last .bootGoArrow {
+  color: #FFB830;
+  transform: translateX(3px);
+}
+#bootHint {
+  min-height: 18px;
+  font-size: 11px !important;
+  color: var(--igw-cobalt-hi) !important;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* --- Каркас: Sidebar, Topbar, Tabbar (полупрозрачное стекло поверх живого космоса) --- */
+#sidebar,
+body.cosmic-screen #sidebar {
+  background: linear-gradient(180deg, rgba(13, 18, 32, .80), rgba(6, 9, 17, .88)) !important;
+  border-right: 1px solid var(--line) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+}
+html[data-igw-accent="crimson-only"] #sidebar {
+  background: linear-gradient(180deg, rgba(22, 12, 17, .82), rgba(9, 6, 9, .90)) !important;
+}
+.brand .logo,
+body.cosmic-screen .brand .logo {
+  --cut: 9px;
+  border-radius: 0 !important;
+  background: linear-gradient(135deg, #FFB830 0%, #FF3B5C 58%, #9F1239 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 22px -4px rgba(255, 59, 92, .7), inset 0 1px 0 rgba(255,255,255,.42) !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.brand b {
+  background: linear-gradient(90deg, #FFFFFF 0%, #FFE4E6 55%, var(--igw-cobalt-hi) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.brand small { color: var(--igw-cobalt-hi) !important; opacity: .82; }
+.sbFoot { color: var(--muted) !important; }
+
+#topbar,
+body.cosmic-screen #topbar {
+  height: 68px !important;
+  background: linear-gradient(180deg, rgba(11, 16, 28, .80), rgba(7, 10, 19, .72)) !important;
+  border-bottom: 1px solid var(--line) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+}
+
+/* --- СОЧНЫЕ СЕМАНТИЧЕСКИЕ ЧИПЫ ВАЛЮТ В ТОПБАРЕ (Золото / Циан / Рубин / Изумруд) --- */
+.chip,
+body.cosmic-screen .chip {
+  --cut: 7px;
+  border-radius: 0 !important;
+  padding: 8px 13px !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+/* Монеты — Золотой Янтарь */
+.cur > .chip:first-child {
+  background: linear-gradient(135deg, rgba(255, 184, 48, .18), rgba(14, 19, 32, .86)) !important;
+  border: 1px solid rgba(255, 184, 48, .42) !important;
+  color: #FFF3D1 !important;
+}
+.cur > .chip:first-child svg {
+  color: #FFB830 !important;
+  filter: drop-shadow(0 0 7px rgba(255, 184, 48, .65)) !important;
+}
+/* Кристаллы — Ледяной Циан / Сапфир */
+.chip.gem {
+  background: linear-gradient(135deg, rgba(44, 229, 255, .17), rgba(12, 20, 36, .86)) !important;
+  border: 1px solid rgba(44, 229, 255, .42) !important;
+  color: #E0FBFF !important;
+}
+.chip.gem svg {
+  color: #2CE5FF !important;
+  filter: drop-shadow(0 0 7px rgba(44, 229, 255, .65)) !important;
+}
+/* Метеоры — Рубиново-Огненный */
+.chip.meteor {
+  background: linear-gradient(135deg, rgba(255, 59, 92, .20), rgba(255, 138, 61, .12), rgba(16, 15, 28, .88)) !important;
+  border: 1px solid rgba(255, 95, 105, .48) !important;
+  color: #FFE4E6 !important;
+}
+/* Рейтинг MMR — Изумрудно-Золотой щит */
+.chip.rate {
+  background: linear-gradient(135deg, rgba(46, 229, 157, .16), rgba(12, 22, 32, .86)) !important;
+  border: 1px solid rgba(46, 229, 157, .40) !important;
+  color: #D6FFF0 !important;
+}
+.chip.rate svg {
+  color: #2EE59D !important;
+  filter: drop-shadow(0 0 7px rgba(46, 229, 157, .6)) !important;
+}
+
+/* Кнопки справа сверху: Смена Фона, Магазин Метеоров, Настройки */
+.bgSceneQuickBtn {
+  border-color: rgba(181, 106, 255, .48) !important;
+  background: linear-gradient(135deg, rgba(181, 106, 255, .24), rgba(14, 18, 34, .88)) !important;
+}
+.bgSceneQuickBtn svg {
+  color: #D8B4FE !important;
+  filter: drop-shadow(0 0 7px rgba(181, 106, 255, .65)) !important;
+}
+.meteorShopBtn {
+  border-color: rgba(255, 184, 48, .50) !important;
+  background: linear-gradient(135deg, rgba(255, 59, 92, .28), rgba(255, 184, 48, .16), rgba(15, 20, 34, .90)) !important;
+}
+.meteorShopBtn svg {
+  color: #FFD166 !important;
+  filter: drop-shadow(0 0 7px rgba(255, 184, 48, .65)) !important;
+}
+.settingsGear {
+  border-color: var(--line-strong) !important;
+  background: linear-gradient(135deg, var(--igw-cobalt-soft), rgba(14, 20, 34, .90)) !important;
+}
+.settingsGear svg { color: var(--igw-cobalt-hi) !important; }
+
+/* --- ПАНЕЛЬКА ПРОФИЛЯ СЛЕВА СВЕРХУ (.topProfileWrap) --- */
+.topProfileWrap {
+  --cut: 8px;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 9px !important;
+  height: 42px !important;
+  padding: 4px 12px 4px 4px !important;
+  background: linear-gradient(135deg, rgba(255, 59, 92, .16), rgba(20, 28, 48, .88)) !important;
+  border: 1px solid var(--line-crimson) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 6px 18px -10px var(--igw-crimson-glow) !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  cursor: pointer;
+  transition: border-color .16s, box-shadow .16s;
+}
+.topProfileWrap:hover {
+  border-color: #FFB830 !important;
+  box-shadow: 0 6px 20px -8px rgba(255, 184, 48, .45) !important;
+}
+.topProfileButton {
+  --cut: 6px;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 2px !important;
+  flex: 0 0 32px !important;
+  border-radius: 0 !important;
+  background: linear-gradient(135deg, rgba(255,59,92,.35), rgba(44,229,255,.28)) !important;
+  border: 1px solid rgba(255, 184, 48, .55) !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.topProfileAvatar {
+  font-size: 14px !important;
+  border-radius: 0 !important;
+  background: #0B101C !important;
+  color: #FFB830 !important;
+}
+.topProfileMeta {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  line-height: 1.1 !important;
+}
+.topProfileMeta span:first-child {
+  font: 800 10px 'Unbounded', sans-serif !important;
+  color: #FFFFFF !important;
+}
+.topProfileMeta span:last-child {
+  font: 800 8.5px 'Manrope', sans-serif !important;
+  letter-spacing: .6px !important;
+  color: #FFB830 !important;
+  text-transform: uppercase;
+}
+@media (max-width: 520px) {
+  #topbar,
+  body.cosmic-screen #topbar { height: 60px !important; padding: 0 10px !important; }
+  .topProfileWrap { height: 36px !important; padding: 3px 8px 3px 3px !important; gap: 6px !important; }
+  .topProfileButton { width: 28px !important; height: 28px !important; flex: 0 0 28px !important; }
+  .topProfileMeta span:first-child { font-size: 8.5px !important; }
+  .topProfileMeta span:last-child { font-size: 7.5px !important; }
+}
+
+/* --- Иконка Метеора и карточки Магазина Метеоров в Звёздах --- */
+.meteorIconWrap { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; }
+.igwMeteorSvg { display: block; overflow: visible; filter: drop-shadow(0 0 7px rgba(255, 90, 60, .65)); }
+.meteorHeroBanner {
+  background:
+    radial-gradient(480px 200px at 0% 0%, rgba(255, 59, 92, .26), transparent 65%),
+    radial-gradient(420px 200px at 100% 100%, rgba(255, 184, 48, .18), transparent 65%),
+    var(--glassBg) !important;
+  border-color: rgba(255, 140, 80, .45) !important;
+}
+.meteorPackCard {
+  background:
+    radial-gradient(240px 140px at 50% 0%, rgba(255, 59, 92, .18), transparent 70%),
+    var(--glassBg) !important;
+}
+.meteorCardIcon,
+.meteorHeroIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto;
+  background: radial-gradient(circle, rgba(255,90,60,.26), rgba(255,184,48,.10) 70%);
+  border: 1px solid rgba(255, 140, 85, .52);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.meteorHeroIcon { margin: 0; flex: 0 0 54px; }
+.meteorStarsPrice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 12px auto 2px;
+  padding: 6px 14px;
+  background: rgba(255, 184, 48, .14);
+  border: 1px solid rgba(255, 184, 48, .48);
+  color: #FFE58F;
+  font: 800 14px 'Unbounded', sans-serif;
+  letter-spacing: .8px;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+/* --- Модальное окно Рамок Профиля --- */
+.profileFramesModal { position: relative; }
+.profileFramesHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.modalCloseBtn { flex: 0 0 auto; padding: 8px 13px !important; font-size: 11px !important; color: #FFFFFF !important; border-color: var(--line-crimson) !important; }
+.clanModalClose { top: 4px !important; right: 4px !important; z-index: 10 !important; }
+
+#tabbar,
+body.cosmic-screen #tabbar {
+  background: rgba(8, 12, 22, .86) !important;
+  border-top: 1px solid var(--line) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+}
+
+/* --- Кнопки навигации (Сайдбар и Таббар) --- */
+#snav button,
+#tabbar button,
+body.cosmic-screen #snav button,
+body.cosmic-screen #tabbar button {
+  --cut: 8px;
+  border-radius: 0 !important;
+  background: rgba(16, 23, 40, .58) !important;
+  background-color: rgba(14, 20, 35, .62) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--steel) !important;
+  box-shadow: none !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+#tabbar button::before,
+#tabbar button::after { display: none !important; }
+#snav button span,
+#tabbar button span {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  color: inherit !important;
+  text-shadow: none !important;
+}
+#snav button svg,
+#tabbar button svg { color: var(--steel) !important; filter: none !important; }
+#snav button:hover,
+#tabbar button:hover {
+  color: #FFFFFF !important;
+  border-color: var(--line-strong) !important;
+  background: rgba(44, 229, 255, .13) !important;
+}
+#snav button.on,
+#tabbar button.on,
+body.cosmic-screen #snav button.on,
+body.cosmic-screen #tabbar button.on {
+  color: #FFFFFF !important;
+  background: linear-gradient(125deg, rgba(255, 59, 92, .32), rgba(255, 184, 48, .12) 60%, rgba(16, 22, 38, .88)) !important;
+  border-color: var(--line-crimson) !important;
+  box-shadow: inset 0 -2px 0 #FFB830, 0 8px 22px -12px var(--igw-crimson-glow) !important;
+}
+#snav button.on svg,
+#tabbar button.on svg {
+  color: #FFB830 !important;
+  filter: drop-shadow(0 0 8px rgba(255, 184, 48, .65)) !important;
+}
+#snav button.on::before,
+body.cosmic-screen .snav button.on::before {
+  background: linear-gradient(180deg, #FFB830, var(--igw-crimson-hi)) !important;
+  box-shadow: 0 0 12px var(--igw-crimson-hi) !important;
+  border-radius: 0 !important;
+}
+
+/* --- Заголовки экранов (.hRow h1) --- */
+.hRow > div:first-child h1 {
+  --cut: 9px;
+  border-radius: 0 !important;
+  border: 1px solid var(--line-crimson) !important;
+  background: linear-gradient(125deg, rgba(255, 59, 92, .22), rgba(16, 23, 40, .82) 62%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 10px 26px -16px rgba(255, 59, 92, .45) !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  color: #FFFFFF !important;
+}
+.hRow > div:first-child h1::before {
+  content: '◆' !important;
+  color: #FFB830 !important;
+  text-shadow: 0 0 12px rgba(255, 184, 48, .75) !important;
+}
+.hRow > div:first-child h1 em,
+body.cosmic-screen .hRow h1 em {
+  background: linear-gradient(135deg, #FFB830 0%, #FF3B5C 52%, var(--igw-cobalt-hi) 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  text-shadow: none !important;
+}
+
+/* --- Окна, Панели и Карточки (дышащее полупрозрачное стекло + световой объём!) --- */
+.glass,
+.card.glass,
+body.cosmic-screen .card.glass,
+body.cosmic-screen .taskCard,
+body.cosmic-screen .stage,
+body.cosmic-screen .rc,
+body.cosmic-screen .slot,
+body.cosmic-screen .detailStat,
+body.cosmic-screen .detailSkin,
+.stageCard,
+.taskCard,
+.achievementTile,
+.titleItem,
+.bootCard,
+.clanKpiCard,
+.clanCardRow,
+.clanMemberRow,
+.clanPodiumCard,
+.clanToolbar,
+.clanNavBar,
+.clanVisOption,
+.clanRoleChoice,
+.clanCustomRolesBox,
+.clanMmrBox,
+.clanLevelStrip,
+.clanAvatarUploadBox,
+.socialPanelCosmic,
+.socialPerson,
+.clanListRow,
+.friendDetail,
+.lobbyMember,
+.lobbyInfoCard,
+.lobbyModeChoice,
+.topBoardTab,
+.topBoardPerson,
+.profileFrameCard,
+.profileLevelProgress,
+.favoriteHero,
+.playerProfileRank,
+.clanModalMember,
+.heroProgress,
+#modal .box,
+#modal .box.clanDetailBox,
+#tutCard {
+  --cut: 11px;
+  border-radius: 0 !important;
+  background: var(--glassBg) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: var(--glassSh) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+
+/* 20% СМЫСЛОВЫЕ ГЕРОЙ-ЗОНЫ С СОБСТВЕННЫМ СВЕЧЕНИЕМ (Лобби, Призыв/Гача, Клан, Профиль) */
+.lobbyHero {
+  --cut: 13px;
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 59, 92, .45) !important;
+  background:
+    radial-gradient(560px 260px at 15% 0%, rgba(255, 59, 92, .22), transparent 65%),
+    radial-gradient(520px 260px at 88% 100%, var(--igw-cobalt-soft), transparent 62%),
+    linear-gradient(155deg, rgba(16, 23, 42, .91), rgba(8, 12, 22, .95)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+/* Витрина Призыва (Ящик персонажей — Золото+Рубин, Гарант — Аметист+Циан) */
+.gate,
+body.cosmic-screen .gate {
+  --cut: 13px;
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 184, 48, .48) !important;
+  background:
+    radial-gradient(520px 280px at 85% 0%, rgba(255, 184, 48, .20), transparent 62%),
+    radial-gradient(460px 260px at 10% 100%, rgba(255, 59, 92, .18), transparent 62%),
+    linear-gradient(155deg, rgba(20, 23, 42, .91), rgba(9, 12, 24, .95)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.profileHero.card.glass {
+  border-color: rgba(44, 229, 255, .40) !important;
+  background:
+    radial-gradient(500px 240px at 0% 0%, rgba(255, 59, 92, .20), transparent 62%),
+    radial-gradient(480px 240px at 100% 100%, var(--igw-cobalt-soft), transparent 62%),
+    var(--glassBg) !important;
+}
+
+/* Выделенные карточки */
+.rc.sel,
+.rc.main-character-card,
+.slot.main-character,
+.slot.team-slot-select.selected,
+.clanVisOption.active,
+.lobbyModeChoice.active,
+.topBoardTab.active {
+  border-color: rgba(255, 184, 48, .65) !important;
+  background: linear-gradient(155deg, rgba(255, 59, 92, .24), rgba(255, 184, 48, .10) 48%, rgba(16, 23, 40, .88)) !important;
+  box-shadow: inset 0 0 22px rgba(255, 184, 48, .12), 0 14px 32px -16px rgba(255, 59, 92, .48) !important;
+}
+.stageCard:hover,
+.rc:hover,
+.clanCardRow:hover,
+.clanMemberRow:hover,
+.clanPodiumCard:hover,
+.clanRoleChoice.current,
+.socialPerson.selectable:hover,
+.socialPerson.selectable.selected {
+  border-color: var(--line-strong) !important;
+  background: linear-gradient(160deg, var(--igw-cobalt-soft), rgba(15, 22, 38, .88) 70%) !important;
+  box-shadow: inset 0 0 20px var(--igw-cobalt-soft), 0 14px 30px -16px rgba(0,0,0,.85) !important;
+}
+
+/* ==========================================================================
+   ОТРЯД И БОЕЦ — СОЧНЫЕ ЦВЕТА РЕДКОСТИ ПО РАМКЕ И ПОД НОГАМИ БОЙЦОВ
+   ========================================================================== */
+.face {
+  border-radius: 0 !important;
+  border-color: color-mix(in srgb, var(--rc, #2CE5FF) 52%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+.rc.r4, .slot .face.r4 { border-color: rgba(255,184,48,.5) !important; }
+.face .rt {
+  background: var(--rc, var(--igw-crimson-hi)) !important;
+  box-shadow: 0 0 10px var(--rc, var(--igw-crimson-hi)) !important;
+}
+.pips i { background: rgba(255,255,255,.12) !important; }
+.pips.r1 i:nth-child(1)   { background: var(--r1) !important; }
+.pips.r2 i:nth-child(-n+2){ background: var(--r2) !important; box-shadow: 0 0 6px var(--r2) !important; }
+.pips.r3 i:nth-child(-n+3){ background: var(--r3) !important; box-shadow: 0 0 7px var(--r3) !important; }
+.pips.r4 i:nth-child(-n+4){ background: var(--r4) !important; box-shadow: 0 0 8px var(--r4) !important; }
+.pips.r5 i                { background: var(--r5) !important; box-shadow: 0 0 9px var(--r5) !important; }
+.pips.r6 i                { background: var(--r6) !important; box-shadow: 0 0 10px var(--r6) !important; }
+
+.slots { gap: 12px !important; }
+.slot {
+  height: 156px !important;
+  border: 1px solid var(--line-strong) !important;
+}
+.slot .face { position: absolute !important; inset: 0 !important; border: none !important; }
+.slot .face img {
+  object-fit: contain !important;
+  object-position: center 6px !important;
+  padding: 6px 10px 28px !important;
+}
+.slot .mainLabel {
+  top: 8px !important;
+  bottom: auto !important;
+  left: 10px !important;
+  right: auto !important;
+  padding: 3px 8px !important;
+  background: linear-gradient(135deg, #FFB830, #FF3B5C) !important;
+  color: #14060A !important;
+  font: 900 8px 'Manrope', sans-serif !important;
+  letter-spacing: 1px !important;
+  text-shadow: none !important;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+.slot .nm {
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  padding: 6px 8px !important;
+  background: linear-gradient(180deg, transparent, rgba(5, 8, 15, .90) 45%, rgba(5, 8, 15, .98)) !important;
+  color: #FFFFFF !important;
+  font-size: 11px !important;
+}
+.slot .rm {
+  --cut: 5px;
+  border-radius: 0 !important;
+  background: rgba(15, 20, 32, .90) !important;
+  border: 1px solid var(--line-crimson) !important;
+  color: #FDA4AF !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.slot .rm:hover { background: var(--igw-crimson-hi) !important; color: #FFFFFF !important; }
+
+.rc .face { width: 100% !important; height: 204px !important; border-bottom: 1px solid var(--line) !important; }
+.rc .face img { object-fit: contain !important; object-position: center bottom !important; padding: 8px 10px 4px !important; }
+.rc.sel::after {
+  border-radius: 0 !important;
+  background: linear-gradient(135deg, #FFB830, #FF3B5C) !important;
+  color: #16060A !important;
+  font-weight: 900 !important;
+  box-shadow: 0 4px 14px rgba(255, 59, 92, .6) !important;
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+}
+
+/* 3D-подиум персонажа (#scr-char) */
+.detailHero { align-items: start !important; }
+.detailViewer,
+body.cosmic-screen .detailViewer,
+.detailViewer.secretHeroViewer {
+  --cut: 12px;
+  position: sticky !important;
+  top: 12px !important;
+  height: 520px !important;
+  min-height: 520px !important;
+  max-height: 520px !important;
+  border-radius: 0 !important;
+  border: 1px solid var(--line-strong) !important;
+  background:
+    radial-gradient(65% 50% at 50% 34%, rgba(255, 59, 92, .22), transparent 66%),
+    radial-gradient(70% 45% at 50% 88%, var(--igw-cobalt-soft), transparent 65%),
+    linear-gradient(180deg, rgba(12, 18, 34, .88) 0%, rgba(6, 9, 18, .94) 100%) !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.detailMagicStage {
+  background:
+    radial-gradient(60% 48% at 50% 36%, rgba(255, 59, 92, .18), transparent 64%),
+    radial-gradient(65% 42% at 50% 86%, var(--igw-cobalt-soft), transparent 62%),
+    transparent !important;
+}
+.detailMagicStage .magicBack {
+  top: 38% !important;
+  width: min(72%, 340px) !important;
+  filter: hue-rotate(95deg) saturate(1.45) drop-shadow(0 0 14px var(--igw-cobalt-glow)) !important;
+  opacity: .74 !important;
+}
+.detailMagicStage .magicFloor {
+  bottom: 7% !important;
+  width: 86% !important;
+  filter: hue-rotate(75deg) saturate(1.5) drop-shadow(0 0 14px rgba(255, 59, 92, .45)) !important;
+  opacity: .88 !important;
+}
+@media (max-width: 760px) {
+  .detailViewer,
+  body.cosmic-screen .detailViewer,
+  .detailViewer.secretHeroViewer {
+    position: relative !important;
+    top: 0 !important;
+    height: 390px !important;
+    min-height: 390px !important;
+    max-height: 390px !important;
+  }
+  .slot { height: 128px !important; }
+}
+
+/* ==========================================================================
+   КНОПКИ: МАТОВЫЙ ОГНЕННЫЙ РУБИН + ИГРОВОЙ ОТКЛИК
+   ========================================================================== */
+.btn,
+.clanActionBtn,
+.iconBtn,
+.clanNavBtn,
+.tutBtns button,
+.clanModalClose {
+  --cut: 9px;
+  border-radius: 0 !important;
+  background: linear-gradient(180deg, rgba(32, 45, 74, .58), rgba(12, 17, 30, .86)) !important;
+  background-color: rgba(14, 20, 35, .82) !important;
+  border: 1px solid var(--line) !important;
+  color: #E2ECF8 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09) !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.btn:hover,
+.clanActionBtn:hover,
+.iconBtn:hover,
+.clanNavBtn:hover,
+.tutBtns button:hover,
+.clanModalClose:hover,
+body.cosmic-screen .btn:hover {
+  color: #FFFFFF !important;
+  border-color: var(--line-strong) !important;
+  background: linear-gradient(180deg, rgba(44, 229, 255, .22), rgba(16, 25, 46, .92)) !important;
+}
+
+/* Главная игровая кнопка — Матовый Рубин с тёплым коралловым верхним светом! */
+.btn.primary,
+body.cosmic-screen .btn.primary,
+.clanActionBtn.primary,
+.stageBattle,
+.tutBtns button.go,
+body.cosmic-screen .stagePager .btn.primary,
+.seg button.on,
+body.cosmic-screen .seg button.on {
+  --cut: 9px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 165, 145, .55) !important;
+  color: #FFFFFF !important;
+  background: linear-gradient(180deg, #FF4769 0%, #D91E45 50%, #961232 100%) !important;
+  background-color: #D91E45 !important;
+  box-shadow: 0 8px 24px -6px rgba(255, 59, 92, .68), inset 0 1px 0 rgba(255, 255, 255, .34) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .45) !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.btn.primary::after,
+.clanActionBtn.primary::after,
+.stageBattle::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 52px;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,.50), transparent);
+  transform: translateX(-180px) skewX(-18deg);
+  pointer-events: none;
+}
+@media (hover:hover) {
+  .btn.primary:hover::after,
+  .clanActionBtn.primary:hover::after,
+  .stageBattle:hover::after {
+    animation: gmSweep .7s ease;
+  }
+}
+.btn.primary:hover,
+body.cosmic-screen .btn.primary:hover,
+.clanActionBtn.primary:hover,
+.stageBattle:hover {
+  color: #FFFFFF !important;
+  filter: brightness(1.10) drop-shadow(0 0 16px rgba(255, 59, 92, .5)) !important;
+}
+
+/* Активные вкладки */
+.clanNavBtn.active,
+.taskTabs button.active,
+.clanTabs button.active,
+.socialHubTabs .btn.active,
+.clanFilterPills .btn.active {
+  color: #FFFFFF !important;
+  background: linear-gradient(135deg, rgba(255, 59, 92, .32), rgba(44, 229, 255, .18)) !important;
+  border-color: var(--line-crimson) !important;
+  box-shadow: inset 0 -2px 0 #FFB830, 0 6px 18px -10px var(--igw-crimson-glow) !important;
+}
+
+/* ==========================================================================
+   СОЦИУМ, КЛАНЫ, ЗАДАНИЯ И КАМПАНИЯ — ЖИВЫЕ ИГРОВЫЕ АКЦЕНТЫ
+   ========================================================================== */
+.clanCitadel {
+  --cut: 13px;
+  border-radius: 0 !important;
+  background:
+    radial-gradient(580px 260px at 12% -10%, rgba(255, 59, 92, .28), transparent 65%),
+    radial-gradient(520px 260px at 90% 110%, var(--igw-cobalt-soft), transparent 62%),
+    linear-gradient(160deg, rgba(18, 25, 45, .82), rgba(9, 13, 24, .88)) !important;
+  border: 1px solid var(--line-crimson) !important;
+  backdrop-filter: blur(16px) !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.clanCitadelHead { grid-template-columns: 88px minmax(0, 1fr) !important; gap: 16px !important; }
+.clanCitadelActions {
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  width: 100% !important;
+  padding-top: 4px !important;
+}
+.clanCitadelActions .clanActionBtn { flex: 1 1 150px !important; }
+.clanKpiGrid { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)) !important; }
+.clanPodiumGrid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important; }
+
+/* Топ-1 Золото, Топ-2 Сапфир, Топ-3 Рубин */
+.clanPodiumCard.rank-1,
+.clanCardRow.top-1,
+.clanMemberRow.role-leader {
+  border-color: rgba(255, 184, 48, .68) !important;
+  background: radial-gradient(125% 95% at 50% 0%, rgba(255, 184, 48, .24), rgba(16, 22, 38, .88) 72%) !important;
+}
+.clanPodiumCard.rank-2,
+.clanCardRow.top-2,
+.clanMemberRow.role-coleader {
+  border-color: rgba(44, 229, 255, .58) !important;
+  background: radial-gradient(125% 95% at 50% 0%, rgba(44, 229, 255, .20), rgba(14, 20, 36, .88) 72%) !important;
+}
+.clanPodiumCard.rank-3,
+.clanCardRow.top-3 {
+  border-color: rgba(255, 59, 92, .56) !important;
+  background: radial-gradient(125% 95% at 50% 0%, rgba(255, 59, 92, .22), rgba(18, 15, 30, .88) 72%) !important;
+}
+
+/* Изумрудный онлайн, Золотые награды и MMR */
+.socialOnline { color: #2EE59D !important; text-shadow: 0 0 8px rgba(46, 229, 157, .4); }
+.socialOnline.offline { color: var(--muted) !important; text-shadow: none; }
+.clanPresenceDot.on { background: #2EE59D !important; box-shadow: 0 0 10px #2EE59D !important; }
+.taskReward { color: #FFB830 !important; }
+.taskDone, .tag.ok, .tag.new {
+  color: #2EE59D !important;
+  border-color: rgba(46, 229, 157, .48) !important;
+}
+.tag.ok, .tag.new { background: rgba(46, 229, 157, .12) !important; }
+
+.clanCrestPhoto {
+  border-radius: 0 !important;
+  border: 1.5px solid var(--line-crimson) !important;
+  background: #0B101C !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.clanCrestTagPlate {
+  bottom: 0px !important;
+  border-radius: 0 !important;
+  background: linear-gradient(135deg, #B91C38, #1E1B4B) !important;
+  border: 1px solid rgba(255, 210, 160, .68) !important;
+  color: #FFFFFF !important;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+
+.hudChip, .tag, body.cosmic-screen .tag, .socialCount, .clanTabBadge, .clanRankMedal, .clanMemberIdx, .clanBadge, .clanTagPill, .clanLevelBadge {
+  --cut: 6px;
+  border-radius: 0 !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+
+/* Строгие однотонные тактические полоски прогресса и уровня (Матовый Рубин + засечка, БЕЗ радуги!) */
+.taskBar, .prog, .sb .bar, .clanCapBar, .profileLevelProgress .line, .detailStat .bar,
+body.cosmic-screen .taskBar, body.cosmic-screen .prog, body.cosmic-screen .sb .bar {
+  position: relative !important;
+  height: 8px !important;
+  border-radius: 0 !important;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 11px, rgba(255, 255, 255, .045) 11px 12px),
+    rgba(5, 8, 15, .92) !important;
+  border: 1px solid rgba(148, 178, 224, .22) !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .85) !important;
+  overflow: hidden !important;
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+}
+.profileLevelProgress .line {
+  height: 9px !important;
+  border-color: rgba(255, 59, 92, .34) !important;
+}
+.taskBar i, .prog i, .sb .bar i, .clanCapBar i, .profileLevelProgress .line i, .detailStat .bar i,
+body.cosmic-screen .taskBar i, body.cosmic-screen .prog i, body.cosmic-screen .sb .bar i {
+  position: relative !important;
+  display: block !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  background: linear-gradient(90deg, #7F102B 0%, #BE123C 54%, #F43F5E 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 0 10px rgba(225, 29, 72, .38) !important;
+}
+.taskBar i::after, .prog i::after, .sb .bar i::after, .clanCapBar i::after, .profileLevelProgress .line i::after, .detailStat .bar i::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #FFE4E6;
+  box-shadow: 0 0 6px #FF3B5C;
+}
+/* Выполненные на 100% задания подсвечиваются чистым однотонным матовым изумрудом */
+.taskCard:has(.taskDone) .taskBar {
+  border-color: rgba(46, 229, 157, .36) !important;
+}
+.taskCard:has(.taskDone) .taskBar i {
+  background: linear-gradient(90deg, #064E3B 0%, #059669 55%, #2EE59D 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 0 10px rgba(46, 229, 157, .32) !important;
+}
+.taskCard:has(.taskDone) .taskBar i::after {
+  background: #ECFDF5;
+  box-shadow: 0 0 6px #2EE59D;
+}
+
+/* Превью этапов Кампании — яркие сочные биомы + контрастные плашки на светлых фонах! */
+.stageThumb svg { filter: saturate(1.25) contrast(1.08) !important; }
+.stageThumb span {
+  background: rgba(5, 8, 16, .78) !important;
+  padding: 3px 8px !important;
+  border: 1px solid rgba(255, 255, 255, .15) !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .95) !important;
+}
+.stageCard.done { border-color: rgba(46, 229, 157, .45) !important; }
+.stageCard.boss {
+  border-color: rgba(255, 184, 48, .68) !important;
+  box-shadow: 0 0 0 1px rgba(255, 59, 92, .32), inset 0 0 28px rgba(255, 184, 48, .16) !important;
+}
+
+/* Аватары и рамки */
+.socialAvatar, .profileHeroAvatar {
+  border-radius: 0 !important;
+  background: #0E1526 !important;
+  border: 1px solid var(--line-strong) !important;
+}
+.profileHeroAvatar[class*="profile-frame-"]::before,
+.socialAvatar[class*="profile-frame-"]::before,
+.topProfileAvatar[class*="profile-frame-"]::before { inset: 0 !important; border-radius: 0 !important; }
+.profileHeroAvatar[class*="profile-frame-"]::after,
+.socialAvatar[class*="profile-frame-"]::after,
+.topProfileAvatar[class*="profile-frame-"]::after { display: none !important; }
+.profileAvatarEdit {
+  right: 4px !important;
+  bottom: 4px !important;
+  border-radius: 0 !important;
+  background: linear-gradient(135deg, #FFB830, #FF3B5C) !important;
+  border: 1px solid #FFF4CC !important;
+  color: #16060A !important;
+}
+
+/* Сегментные переключатели и поля ввода */
+.setRow { flex-wrap: wrap !important; gap: 10px !important; }
+.seg {
+  --cut: 8px;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  min-width: 0 !important;
+  border-radius: 0 !important;
+  background: rgba(8, 12, 22, .85) !important;
+  border: 1px solid var(--line) !important;
+  padding: 3px !important;
+  gap: 4px !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.seg button {
+  flex: 1 1 auto !important;
+  border-radius: 0 !important;
+  padding: 8px 11px !important;
+  color: var(--steel) !important;
+  background: rgba(255,255,255,.025) !important;
+}
+#scr-settings input[type=range], input[type=range] { accent-color: var(--igw-crimson-hi) !important; }
+input:not([type=range]), select, textarea,
+body.cosmic-screen input:not([type=range]), body.cosmic-screen select, body.cosmic-screen textarea {
+  --cut: 7px;
+  border-radius: 0 !important;
+  background: rgba(7, 10, 19, .86) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--text) !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+input:focus, select:focus, textarea:focus,
+body.cosmic-screen input:focus, body.cosmic-screen select:focus, body.cosmic-screen textarea:focus {
+  border-color: var(--igw-cobalt-hi) !important;
+  box-shadow: 0 0 0 2px var(--igw-cobalt-soft) !important;
+}
+
+/* --- Боевой HUD --- */
+.port, .enemyPort {
+  --cut: 8px;
+  border-radius: 0 !important;
+  background: rgba(8, 12, 22, .90) !important;
+  border: 1px solid var(--line) !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+.port.on { border-color: #FFB830 !important; box-shadow: 0 0 18px rgba(255, 184, 48, .45) !important; }
+.port .hp i { background: linear-gradient(90deg, #2EE59D, #2CE5FF) !important; }
+.abtn {
+  --cut: 11px;
+  border-radius: 0 !important;
+  background: linear-gradient(180deg, rgba(30, 42, 68, .85), rgba(10, 14, 24, .95)) !important;
+  border: 1px solid var(--line-strong) !important;
+  color: #F8FAFC !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+#abAtk {
+  background: linear-gradient(180deg, #FF4769 0%, #D91E45 55%, #8C112D 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 184, 48, .55) !important;
+  box-shadow: 0 0 24px rgba(255, 59, 92, .5), 0 6px 14px rgba(0,0,0,.65) !important;
+}
+#abGuard.active {
+  background: linear-gradient(180deg, #2CE5FF, #1D4ED8) !important;
+  border-color: #E0F9FF !important;
+  box-shadow: 0 0 22px rgba(44, 229, 255, .6) !important;
+}
+#stick { border-color: var(--line-strong) !important; background: rgba(10, 15, 28, .68) !important; }
+#nub { background: linear-gradient(135deg, #FFB830, #FF3B5C) !important; box-shadow: 0 4px 16px rgba(255, 59, 92, .65) !important; }
+#guardHud, #comboHud {
+  --cut: 7px;
+  border-radius: 0 !important;
+  background: rgba(8, 12, 22, .92) !important;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+#toast {
+  color: #FFF4CC !important;
+  text-shadow: 0 0 18px rgba(255, 59, 92, .75) !important;
+}
+
+/* ==========================================================================
+   ИСПРАВЛЕНИЕ БАГОВ ВЁРСТКИ И ОБРЕЗКИ ВО ВСЕХ ВКЛАДКАХ (ЛОББИ, ТОП, ПРОФИЛЬ, КЛАНЫ)
+   ========================================================================== */
+/* 1. Вкладка ТОП (#scr-top): на ПК aspect-ratio: 1/1 делал 3 гигантских квадрата по 330px высотой! */
+.topBoardTab {
+  aspect-ratio: auto !important;
+  min-height: 66px !important;
+  padding: 13px 16px !important;
+}
+/* 2. Вкладка ЛОББИ (#scr-menu): .lobbyActions с position:absolute перекрывала слоты и статус готовности */
+.lobbyHero {
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.lobbyActions {
+  position: static !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin-top: 18px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  gap: 9px !important;
+}
+/* 3. Вкладка ПРОФИЛЬ (#scr-profile): одиночная карточка в 2-колоночном .profGrid оставляла пустую дыру справа */
+.profGrid > :only-child {
+  grid-column: 1 / -1 !important;
+}
+/* 4. КЛАНЫ: убираем backdrop-filter на .clanCitadel (чтобы не мылило фон) и не обрезаем бейдж лидера */
+.clanCitadel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background:
+    radial-gradient(580px 260px at 12% -10%, rgba(255, 59, 92, .26), transparent 65%),
+    radial-gradient(520px 260px at 90% 110%, var(--igw-cobalt-soft), transparent 62%),
+    linear-gradient(160deg, rgba(16, 23, 42, .91), rgba(8, 12, 22, .95)) !important;
+}
+.socialPerson.clan-leader {
+  clip-path: none !important;
+}
+/* 5. ТОПБАР: защита от горизонтального вылезания чипов на средних и узких экранах */
+#topbar {
+  min-width: 0 !important;
+}
+.cur {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+.cur::-webkit-scrollbar { display: none !important; }
+.cur .chip { flex: 0 0 auto !important; }
+.tbRight { flex: 0 0 auto !important; }
+
 </style>
 </head>
-<body class="pc cosmic-screen">
-<video id="igwAmbientVideo" autoplay muted loop playsinline preload="auto" aria-hidden="true" src="/livewallpaper396_2026-11-23-02-50-22_1795384222587.mp4"></video>
-<div id="igwIntro" aria-label="Заставка Intergalactic Wars"><video id="igwIntroVideo" autoplay muted playsinline webkit-playsinline preload="auto" src="/_ken0psia__2026-11-23-02-48-49_1795384129973.mp4"></video></div>
+<body class="pc cosmic-screen igw-booting igw-boot-menu">
+<div id="gm-grain" aria-hidden="true"></div>
+<canvas id="igwBgCanvas" aria-hidden="true"></canvas>
+<div id="igwSplash" class="igw-splash" aria-label="Загрузка Intergalactic Wars">
+  <canvas id="igwSplashDust" class="igw-splash-dust"></canvas>
+  <div class="igw-splash-flare" aria-hidden="true"></div>
+  <div class="igw-splash-core">
+    <div class="igw-splash-crest-wrap">
+      <svg class="igw-splash-crest" viewBox="0 0 200 200" width="168" height="168" aria-hidden="true">
+        <defs>
+          <radialGradient id="igw-crest-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+            <stop offset="32%" stop-color="#FFB830" stop-opacity="0.75"/>
+            <stop offset="68%" stop-color="#FF3B5C" stop-opacity="0.38"/>
+            <stop offset="100%" stop-color="#FF3B5C" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="igw-star-main" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFF5D6"/>
+            <stop offset="45%" stop-color="#FFB830"/>
+            <stop offset="100%" stop-color="#FF3B5C"/>
+          </linearGradient>
+          <linearGradient id="igw-star-sub" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#2CE5FF"/>
+            <stop offset="100%" stop-color="#E0F9FF"/>
+          </linearGradient>
+        </defs>
+        <circle class="igw-ring-outer" cx="100" cy="100" r="84"/>
+        <circle class="igw-ring-arc" cx="100" cy="100" r="70"/>
+        <circle class="igw-ring-inner" cx="100" cy="100" r="52"/>
+        <g class="igw-crosshair">
+          <line x1="100" y1="6" x2="100" y2="22"/>
+          <line x1="100" y1="178" x2="100" y2="194"/>
+          <line x1="6" y1="100" x2="22" y2="100"/>
+          <line x1="178" y1="100" x2="194" y2="100"/>
+        </g>
+        <circle class="igw-core-aura" cx="100" cy="100" r="46" fill="url(#igw-crest-glow)"/>
+        <path class="igw-star-diag" d="M100 58 L108 92 L142 100 L108 108 L100 142 L92 108 L58 100 L92 92 Z" fill="url(#igw-star-sub)"/>
+        <path class="igw-star-prime" d="M100 32 L111 89 L168 100 L111 111 L100 168 L89 111 L32 100 L89 89 Z" fill="url(#igw-star-main)"/>
+        <circle class="igw-core-dot" cx="100" cy="100" r="6.5" fill="#FFFFFF"/>
+      </svg>
+    </div>
+    <div class="igw-splash-kicker">HELIOS OUTPOST · SECTOR 7</div>
+    <div class="igw-splash-title">INTERGALACTIC <em>WARS</em></div>
+    <div class="igw-splash-loader">
+      <div class="igw-splash-bar"><i id="igwSplashFill"></i></div>
+      <div class="igw-splash-meta">
+        <span id="igwSplashStage">ИНИЦИАЛИЗАЦИЯ ЯДРА…</span>
+        <b id="igwSplashPct">0%</b>
+      </div>
+    </div>
+  </div>
+</div>
 <script>
-/* ---------- запуск фонового видео и одноразовой заставки ---------- */
+/* ---------- ЧИСТЫЙ КОСМИЧЕСКИЙ ФОН (4 СЦЕНЫ БЕЗ МЕШАЮЩИХ ОБЪЕКТОВ) + WARP-ЗАСТАВКА БЕЗ ЗАТЕМНЕНИЯ ---------- */
 (()=>{
- const ambient=document.getElementById('igwAmbientVideo');
- let startAmbient=()=>{};
- if(ambient){
-  ambient.muted=true;ambient.loop=true;ambient.autoplay=true;ambient.playsInline=true;
-  startAmbient=()=>{const p=ambient.play();if(p&&p.catch)p.catch(()=>{});};
-  ambient.addEventListener('loadeddata',startAmbient,{once:true});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)startAmbient();});
-  document.addEventListener('pointerdown',startAmbient,{once:true,passive:true});
-  startAmbient();
- }
- const intro=document.getElementById('igwIntro');
- const introVideo=document.getElementById('igwIntroVideo');
- if(!intro||!introVideo)return;
- let closed=false,closeTimer=0,stopAt=NaN;
- const closeIntro=()=>{
-  if(closed)return;
-  closed=true;
-  if(closeTimer)clearTimeout(closeTimer);
-  intro.classList.add('igwIntroHidden');
-  introVideo.pause();
-  introVideo.removeAttribute('src');
-  introVideo.load();
-  if(ambient)startAmbient();
-  try{sessionStorage.setItem('igwIntroShown','1');}catch(e){}
- };
- let alreadyShown=false;
- try{alreadyShown=sessionStorage.getItem('igwIntroShown')==='1';}catch(e){}
- if(alreadyShown){closeIntro();return;}
- const stopAtCutoff=()=>{
-  if(Number.isFinite(stopAt)&&introVideo.currentTime>=stopAt-.08)closeIntro();
- };
- const onIntroMetadata=()=>{
-  if(!Number.isFinite(introVideo.duration)||introVideo.duration<=0)return;
-  // Play only up to five seconds before the source video's natural end.
-  stopAt=Math.max(0,introVideo.duration-5);
-  const remaining=Math.max(0,stopAt-introVideo.currentTime);
-  if(closeTimer)clearTimeout(closeTimer);
-  closeTimer=setTimeout(closeIntro,Math.ceil(remaining*1000/Math.max(.1,introVideo.playbackRate))+3000);
-  stopAtCutoff();
- };
- if(introVideo.readyState>=1)onIntroMetadata();
- else introVideo.addEventListener('loadedmetadata',onIntroMetadata,{once:true});
- introVideo.addEventListener('timeupdate',stopAtCutoff);
- introVideo.addEventListener('ended',closeIntro,{once:true});
- introVideo.addEventListener('error',closeIntro,{once:true});
- if(ambient)ambient.pause();
- const playPromise=introVideo.play();
- if(playPromise&&playPromise.catch)playPromise.catch(closeIntro);
- closeTimer=setTimeout(closeIntro,12000);
+  const VALID_SCENES = ['eclipse', 'meteors', 'warp', 'nebula'];
+  let curAccent = 'crimson-cobalt';
+  let curBgScene = 'eclipse';
+  try {
+    curAccent = localStorage.getItem('igw_ui_accent') || 'crimson-cobalt';
+    curBgScene = localStorage.getItem('igw_bg_scene_v2') || 'eclipse';
+    if (!VALID_SCENES.includes(curBgScene)) curBgScene = 'eclipse';
+  } catch (e) {}
+  document.documentElement.dataset.igwAccent = curAccent;
+  document.documentElement.dataset.igwBg = curBgScene;
+
+  // =========================================================================
+  // 4 ПРОЦЕДУРНЫХ ЖИВЫХ ФОНА (#igwBgCanvas) — 0 МБ ВИДЕО, 60 FPS!
+  // 1) eclipse : «ЗАТМЕНИЕ»   — любимая планета с багрово-огненным серпом, аккреционным кольцом, короной и искрами!
+  // 2) meteors : «КОМЕТЫ»     — диагональный поток болидов сквозь звёздное поле
+  // 3) warp    : «ГИПЕРПОТОК» — плавный 3D-полёт сквозь звёзды
+  // 4) nebula  : «ТУМАННОСТЬ» — спокойный глубокий космос со звёздной пыльцой
+  // =========================================================================
+  const bgCv = document.getElementById('igwBgCanvas');
+  if (bgCv && typeof bgCv.getContext === 'function') {
+    const ctx = bgCv.getContext('2d');
+    let w = 0, h = 0, dpr = 1;
+    let mx = 0, my = 0, tx = 0, ty = 0;
+
+    const resizeBg = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      w = window.innerWidth || 1280;
+      h = window.innerHeight || 720;
+      bgCv.width = Math.max(1, Math.floor(w * dpr));
+      bgCv.height = Math.max(1, Math.floor(h * dpr));
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeBg();
+    window.addEventListener('resize', resizeBg);
+    window.addEventListener('pointermove', (e) => {
+      tx = ((e.clientX / Math.max(1, w)) - 0.5) * 2;
+      ty = ((e.clientY / Math.max(1, h)) - 0.5) * 2;
+    }, { passive: true });
+
+    const stars = Array.from({ length: 140 }, (_, i) => ({
+      x: Math.random(),
+      y: Math.random(),
+      z: 0.14 + Math.random() * 0.86,
+      r: 0.5 + Math.random() * 1.35,
+      tw: Math.random() * 6.28,
+      col: i % 5 === 0 ? 'crimson' : i % 4 === 0 ? 'cyan' : i % 7 === 0 ? 'gold' : 'white'
+    }));
+
+    const embers = Array.from({ length: 38 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.014,
+      vy: -(0.011 + Math.random() * 0.026),
+      sz: 1.0 + Math.random() * 2.3,
+      ph: Math.random() * 6.28,
+      warm: Math.random() < 0.68
+    }));
+
+    const meteors = Array.from({ length: 6 }, (_, i) => ({
+      x: 0.25 + Math.random() * 1.1,
+      y: -0.15 - i * 0.32,
+      spd: 0.15 + Math.random() * 0.18,
+      len: 85 + Math.random() * 120,
+      sz: 1.3 + Math.random() * 1.4,
+      cyan: i % 2 === 1
+    }));
+
+    const warpStars = Array.from({ length: 120 }, () => ({
+      x: (Math.random() - 0.5) * 2,
+      y: (Math.random() - 0.5) * 2,
+      z: 0.08 + Math.random() * 0.92,
+      tone: Math.random()
+    }));
+
+    window.__igwSetBgScene = (mode) => {
+      curBgScene = VALID_SCENES.includes(mode) ? mode : 'eclipse';
+      document.documentElement.dataset.igwBg = curBgScene;
+      try { localStorage.setItem('igw_bg_scene_v2', curBgScene); } catch (e) {}
+    };
+
+    let lastT = performance.now();
+    const drawBg = (now) => {
+      requestAnimationFrame(drawBg);
+      if (!ctx || document.hidden || document.body.classList.contains('in-battle') || document.body.classList.contains('gfx-low')) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+      lastT = now;
+      mx += (tx - mx) * 0.045;
+      my += (ty - my) * 0.045;
+
+      const pureRed = document.documentElement.dataset.igwAccent === 'crimson-only';
+      const cCrimson = '#FF3B5C';
+      const cCrimsonRgba = 'rgba(225, 29, 72, ';
+      const cSec = pureRed ? '#FFB830' : '#2CE5FF';
+      const cSecRgba = pureRed ? 'rgba(245, 158, 11, ' : 'rgba(44, 229, 255, ';
+      const cGold = '#FFB830';
+
+      ctx.fillStyle = '#04060D';
+      ctx.fillRect(0, 0, w, h);
+
+      // Дышащие туманности по краям космоса
+      const breathe = 0.88 + 0.12 * Math.sin(now * 0.00065);
+      const gCornerA = ctx.createRadialGradient(w * (0.84 + mx * 0.02), h * (0.10 + my * 0.02), 10, w * 0.84, h * 0.10, Math.max(w, h) * 0.60);
+      gCornerA.addColorStop(0, cCrimsonRgba + (0.20 * breathe).toFixed(3) + ')');
+      gCornerA.addColorStop(0.48, 'rgba(136, 19, 55, 0.07)');
+      gCornerA.addColorStop(1, 'rgba(4, 6, 13, 0)');
+      ctx.fillStyle = gCornerA;
+      ctx.fillRect(0, 0, w, h);
+
+      const gCornerB = ctx.createRadialGradient(w * (0.14 - mx * 0.02), h * (0.90 - my * 0.02), 10, w * 0.14, h * 0.90, Math.max(w, h) * 0.58);
+      gCornerB.addColorStop(0, cSecRgba + (0.15 * breathe).toFixed(3) + ')');
+      gCornerB.addColorStop(0.5, pureRed ? 'rgba(120, 45, 15, 0.05)' : 'rgba(29, 78, 216, 0.06)');
+      gCornerB.addColorStop(1, 'rgba(4, 6, 13, 0)');
+      ctx.fillStyle = gCornerB;
+      ctx.fillRect(0, 0, w, h);
+
+      // Звёздное поле с плавным параллаксом (для всех сцен кроме warp)
+      if (curBgScene !== 'warp') {
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const px = ((s.x * w + mx * 16 * s.z) % w + w) % w;
+          const py = ((s.y * h + my * 12 * s.z) % h + h) % h;
+          const tw = 0.45 + 0.55 * Math.sin(now * 0.0017 + s.tw);
+          ctx.globalAlpha = tw * 0.78;
+          ctx.fillStyle = s.col === 'crimson' ? cCrimson : s.col === 'cyan' ? cSec : s.col === 'gold' ? cGold : '#E2E8F0';
+          ctx.beginPath();
+          ctx.arc(px, py, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // СЦЕНА 1: ЗАТМЕНИЕ СВЕРХНОВОЙ — ПЛАНЕТА С КОЛЬЦОМ И КОРОНОЙ (eclipse — по умолчанию!)
+      // (Без бага прыжков и размытия при смене вкладок — теперь всегда идеально чётко позади панелей!)
+      if (curBgScene === 'eclipse') {
+        const cx = w * 0.64 + mx * 16;
+        const cy = h * 0.46 + my * 12;
+        const R = Math.min(w, h) * 0.25;
+
+        // Внешняя корона затмения
+        const corona = ctx.createRadialGradient(cx, cy, R * 0.82, cx, cy, R * 2.15);
+        corona.addColorStop(0, 'rgba(255, 90, 110, 0.44)');
+        corona.addColorStop(0.22, 'rgba(225, 29, 72, 0.25)');
+        corona.addColorStop(0.52, cSecRgba + '0.09)');
+        corona.addColorStop(1, 'rgba(4, 6, 13, 0)');
+        ctx.fillStyle = corona;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 2.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Задняя дуга наклонного аккреционного кольца
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.32);
+        ctx.scale(1, 0.30);
+        ctx.strokeStyle = cSecRgba + '0.34)';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 1.68, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Тёмный диск планеты со светящимся багрово-золотым серпом (rim-light)
+        const rim = ctx.createRadialGradient(cx - R * 0.26, cy - R * 0.22, R * 0.1, cx, cy, R);
+        rim.addColorStop(0, '#090C16');
+        rim.addColorStop(0.84, '#05070D');
+        rim.addColorStop(0.97, '#FF4769');
+        rim.addColorStop(1, '#FFE4E6');
+        ctx.fillStyle = rim;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Внутренняя тень планеты (односторонний серп настоящего затмения)
+        ctx.fillStyle = '#05070D';
+        ctx.beginPath();
+        ctx.arc(cx + R * 0.045, cy + R * 0.035, R * 0.965, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Передняя дуга аккреционного кольца поверх планеты
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.32);
+        ctx.scale(1, 0.30);
+        const ringGrad = ctx.createLinearGradient(-R * 1.7, 0, R * 1.7, 0);
+        ringGrad.addColorStop(0, cSecRgba + '0.14)');
+        ringGrad.addColorStop(0.5, 'rgba(255, 95, 120, 0.68)');
+        ringGrad.addColorStop(1, 'rgba(255, 184, 48, 0.28)');
+        ctx.strokeStyle = ringGrad;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 1.68, 0, Math.PI);
+        ctx.stroke();
+        ctx.restore();
+
+        // Парящие космические искры
+        for (let i = 0; i < embers.length; i++) {
+          const e = embers[i];
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          if (e.y < -0.05) { e.y = 1.05; e.x = Math.random(); }
+          if (e.x < -0.05) e.x = 1.05;
+          if (e.x > 1.05) e.x = -0.05;
+          const ex = e.x * w + Math.sin(now * 0.0015 + e.ph) * 12;
+          const ey = e.y * h;
+          ctx.globalAlpha = 0.24 + 0.44 * (0.5 + 0.5 * Math.sin(now * 0.002 + e.ph));
+          ctx.fillStyle = e.warm ? (i % 3 === 0 ? cGold : cCrimson) : cSec;
+          ctx.beginPath();
+          ctx.arc(ex, ey, e.sz, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // СЦЕНА 2: КОМЕТЫ (meteors)
+      else if (curBgScene === 'meteors') {
+        for (let i = 0; i < meteors.length; i++) {
+          const m = meteors[i];
+          m.x -= m.spd * dt * 0.85;
+          m.y += m.spd * dt;
+          if (m.y > 1.35 || m.x < -0.4) {
+            m.x = 0.45 + Math.random() * 0.95;
+            m.y = -0.25 - Math.random() * 0.65;
+          }
+          const x0 = m.x * w, y0 = m.y * h;
+          const x1 = x0 + m.len * 0.85, y1 = y0 - m.len;
+          const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+          grad.addColorStop(0, '#FFFFFF');
+          grad.addColorStop(0.2, m.cyan ? cSec : cCrimson);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = 0.78;
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = m.sz;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(x0, y0, m.sz * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // СЦЕНА 3: ГИПЕРПОТОК (warp)
+      else if (curBgScene === 'warp') {
+        const cx = w * 0.5 + mx * 16;
+        const cy = h * 0.5 + my * 12;
+        const scale = Math.max(w, h) * 0.62;
+        for (let i = 0; i < warpStars.length; i++) {
+          const s = warpStars[i];
+          const prevZ = s.z;
+          s.z -= dt * 0.18;
+          if (s.z <= 0.05) {
+            s.x = (Math.random() - 0.5) * 2;
+            s.y = (Math.random() - 0.5) * 2;
+            s.z = 1.0;
+            continue;
+          }
+          const sx = cx + (s.x / s.z) * scale * 0.42;
+          const sy = cy + (s.y / s.z) * scale * 0.42;
+          const px = cx + (s.x / prevZ) * scale * 0.42;
+          const py = cy + (s.y / prevZ) * scale * 0.42;
+          if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) continue;
+          const alpha = Math.min(0.82, (1 - s.z) * 1.1);
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = s.tone < 0.25 ? cCrimson : s.tone < 0.52 ? cSec : s.tone < 0.68 ? cGold : '#F1F5F9';
+          ctx.lineWidth = 0.7 + (1 - s.z) * 1.6;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // СЦЕНА 4: ТУМАННОСТЬ (nebula)
+      else if (curBgScene === 'nebula') {
+        const driftX = Math.sin(now * 0.00025) * w * 0.04;
+        const neb = ctx.createRadialGradient(w * 0.78 + driftX, h * 0.76, 10, w * 0.78 + driftX, h * 0.76, Math.max(w, h) * 0.44);
+        neb.addColorStop(0, cCrimsonRgba + '0.09)');
+        neb.addColorStop(0.55, cSecRgba + '0.04)');
+        neb.addColorStop(1, 'rgba(4, 6, 13, 0)');
+        ctx.fillStyle = neb;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < embers.length; i++) {
+          const e = embers[i];
+          e.x += e.vx * dt * 0.6;
+          e.y += e.vy * dt * 0.6;
+          if (e.y < -0.04) { e.y = 1.04; e.x = Math.random(); }
+          if (e.x < -0.04) e.x = 1.04;
+          if (e.x > 1.04) e.x = -0.04;
+          const ex = e.x * w + Math.sin(now * 0.0011 + e.ph) * 8;
+          const ey = e.y * h;
+          ctx.globalAlpha = 0.18 + 0.36 * (0.5 + 0.5 * Math.sin(now * 0.0018 + e.ph));
+          ctx.fillStyle = e.warm ? (i % 3 === 0 ? cGold : cCrimson) : cSec;
+          ctx.beginPath();
+          ctx.arc(ex, ey, e.sz * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    };
+    requestAnimationFrame(drawBg);
+  }
+
+  // =========================================================================
+  // WARP-ЗАСТАВКА ЗАПУСКА (#igwSplash) — БЕЗ ЧЁРНОЙ МАСКИ, БЕЗ РАЗМЫТИЯ И ЗАТЕМНЕНИЯ!
+  // =========================================================================
+  const splash = document.getElementById('igwSplash');
+  const fillEl = document.getElementById('igwSplashFill');
+  const stageEl = document.getElementById('igwSplashStage');
+  const pctEl = document.getElementById('igwSplashPct');
+  const dustCanvas = document.getElementById('igwSplashDust');
+
+  if (!splash) {
+    document.body.classList.remove('igw-booting');
+    return;
+  }
+
+  let targetPct = 8;
+  let shownPct = 0;
+  let progressRaf = 0;
+  let splashClosed = false;
+  let igniting = false;
+  const MIN_SPLASH_MS = 1550;
+  const MAX_WAIT_MS = 8500;
+
+  let resolveAllReady;
+  const allReadyPromise = new Promise((r) => { resolveAllReady = r; });
+
+  function updateProgressLoop() {
+    if (splashClosed) return;
+    const diff = targetPct - shownPct;
+    shownPct = Math.abs(diff) > 0.15 ? shownPct + diff * 0.18 : targetPct;
+    const rounded = Math.max(0, Math.min(100, Math.round(shownPct)));
+    if (fillEl) fillEl.style.width = shownPct.toFixed(1) + '%';
+    if (pctEl) pctEl.textContent = rounded + '%';
+    progressRaf = requestAnimationFrame(updateProgressLoop);
+  }
+  progressRaf = requestAnimationFrame(updateProgressLoop);
+
+  window.__igwLoader = {
+    set(pct, label) {
+      if (pct > targetPct) targetPct = Math.min(100, pct);
+      if (label && stageEl) stageEl.textContent = label;
+    },
+    done(label) {
+      targetPct = 100;
+      if (label && stageEl) stageEl.textContent = label;
+      resolveAllReady();
+    }
+  };
+
+  let soundPlayed = false;
+  function playPortalSound() {
+    if (soundPlayed) return;
+    try {
+      const raw = JSON.parse(localStorage.getItem('igw4') || '{}');
+      if (raw && raw.muted) return;
+    } catch (e) {}
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    let ctx;
+    try { ctx = new AC(); } catch (e) { return; }
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+      if (ctx.state === 'suspended') {
+        try { ctx.close(); } catch (e) {}
+        return;
+      }
+    }
+    soundPlayed = true;
+    try {
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.20, now);
+      master.connect(ctx.destination);
+
+      const delay = typeof ctx.createDelay === 'function' ? ctx.createDelay(1.0) : null;
+      if (delay) {
+        delay.delayTime.setValueAtTime(0.20, now);
+        const fb = ctx.createGain();
+        fb.gain.setValueAtTime(0.28, now);
+        const wet = ctx.createGain();
+        wet.gain.setValueAtTime(0.24, now);
+        delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(master);
+      }
+
+      const note = (freq, start, dur, vol, type, glideTo) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        const flt = ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(Math.max(480, freq * 4.0), now + start);
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, now + start);
+        if (glideTo > 0) osc.frequency.exponentialRampToValueAtTime(glideTo, now + start + dur * 0.85);
+        g.gain.setValueAtTime(0.0001, now + start);
+        g.gain.exponentialRampToValueAtTime(vol, now + start + Math.min(0.14, dur * 0.25));
+        g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+        osc.connect(flt); flt.connect(g); g.connect(master);
+        if (delay) g.connect(delay);
+        osc.start(now + start); osc.stop(now + start + dur + 0.05);
+      };
+
+      note(65.41, 0.02, 1.8, 0.26, 'sine', 130.81);
+      note(130.81, 0.22, 1.6, 0.14, 'triangle', 0);
+      note(196.00, 0.55, 1.7, 0.13, 'sine', 0);
+      note(261.63, 0.65, 1.7, 0.14, 'sine', 0);
+      note(392.00, 0.78, 1.6, 0.11, 'sine', 0);
+      note(523.25, 0.92, 1.5, 0.10, 'sine', 0);
+      setTimeout(() => { try { ctx.close(); } catch (e) {} }, 3500);
+    } catch (e) {
+      try { ctx.close(); } catch (_) {}
+    }
+  }
+  playPortalSound();
+  window.addEventListener('pointerdown', playPortalSound, { once: true, passive: true });
+
+  // 3D гиперпространственные звёзды на заставке (ускоряются по мере загрузки и дают чистый варп-рывок на 100%)
+  let stopDust = () => {};
+  if (dustCanvas && typeof dustCanvas.getContext === 'function') {
+    const ctx = dustCanvas.getContext('2d');
+    if (ctx) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let w = 0, h = 0, raf = 0, alive = true, prevT = performance.now();
+      const resize = () => {
+        w = dustCanvas.clientWidth || window.innerWidth || 1280;
+        h = dustCanvas.clientHeight || window.innerHeight || 720;
+        dustCanvas.width = Math.max(1, Math.floor(w * dpr));
+        dustCanvas.height = Math.max(1, Math.floor(h * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resize();
+      window.addEventListener('resize', resize);
+
+      const spStars = Array.from({ length: 160 }, (_, idx) => ({
+        x: (Math.random() - 0.5) * 2.2,
+        y: (Math.random() - 0.5) * 2.2,
+        z: 0.08 + Math.random() * 0.92,
+        kind: idx % 4 === 0 ? 'red' : idx % 4 === 1 ? 'cyan' : idx % 6 === 0 ? 'gold' : 'white'
+      }));
+
+      const drawDust = (now) => {
+        if (!alive) return;
+        const dt = Math.min(0.05, Math.max(0.001, (now - prevT) / 1000));
+        prevT = now;
+        ctx.clearRect(0, 0, w, h);
+        const cx = w / 2, cy = h * 0.44;
+        const scale = Math.max(w, h) * 0.58;
+        const speed = igniting ? 1.85 : (0.28 + (shownPct / 100) * 0.55);
+        const streakLen = igniting ? 0.14 : (0.025 + (shownPct / 100) * 0.045);
+
+        for (let i = 0; i < spStars.length; i++) {
+          const p = spStars[i];
+          const zPrev = Math.min(1.15, p.z + streakLen);
+          p.z -= speed * dt;
+          if (p.z <= 0.04) {
+            p.x = (Math.random() - 0.5) * 2.2;
+            p.y = (Math.random() - 0.5) * 2.2;
+            p.z = 1.0;
+            continue;
+          }
+          const x0 = cx + (p.x / zPrev) * scale * 0.42;
+          const y0 = cy + (p.y / zPrev) * scale * 0.42;
+          const x1 = cx + (p.x / p.z) * scale * 0.42;
+          const y1 = cy + (p.y / p.z) * scale * 0.42;
+          ctx.globalAlpha = Math.min(0.92, (1 - p.z) * 1.25);
+          ctx.strokeStyle = p.kind === 'red' ? '#FF3B5C' : p.kind === 'cyan' ? '#2CE5FF' : p.kind === 'gold' ? '#FFB830' : '#FFFFFF';
+          ctx.lineWidth = 0.8 + (1 - p.z) * (igniting ? 2.6 : 1.7);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        raf = requestAnimationFrame(drawDust);
+      };
+      raf = requestAnimationFrame(drawDust);
+      stopDust = () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+    }
+  }
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      window.__igwLoader.set(24, 'ШРИФТЫ И ИНТЕРФЕЙС ЗАГРУЖЕНЫ…');
+    }).catch(() => {});
+  } else {
+    window.__igwLoader.set(20, 'ЗАГРУЗКА ИНТЕРФЕЙСА…');
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  Promise.all([
+    sleep(reducedMotion ? 80 : MIN_SPLASH_MS),
+    Promise.race([allReadyPromise, sleep(MAX_WAIT_MS)])
+  ]).then(async () => {
+    window.__igwLoader.set(100, 'СИСТЕМЫ ГОТОВЫ · ВХОД В СЕКТОР 7');
+    if (fillEl) fillEl.style.width = '100%';
+    if (pctEl) pctEl.textContent = '100%';
+    igniting = true;
+    // Сначала делаем экран под заставкой на 100% чётким и ярким (пока splash ещё непрозрачен!)
+    document.body.classList.remove('igw-booting');
+    await sleep(60);
+    // Затем плавный яркий варп-выход за 360 мс без единого чёрного пятна и без блюра
+    splash.classList.add('ignite');
+    await sleep(reducedMotion ? 60 : 380);
+    splashClosed = true;
+    cancelAnimationFrame(progressRaf);
+    stopDust();
+    splash.remove();
+  });
 })();
 </script>
 
@@ -1040,14 +2998,14 @@ body.gfx-low .glass,body.gfx-low #sidebar,body.gfx-low #topbar,body.gfx-low #tab
 
 <div id="main">
 <header id="topbar">
-<div class="topProfileWrap"><button class="topProfileButton" id="topProfileButton" data-go="profile" title="Профиль"><span id="topProfileAvatar" class="topProfileAvatar">✦</span></button><div class="topProfileMeta"><span id="topProfileLevel">УР. 1</span><span id="topProfileRank">БРОНЗА</span></div></div>
+<div class="topProfileWrap" data-go="profile" title="Профиль"><button class="topProfileButton" id="topProfileButton" data-go="profile" title="Профиль"><span id="topProfileAvatar" class="topProfileAvatar">✦</span></button><div class="topProfileMeta"><span id="topProfileLevel">УР. 1</span><span id="topProfileRank">БРОНЗА</span></div></div>
 <div class="cur">
 <div class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span id="cCoins">0</span></div>
-<div class="chip gem"><svg viewBox="0 0 24 24"><path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12"/></svg><span id="cCry">0</span></div><div class="chip meteor"><span aria-hidden="true">☄️</span><span id="cMeteor">—</span></div>
+<div class="chip gem"><svg viewBox="0 0 24 24"><path d="M12 3l6 6-6 12L6 9z"/><path d="M6 9h12"/></svg><span id="cCry">0</span></div><div class="chip meteor"><span class="meteorIconWrap" aria-hidden="true"><svg class="igwMeteorSvg" viewBox="0 0 32 32" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="mTailA" x1="29" y1="3" x2="7" y2="25" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#DCEEFF" stop-opacity="0"/><stop offset=".28" stop-color="#2CE5FF" stop-opacity=".5"/><stop offset=".62" stop-color="#FF8A3D" stop-opacity=".92"/><stop offset="1" stop-color="#FF3358"/></linearGradient><linearGradient id="mTailB" x1="26" y1="6" x2="9" y2="23" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".45" stop-color="#FFE49E" stop-opacity=".85"/><stop offset="1" stop-color="#FF5A36"/></linearGradient><radialGradient id="mCore" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(10.2 21.8) rotate(-45) scale(7.5)"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#FFE094"/><stop offset=".72" stop-color="#FF3B5C"/><stop offset="1" stop-color="#881337"/></radialGradient></defs><path d="M29.5 2.5C23.5 5.2 15.4 10.6 7.2 17.8C5.3 19.5 4.8 22.6 6.7 24.8C8.8 27.1 12.1 26.7 14.1 24.7C21.4 16.6 26.8 8.5 29.5 2.5Z" fill="url(#mTailA)"/><path d="M27.8 4.2C22.6 7.4 16.2 12.1 9.1 18.6C7.7 19.9 7.6 22.1 8.9 23.4C10.3 24.7 12.4 24.5 13.8 23.1C20.1 16.1 24.7 9.6 27.8 4.2Z" fill="url(#mTailB)"/><path d="M23.5 5.2L16.5 12.2M26.8 9.2L19.4 16.6M21.2 11.4L15.2 17.4" stroke="#FFF3D1" stroke-width="1.2" stroke-linecap="round" opacity=".8"/><circle cx="23.5" cy="11.5" r="1.1" fill="#FFE6A3"/><circle cx="19.5" cy="8.2" r=".85" fill="#2CE5FF"/><circle cx="10.8" cy="21.2" r="5.4" fill="url(#mCore)" stroke="#FFE8B5" stroke-width="1"/><path d="M8.4 19.4L11.2 18.2L13.4 20.4L12.1 23.3L9.1 23.6L7.6 21.4Z" fill="#FFF7DE" opacity=".45"/><circle cx="9.8" cy="20.4" r="1.3" fill="#FFFFFF" opacity=".92"/></svg></span><span id="cMeteor">—</span></div>
 <div class="chip rate"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-4 8-7 9-3-1-7-4-7-9V6z"/></svg><span id="cRate">1000</span></div>
 </div>
 
-<div class="tbRight"><button class="iconBtn meteorShopBtn" data-go="meteor-shop" title="Магазин Метеоров" aria-label="Магазин Метеоров"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.1 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M9 8l1.5 3 2-2 2 2L16 8"/></svg></button><button class="iconBtn settingsGear" data-go="settings" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z"/></svg></button></div>
+<div class="tbRight"><a class="iconBtn verSwitchBtn" id="verSwitchToV2" href="/vanguard" title="Переключить на Версию 2 (Solaris Vanguard)" style="display:none;width:auto;padding:0 11px;font:800 10px Unbounded,sans-serif;letter-spacing:.8px;text-decoration:none;gap:5px;color:#FFE494;border-color:rgba(245,196,81,.52);background:linear-gradient(135deg,rgba(245,196,81,.22),rgba(14,20,36,.9))"><span>V2</span><span style="color:#2CE5FF">▸</span></a><button class="iconBtn bgSceneQuickBtn" id="bgSceneQuickBtn" type="button" title="Сменить живой фон космоса" aria-label="Сменить живой фон"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button><button class="iconBtn meteorShopBtn" data-go="meteor-shop" title="Магазин Метеоров" aria-label="Магазин Метеоров"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.1 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M9 8l1.5 3 2-2 2 2L16 8"/></svg></button><button class="iconBtn settingsGear" data-go="settings" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z"/></svg></button></div>
 </header>
 <div id="content">
 <section class="screen" id="scr-menu"></section>
@@ -1067,17 +3025,24 @@ body.gfx-low .glass,body.gfx-low #sidebar,body.gfx-low #topbar,body.gfx-low #tab
 <nav id="tabbar"></nav>
 
 <div id="scr-boot" class="screen on">
-<h1>INTERGALACTIC <span>WARS</span></h1>
-<div class="bsub">HELIOS OUTPOST · SECTOR 7</div>
-<button class="bootCard" id="bootPc" onclick="pickControl('pc')">
-<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="11" rx="2"/><path d="M6 9h4M6 12h2M12 12h6M8 20h8M12 16v4"/></svg>
-<span style="flex:1"><b>Клавиатура и мышь</b><span>WASD — ходьба, Ё — захват курсора, мышь — обзор, ЛКМ — атака</span></span>
-</button>
-<button class="bootCard" id="bootTouch" onclick="pickControl('touch')">
-<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
-<span style="flex:1"><b>Сенсорное управление</b><span>Стик слева — ходьба, свайп по экрану — поворот камеры</span></span>
-</button>
-<div class="mut" id="bootHint"></div>
+  <div class="bootDeck">
+    <div class="bootBadge"><span>◆</span> HELIOS OUTPOST · SECTOR 7 <span>◆</span></div>
+    <h1>INTERGALACTIC <span>WARS</span></h1>
+    <div class="bsub">ВЫБЕРИ КОНФИГУРАЦИЮ УПРАВЛЕНИЯ ДЛЯ ВХОДА</div>
+    <div class="bootCardsWrap">
+      <button class="bootCard" id="bootPc" onclick="pickControl('pc')">
+        <span class="bootIconBox"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="11" rx="2"/><path d="M6 9h4M6 12h2M12 12h6M8 20h8M12 16v4"/></svg></span>
+        <span class="bootCardText"><b>Клавиатура и мышь</b><span>WASD — движение · мышь — камера · ЛКМ — удар · ПКМ — щит</span></span>
+        <span class="bootGoArrow">▸</span>
+      </button>
+      <button class="bootCard" id="bootTouch" onclick="pickControl('touch')">
+        <span class="bootIconBox"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+        <span class="bootCardText"><b>Сенсорный экран</b><span>Стик слева — движение · свайп — обзор · боевые кнопки справа</span></span>
+        <span class="bootGoArrow">▸</span>
+      </button>
+    </div>
+    <div class="mut" id="bootHint"></div>
+  </div>
 </div>
 
 <section class="screen" id="scr-battle">
@@ -6324,21 +8289,36 @@ function portraitRender(id) {
     PR = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
     PR.setSize(256, 320, false);
     PS = new THREE.Scene();
-    PS.add(new THREE.HemisphereLight(12440806, 2762274, 1.4));
-    const k = new THREE.DirectionalLight(16769723, 2.2);
-    k.position.set(2, 3, 3);
+    PS.add(new THREE.HemisphereLight(0xf6f8ff, 0x1c1428, 1.75));
+    const k = new THREE.DirectionalLight(0xfff6eb, 2.35);
+    k.position.set(2.5, 4.5, 4);
     PS.add(k);
-    const r2 = new THREE.DirectionalLight(16742938, 1);
-    r2.position.set(-3, 2, -2);
+    const r2 = new THREE.DirectionalLight(0x38bdf8, 1.4);
+    r2.position.set(-3, 2.5, -2.5);
     PS.add(r2);
-    PC = new THREE.PerspectiveCamera(30, 256 / 320, 0.1, 12);
+    PC = new THREE.PerspectiveCamera(30, 256 / 320, 0.1, 30);
   }
   const m = buildChar(def);
-  m.rotation.y = 0.5;
+  m.rotation.y = 0.24;
   PS.add(m);
-  const h = HS[id] || 1;
-  PC.position.set(0.62 * h, 1.66 * h, 2 * h);
-  PC.lookAt(0, 1.35 * h, 0);
+  m.updateMatrixWorld(true);
+  if (m.userData.aura) m.userData.aura.visible = false;
+  if (m.userData.skinRarityFx) m.userData.skinRarityFx.visible = false;
+  const bounds = new THREE.Box3().setFromObject(m);
+  if (m.userData.aura) m.userData.aura.visible = true;
+  if (m.userData.skinRarityFx) m.userData.skinRarityFx.visible = true;
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  m.position.x -= center.x;
+  m.position.y -= bounds.min.y;
+  m.position.z -= center.z;
+  const vFov = THREE.MathUtils.degToRad(30);
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * (256 / 320));
+  const distY = (size.y * 0.56) / Math.tan(vFov / 2);
+  const distX = (Math.max(size.x, size.z) * 0.60) / Math.tan(hFov / 2);
+  const dist = Math.max(2.3, distY, distX);
+  PC.position.set(dist * 0.12, size.y * 0.51, dist);
+  PC.lookAt(0, size.y * 0.48, 0);
   PR.render(PS, PC);
   PORTRAIT[id] = PR.domElement.toDataURL("image/webp", 0.85);
   touchCache(id);
@@ -6430,11 +8410,24 @@ function pioSched() {
   }, 0);
 }
 function face(d, cls) {
-  const sk = equippedSkin(d.id);
-  const p = sk ? sk.primary : hx(d.colors.p);
-  const ac = sk ? sk.accent : hx(d.colors.a);
+  const rarTop = {
+    1: "rgba(148,163,184,.26)",
+    2: "rgba(44,229,255,.36)",
+    3: "rgba(181,106,255,.42)",
+    4: "rgba(255,184,48,.46)",
+    5: "rgba(255,59,92,.48)",
+    6: "rgba(255,46,147,.54)"
+  }[d.rar] || "rgba(44,229,255,.32)";
+  const rarBot = {
+    1: "rgba(71,85,105,.18)",
+    2: "rgba(37,99,235,.24)",
+    3: "rgba(109,40,217,.28)",
+    4: "rgba(217,119,6,.28)",
+    5: "rgba(190,18,60,.32)",
+    6: "rgba(131,24,67,.36)"
+  }[d.rar] || "rgba(37,99,235,.22)";
   const src = PORTRAIT[d.id] || (pioSched(), BLANK);
-  return '<div class="face r' + d.rar + " " + (d.id === "kirby" ? "kirby-fullbody " : "") + (cls || "") + '" style="background:radial-gradient(120% 90% at 30% 15%,' + ac + "aa,transparent 60%),linear-gradient(160deg," + p + ',#0a0a0c 78%)"><img loading="lazy" data-pid="' + d.id + '" src="' + src + '"><span class="rt"></span></div>';
+  return '<div class="face r' + d.rar + " " + (d.id === "kirby" ? "kirby-fullbody " : "") + (cls || "") + '" style="background:radial-gradient(85% 58% at 50% 18%,' + rarTop + ',transparent 68%),radial-gradient(90% 55% at 50% 95%,' + rarBot + ',transparent 70%),linear-gradient(180deg,#101626 0%,#070A12 100%)"><img loading="lazy" data-pid="' + d.id + '" src="' + src + '"><span class="rt"></span></div>';
 }
 function pips(r) {
   return '<span class="pips r' + r + '">' + Array.from({ length: r === 6 ? 6 : 5 }, () => "<i></i>").join("") + "</span>";
@@ -7009,6 +9002,7 @@ function initControlPicker({ renderSettings: renderSettings2, renderLobbyFallbac
     if (m !== "pc" && m !== "touch") return;
     window.__igwPendingControl = null;
     playerStore.state.control = m;
+    document.body.classList.remove("igw-boot-menu");
     applyControl();
     save();
     try {
@@ -7112,7 +9106,7 @@ async function clanAvatarData(file) {
 }
 async function socialRequest(path, body) {
   const token = handlers.getToken();
-  const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost");
+  const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:");
   if (!token) {
     if (isLocalHost) return localSocialFallback(path, body);
     throw new Error(handlers.getAuthError() || "Аккаунт Telegram не подключён. Перезапусти мини-приложение из бота.");
@@ -7171,6 +9165,52 @@ function localSocialFallback(path, body) {
       clan: myClanObj ? Object.assign({}, myClanObj, { role: d.myRole, customRoles: myClanObj.customRoles || [] }) : null,
       clanInvites: myClanObj ? [] : d.invites,
       clanOutgoingInvites: d.outgoingInvites || []
+    };
+  }
+  if (path === "/rooms") {
+    if (!d.roomState) d.roomState = { room: null, invites: [], publicRooms: [{ id: "rm_1", leader: "Архонт Вега", members: 2, mode: "Командный бой" }, { id: "rm_2", leader: "Валькирия Астра", members: 4, mode: "Королевская битва" }] };
+    return d.roomState;
+  }
+  if (path === "/rooms/create" && body) {
+    const myAcc = window.__igwAccount || { id: "local_1", firstName: "Звёздный Командор", username: "commander", frameId: "champion" };
+    d.roomState = {
+      room: { id: "room_" + Date.now().toString(36), leaderId: myAcc.id, visibility: body.visibility || "private", mode: "team", status: "open", members: [{ id: myAcc.id, firstName: myAcc.firstName, username: myAcc.username, frameId: myAcc.frameId, ready: true, roster: (playerStore.state.team || []).filter(Boolean) }] },
+      invites: [],
+      publicRooms: []
+    };
+    return { ok: true, room: d.roomState.room };
+  }
+  if ((path === "/rooms/leave" || path === "/rooms/disband")) {
+    if (d.roomState) d.roomState.room = null;
+    return { ok: true };
+  }
+  if (path === "/rooms/ready" && body) {
+    if (d.roomState?.room?.members?.[0]) d.roomState.room.members[0].ready = !!body.ready;
+    return { ok: true };
+  }
+  if (path === "/rooms/settings" && body) {
+    if (d.roomState?.room) {
+      if (body.mode) d.roomState.room.mode = body.mode;
+      if (body.visibility) d.roomState.room.visibility = body.visibility;
+    }
+    return { ok: true };
+  }
+  if (path.startsWith("/top") || path === "/leaderboard" || path === "/season-leaderboard") {
+    return {
+      seasonNumber: 1,
+      players: d.members.map((m, i) => ({
+        place: i + 1,
+        id: m.id,
+        firstName: m.firstName,
+        username: m.username,
+        rating: m.rating,
+        wins: 140 - i * 15,
+        battles: 190 - i * 18,
+        matches: 190 - i * 18,
+        seconds: (120 - i * 14) * 3600,
+        characterId: ["saitama", "vader", "kratos", "nyx", "sol", "atlas"][i % 6],
+        player: { id: m.id, firstName: m.firstName, username: m.username, level: m.level, frameId: m.frameId }
+      }))
     };
   }
   if (path === "/clans") return { clans: d.clans };
@@ -7323,12 +9363,12 @@ function renderClanCrest(tag, avatarUrl, size) {
   let h = 0;
   for (let i = 0; i < cleanTag.length; i++) h = (h * 31 + cleanTag.charCodeAt(i)) >>> 0;
   const palettes = [
-    ["#a875ff", "#4d7cff", "#ffe08c", "#1c123c"],
-    ["#ff7b54", "#ffb347", "#fff0a8", "#341218"],
-    ["#42e8b8", "#3b9eff", "#c2fff0", "#0d2a34"],
-    ["#ff5e9c", "#9d5cff", "#ffd2eb", "#2e1030"],
-    ["#ffd25a", "#e87a24", "#fff5c0", "#301d0a"],
-    ["#6ad8ff", "#7b68ee", "#e0f7ff", "#101d3c"]
+    ["#FF3358", "#2CE5FF", "#FFE4E6", "#1C0816"],
+    ["#2CE5FF", "#2563EB", "#E0F9FF", "#08182E"],
+    ["#FFB830", "#FF3B5C", "#FFF4CC", "#26100A"],
+    ["#2EE59D", "#0EA5E9", "#D1FAE5", "#072224"],
+    ["#B56AFF", "#FF3358", "#F3E8FF", "#1C0B2B"],
+    ["#38BDF8", "#FFB830", "#FEF3C7", "#0E172C"]
   ];
   const pal = palettes[h % palettes.length];
   const gid = "cg_" + cleanTag.replace(/[^A-Z0-9]/g, "") + "_" + sz + "_" + (h % 997);
@@ -7519,7 +9559,8 @@ async function renderLobby() {
   if (!root) return;
   root.innerHTML = '<div class="hRow"><div><h1>ЛО<em>ББИ</em></h1><div class="sub">Собери отряд и отправляйся в онлайн-сражение</div></div><span class="tag">PARTY SYSTEM</span></div><div class="socialLoading card glass">ЗАГРУЖАЕМ ЛОББИ…</div>';
   const handlers2 = getSocialHandlers();
-  if (!handlers2.getToken()) {
+  const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:");
+  if (!handlers2.getToken() && !isLocalHost) {
     root.querySelector(".socialLoading").innerHTML = "Подключи Telegram-аккаунт, чтобы создавать лобби и приглашать друзей.";
     return;
   }
@@ -7676,7 +9717,7 @@ async function renderSocial() {
   if (!root) return;
   root.innerHTML = '<div class="hRow"><div><h1>СОЦИ<em>УМ</em></h1><div class="sub">Друзья и кланы</div></div><span class="tag">TELEGRAM ONLINE</span></div><div class="socialLoading card glass">ЗАГРУЖАЕМ…</div>';
   const handlers2 = getSocialHandlers();
-  const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost");
+  const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:");
   if (!handlers2.getToken() && !isLocalHost) {
     root.querySelector(".socialLoading").innerHTML = '<button class="btn primary" data-social-retry>ПОВТОРИТЬ АВТОРИЗАЦИЮ</button>';
     return;
@@ -8196,7 +10237,7 @@ function initSocialEvents() {
         socialStore.selectedFriendStats = res.stats || {};
       } else if (action === "message") {
         const username = b.dataset.username;
-        const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost");
+        const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:");
         if (username && !isLocalHost && window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink("https://t.me/" + username);
         else if (username) say2("TELEGRAM: @" + username.toUpperCase());
         else say2("У ИГРОКА НЕ УКАЗАН USERNAME В TELEGRAM");
@@ -9116,16 +11157,31 @@ function startCharacterPreview(id) {
     detailPreviewScene.add(aura);
     detailPreviewModel = buildChar(def);
     detailPreviewScene.add(detailPreviewModel);
-    const bounds = new THREE.Box3().setFromObject(detailPreviewModel), size = bounds.getSize(new THREE.Vector3());
+    detailPreviewModel.updateMatrixWorld(true);
+    if (detailPreviewModel.userData.aura) detailPreviewModel.userData.aura.visible = false;
+    if (detailPreviewModel.userData.skinRarityFx) detailPreviewModel.userData.skinRarityFx.visible = false;
+    const bounds = new THREE.Box3().setFromObject(detailPreviewModel), size = bounds.getSize(new THREE.Vector3()), center = bounds.getCenter(new THREE.Vector3());
+    if (detailPreviewModel.userData.aura) detailPreviewModel.userData.aura.visible = true;
+    if (detailPreviewModel.userData.skinRarityFx) detailPreviewModel.userData.skinRarityFx.visible = true;
+    detailPreviewModel.position.x -= center.x;
     detailPreviewModel.position.y -= bounds.min.y;
-    const maxDim = Math.max(size.x, size.y, size.z), dist = Math.max(2.5, maxDim * 2.45);
-    const w = Math.max(260, mount.clientWidth || 360), h = mount.parentElement && mount.parentElement.clientHeight || 430;
+    detailPreviewModel.position.z -= center.z;
+    const fitCamera = (camObj, ww, hh) => {
+      const aspect = Math.max(0.55, ww / Math.max(1, hh));
+      const vFov = THREE.MathUtils.degToRad(34);
+      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+      const distY = (size.y * 0.62) / Math.tan(vFov / 2);
+      const distX = (Math.max(size.x, size.z) * 0.68) / Math.tan(hFov / 2);
+      const dist = Math.max(2.6, distY, distX);
+      camObj.aspect = aspect;
+      camObj.position.set(0, size.y * 0.53, dist);
+      camObj.lookAt(0, size.y * 0.47, 0);
+      camObj.updateProjectionMatrix();
+    };
+    const w = Math.max(260, mount.clientWidth || 380), h = Math.max(360, mount.clientHeight || (mount.parentElement && mount.parentElement.clientHeight) || 480);
     const cam = new THREE.PerspectiveCamera(34, w / h, 0.1, 40);
-    cam.position.set(dist * 0.28, Math.max(0.82, size.y * 0.7), dist);
-    cam.lookAt(0, size.y * 0.48, 0);
     detailPreviewRenderer.setSize(w, h, false);
-    cam.aspect = w / h;
-    cam.updateProjectionMatrix();
+    fitCamera(cam, w, h);
     let down = false, lastX = 0, lastY = 0, manualUntil = 0;
     cv.addEventListener("pointerdown", (e) => {
       down = true;
@@ -9149,10 +11205,9 @@ function startCharacterPreview(id) {
     cv.addEventListener("pointercancel", end);
     detailPreviewResize = () => {
       if (!detailPreviewRenderer || !mount.isConnected) return;
-      const ww = Math.max(260, mount.clientWidth || 360), hh = mount.parentElement && mount.parentElement.clientHeight || 430;
+      const ww = Math.max(260, mount.clientWidth || 380), hh = Math.max(360, mount.clientHeight || (mount.parentElement && mount.parentElement.clientHeight) || 480);
       detailPreviewRenderer.setSize(ww, hh, false);
-      cam.aspect = ww / hh;
-      cam.updateProjectionMatrix();
+      fitCamera(cam, ww, hh);
     };
     addEventListener("resize", detailPreviewResize);
     let prev = performance.now(), lastFrame = 0;
@@ -16642,6 +18697,7 @@ function initNavigation({ onRetrySocial } = {}) {
     }
   });
   registerAfterEnter((name, prev, inMenu) => {
+    document.body.classList.remove("igw-boot-menu");
     if (inMenu) {
       try {
         resetLights();
@@ -16885,7 +18941,8 @@ async function renderTop() {
   if (!root) return;
   const tabs = [["mmr", "ММР", "СЕЗОН"], ["character", "ПЕРСОНАЖ", "ОСНОВНОЙ"], ["hours", "ЧАСЫ", "В ИГРЕ"]];
   root.innerHTML = '<div class="hRow"><div><h1>ТО<em>П</em></h1><div class="sub">Рейтинги игроков · сезон 1</div></div><span class="tag">TELEGRAM ONLINE</span></div><div class="topBoardTabs">' + tabs.map((x) => '<button class="topBoardTab ' + (topBoard === x[0] ? "active" : "") + '" data-top-board="' + x[0] + '">' + x[1] + "<span>" + x[2] + "</span></button>").join("") + '</div><div class="socialLoading card glass">ЗАГРУЖАЕМ РЕЙТИНГИ…</div>';
-  if (!cloudStore.token) {
+  const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:");
+  if (!cloudStore.token && !isLocalHost) {
     root.querySelector(".socialLoading").innerHTML = '<button class="btn primary" data-social-retry>ПОВТОРИТЬ АВТОРИЗАЦИЮ</button>';
     return;
   }
@@ -16947,7 +19004,7 @@ function renderProfileFrames() {
     const action = unlocked ? active ? "НАДЕТА" : "НАДЕТЬ" : ready ? "ОТКРЫТЬ" : f.kind === "purchase" ? "КУПИТЬ · 5000 КРИСТАЛЛОВ" : "ЗАКРЫТА";
     return '<div class="profileFrameCard ' + (unlocked ? "unlocked" : "locked") + '"><div class="profileFramePreview profile-frame-' + f.id + '"><span>✦</span></div><b>' + f.name + "</b><small>" + f.task + '</small><button class="btn ' + (ready || unlocked ? "primary" : "") + '" data-frame-action="' + f.id + '" ' + (!unlocked && !ready && f.kind !== "purchase" ? "disabled" : "") + ">" + action + "</button></div>";
   }).join("");
-  openModal('<div class="profileFramesModal"><div class="hRow"><div><h2>РАМКИ ПРОФИЛЯ</h2><div class="mut">Открывай редкие рамки за сложные испытания</div></div><button class="clanModalClose" data-modal-close>×</button></div><div class="profileFramesGrid">' + html + "</div></div>");
+  openModal('<div class="profileFramesModal"><div class="profileFramesHead"><div><h2>РАМКИ ПРОФИЛЯ</h2><div class="mut">Открывай редкие рамки за сложные испытания</div></div><button type="button" class="btn modalCloseBtn" data-modal-close aria-label="Закрыть">✕ ЗАКРЫТЬ</button></div><div class="profileFramesGrid">' + html + '</div><button type="button" class="btn primary big" style="margin-top:14px" data-modal-close>ЗАКРЫТЬ ОКНО</button></div>');
 }
 function renderProfile() {
   const state = playerStore.state;
@@ -16982,7 +19039,17 @@ function renderProfile() {
   }
 }
 function initProfileEvents() {
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const m = document.getElementById("modal");
+      if (m && m.classList.contains("on") && !m.classList.contains("gachaVideoModal")) window.closeModal();
+    }
+  });
   document.addEventListener("click", async (e) => {
+    if (e.target && e.target.id === "modal" && !e.target.classList.contains("gachaVideoModal")) {
+      window.closeModal();
+      return;
+    }
     if (e.target.closest("[data-modal-close]")) {
       window.closeModal();
       return;
@@ -17024,15 +19091,15 @@ const METEOR_SHOP_FALLBACK_PACKS = [
 ];
 function meteorPackCards(packs, paymentsEnabled) {
   const list = Array.isArray(packs) && packs.length ? packs : METEOR_SHOP_FALLBACK_PACKS;
+  const starSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="#FFD86B" stroke="#FFA826" stroke-width="1.2" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="m12 2 2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>';
   return list.map((pack) => {
     const meteors = Number(pack.meteors) || 0;
     const stars = Number(pack.stars) || 0;
-    const price = Number(pack.priceRub) || 0;
     const packId = String(pack.id || "").replace(/[^a-z0-9_-]/gi, "");
     const action = paymentsEnabled && stars > 0 && packId
-      ? '<button class="btn" type="button" data-meteor-buy="' + packId + '" style="width:100%;margin-top:14px">КУПИТЬ · ' + stars.toLocaleString("ru-RU") + ' ⭐</button>'
-      : '<button class="btn" disabled style="width:100%;margin-top:14px;opacity:.58;cursor:not-allowed">СКОРО</button>';
-    return '<div class="card glass" style="padding:18px;text-align:center"><div style="font-size:34px;filter:drop-shadow(0 0 8px rgba(255,126,39,.65))">☄️</div><div style="font:800 24px Unbounded;color:#ffad62;margin:8px 0 3px">' + meteors.toLocaleString("ru-RU") + '</div><div style="font-size:12px;font-weight:800">МЕТЕОРОВ</div><div style="font:800 18px Unbounded;margin:12px 0 5px">' + price.toLocaleString("ru-RU") + ' ₽</div><div class="mut" style="font-size:10px;letter-spacing:.7px">' + stars.toLocaleString("ru-RU") + ' TELEGRAM STARS</div>' + action + '</div>';
+      ? '<button class="btn primary" type="button" data-meteor-buy="' + packId + '" style="width:100%;margin-top:14px">КУПИТЬ ЗА ' + stars.toLocaleString("ru-RU") + ' ⭐</button>'
+      : '<button class="btn" disabled style="width:100%;margin-top:14px;opacity:.58;cursor:not-allowed">' + stars.toLocaleString("ru-RU") + ' ⭐ · СКОРО</button>';
+    return '<div class="card glass meteorPackCard" style="padding:18px;text-align:center"><div class="meteorCardIcon">' + '<svg class="igwMeteorSvg lg" viewBox="0 0 32 32" width="42" height="42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="mTailALg" x1="29" y1="3" x2="7" y2="25" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#DCEEFF" stop-opacity="0"/><stop offset=".28" stop-color="#2CE5FF" stop-opacity=".5"/><stop offset=".62" stop-color="#FF8A3D" stop-opacity=".92"/><stop offset="1" stop-color="#FF3358"/></linearGradient><linearGradient id="mTailBLg" x1="26" y1="6" x2="9" y2="23" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".45" stop-color="#FFE49E" stop-opacity=".85"/><stop offset="1" stop-color="#FF5A36"/></linearGradient><radialGradient id="mCoreLg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(10.2 21.8) rotate(-45) scale(7.5)"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#FFE094"/><stop offset=".72" stop-color="#FF3B5C"/><stop offset="1" stop-color="#881337"/></radialGradient></defs><path d="M29.5 2.5C23.5 5.2 15.4 10.6 7.2 17.8C5.3 19.5 4.8 22.6 6.7 24.8C8.8 27.1 12.1 26.7 14.1 24.7C21.4 16.6 26.8 8.5 29.5 2.5Z" fill="url(#mTailALg)"/><path d="M27.8 4.2C22.6 7.4 16.2 12.1 9.1 18.6C7.7 19.9 7.6 22.1 8.9 23.4C10.3 24.7 12.4 24.5 13.8 23.1C20.1 16.1 24.7 9.6 27.8 4.2Z" fill="url(#mTailBLg)"/><path d="M23.5 5.2L16.5 12.2M26.8 9.2L19.4 16.6M21.2 11.4L15.2 17.4" stroke="#FFF3D1" stroke-width="1.2" stroke-linecap="round" opacity=".8"/><circle cx="23.5" cy="11.5" r="1.1" fill="#FFE6A3"/><circle cx="19.5" cy="8.2" r=".85" fill="#2CE5FF"/><circle cx="10.8" cy="21.2" r="5.4" fill="url(#mCoreLg)" stroke="#FFE8B5" stroke-width="1"/><path d="M8.4 19.4L11.2 18.2L13.4 20.4L12.1 23.3L9.1 23.6L7.6 21.4Z" fill="#FFF7DE" opacity=".45"/><circle cx="9.8" cy="20.4" r="1.3" fill="#FFFFFF" opacity=".92"/></svg>' + '</div><div style="font:800 24px Unbounded;color:#FFF5E6;margin:8px 0 3px">' + meteors.toLocaleString("ru-RU") + '</div><div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#FF9E7D">МЕТЕОРОВ</div><div class="meteorStarsPrice">' + starSvg + '<span>' + stars.toLocaleString("ru-RU") + ' STARS</span></div>' + action + '</div>';
   }).join("");
 }
 async function startMeteorPurchase(packId, button) {
@@ -17089,9 +19156,10 @@ async function refreshMeteorWallet() {
   const headerBalance = $("#cMeteor");
   if (!cloudStore.token) {
     if (headerBalance) headerBalance.textContent = "—";
-    if (status) status.textContent = "Войди через Telegram, чтобы загрузить серверный баланс.";
+    if (status) status.textContent = "Войди через Telegram, чтобы покупать Метеоры за Stars ⭐.";
     if (balance) balance.textContent = "—";
-    if (history) history.innerHTML = '<div class="mut">История станет доступна после авторизации.</div>';
+    if (grid) grid.innerHTML = meteorPackCards(null, false);
+    if (history) history.innerHTML = '<div class="mut">История операций станет доступна после входа через Telegram.</div>';
     return;
   }
   if (status) status.textContent = "Загружаем баланс…";
@@ -17127,7 +19195,7 @@ async function refreshMeteorWallet() {
 function renderMeteorShop() {
   const root = $("#scr-meteor-shop");
   if (!root) return;
-  root.innerHTML = '<div class="hRow"><div><h1>МАГАЗИН <em>МЕТЕОРОВ</em></h1><div class="sub">Премиальная валюта · 1 Метеор = 2 ₽</div></div></div><div class="card glass" style="padding:18px;margin-bottom:16px;background:linear-gradient(120deg,rgba(255,122,26,.13),rgba(20,14,28,.65))"><div style="display:flex;align-items:center;gap:14px"><div style="font-size:42px;filter:drop-shadow(0 0 12px rgba(255,126,39,.65))">☄️</div><div style="flex:1"><b style="font:800 17px Unbounded">МОИ МЕТЕОРЫ</b><div id="meteorWalletBalance" style="font:800 27px Unbounded;color:#ffad62;margin-top:5px">—</div><div id="meteorWalletStatus" class="mut" style="margin-top:5px">Проверяем авторизацию…</div></div><button id="meteorWalletRefresh" class="btn" type="button">ОБНОВИТЬ</button></div></div><div class="card glass" style="padding:16px;margin-bottom:16px"><b>ИСТОРИЯ ОПЕРАЦИЙ</b><div id="meteorWalletHistory" style="margin-top:8px"><div class="mut">Загружаем историю…</div></div></div><div class="mut" style="margin:0 0 10px">Наборы по согласованному расчётному курсу. Оплата проходит в Telegram Stars и зачисляется на счёт бота игры.</div><div class="meteorPackGrid" id="meteorPackGrid">' + meteorPackCards(null, false) + '</div><div class="mut" style="text-align:center;font-size:11px;margin:16px 0">Пополнение включается владельцем бота после проверки платежей. Если пополнение выключено, кнопки покупки остаются неактивными.</div>';
+  root.innerHTML = '<div class="hRow"><div><h1>МАГАЗИН&nbsp;<em>МЕТЕОРОВ</em></h1><div class="sub">Премиальная валюта · пополнение в Telegram Stars ⭐</div></div></div><div class="card glass meteorHeroBanner" style="padding:18px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="meteorHeroIcon">' + '<svg class="igwMeteorSvg lg" viewBox="0 0 32 32" width="42" height="42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="mTailALg" x1="29" y1="3" x2="7" y2="25" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#DCEEFF" stop-opacity="0"/><stop offset=".28" stop-color="#2CE5FF" stop-opacity=".5"/><stop offset=".62" stop-color="#FF8A3D" stop-opacity=".92"/><stop offset="1" stop-color="#FF3358"/></linearGradient><linearGradient id="mTailBLg" x1="26" y1="6" x2="9" y2="23" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".45" stop-color="#FFE49E" stop-opacity=".85"/><stop offset="1" stop-color="#FF5A36"/></linearGradient><radialGradient id="mCoreLg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(10.2 21.8) rotate(-45) scale(7.5)"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#FFE094"/><stop offset=".72" stop-color="#FF3B5C"/><stop offset="1" stop-color="#881337"/></radialGradient></defs><path d="M29.5 2.5C23.5 5.2 15.4 10.6 7.2 17.8C5.3 19.5 4.8 22.6 6.7 24.8C8.8 27.1 12.1 26.7 14.1 24.7C21.4 16.6 26.8 8.5 29.5 2.5Z" fill="url(#mTailALg)"/><path d="M27.8 4.2C22.6 7.4 16.2 12.1 9.1 18.6C7.7 19.9 7.6 22.1 8.9 23.4C10.3 24.7 12.4 24.5 13.8 23.1C20.1 16.1 24.7 9.6 27.8 4.2Z" fill="url(#mTailBLg)"/><path d="M23.5 5.2L16.5 12.2M26.8 9.2L19.4 16.6M21.2 11.4L15.2 17.4" stroke="#FFF3D1" stroke-width="1.2" stroke-linecap="round" opacity=".8"/><circle cx="23.5" cy="11.5" r="1.1" fill="#FFE6A3"/><circle cx="19.5" cy="8.2" r=".85" fill="#2CE5FF"/><circle cx="10.8" cy="21.2" r="5.4" fill="url(#mCoreLg)" stroke="#FFE8B5" stroke-width="1"/><path d="M8.4 19.4L11.2 18.2L13.4 20.4L12.1 23.3L9.1 23.6L7.6 21.4Z" fill="#FFF7DE" opacity=".45"/><circle cx="9.8" cy="20.4" r="1.3" fill="#FFFFFF" opacity=".92"/></svg>' + '</div><div style="flex:1;min-width:160px"><b style="font:800 16px Unbounded">МОИ МЕТЕОРЫ</b><div id="meteorWalletBalance" style="font:800 26px Unbounded;color:#FFB830;margin-top:5px">—</div><div id="meteorWalletStatus" class="mut" style="margin-top:5px">Проверяем авторизацию…</div></div><button id="meteorWalletRefresh" class="btn" type="button">ОБНОВИТЬ</button></div></div><div class="card glass" style="padding:16px;margin-bottom:16px"><b>ИСТОРИЯ ОПЕРАЦИЙ</b><div id="meteorWalletHistory" style="margin-top:8px"><div class="mut">Загружаем историю…</div></div></div><div class="mut" style="margin:0 0 12px">Оплата проходит напрямую в Telegram Stars (⭐) через официальный счёт мини-приложения.</div><div class="meteorPackGrid" id="meteorPackGrid">' + meteorPackCards(null, false) + '</div>';
   const refresh = root.querySelector("#meteorWalletRefresh");
   if (refresh) refresh.addEventListener("click", refreshMeteorWallet);
   root.onclick = (event) => {
@@ -17153,7 +19221,7 @@ function renderSettings() {
   };
   state.privacy = priv;
   const privSeg = (key, opts) => '<div class="seg">' + opts.map((o) => '<button type="button" data-priv-key="' + key + '" data-priv-val="' + o[0] + '" class="' + (priv[key] === o[0] ? "on" : "") + '">' + o[1] + "</button>").join("") + "</div>";
-  root.innerHTML = '<div class="hRow"><div><h1>НАСТРО<em>ЙКИ</em></h1><div class="sub">Управление, камера, графика, звук и конфиденциальность</div></div></div><div class="card glass"><div class="taskSection" style="margin-top:0">УПРАВЛЕНИЕ И ОБУЧЕНИЕ</div><div class="setRow"><span class="lbl">Тип управления</span><div class="seg"><button id="ctrlPc" class="' + (state.control !== "touch" ? "on" : "") + '">ПК (КЛАВИАТУРА)</button><button id="ctrlTouch" class="' + (state.control === "touch" ? "on" : "") + '">ТЕЛЕФОН (СЕНСОР)</button></div></div><div class="setRow"><span class="lbl">Анимированное обучение на 1-й карте</span><button type="button" class="btn" id="resetTutBtn">ПОКАЗАТЬ СНОВА</button></div><div class="taskSection">КАМЕРА</div><div class="setRow"><span class="lbl">Камера в бою</span><div class="seg"><button id="camTac" class="' + (state.camMode !== "third" ? "on" : "") + '">ТАКТИЧЕСКАЯ</button><button id="cam3" class="' + (state.camMode === "third" ? "on" : "") + '">ОТ 3 ЛИЦА</button></div></div><div class="taskSection">ГРАФИКА</div><div class="setRow"><span class="lbl">Качество графики</span><div class="seg"><button data-gfx="low" class="' + (gfx === "low" ? "on" : "") + '">НИЗКОЕ</button><button data-gfx="med" class="' + (gfx === "med" ? "on" : "") + '">СРЕДНЕЕ</button><button data-gfx="high" class="' + (gfx === "high" ? "on" : "") + '">ВЫСОКОЕ</button></div></div><div class="taskSection">ЗВУК</div><div class="setRow"><span class="lbl">Громкость музыки</span><input type="range" min="0" max="1" step="0.05" value="' + state.musicVol + '" id="rMus"><b style="width:36px;text-align:right;font-size:12px" id="vMus">' + Math.round(state.musicVol * 100) + '%</b></div><div class="setRow"><span class="lbl">Громкость эффектов</span><input type="range" min="0" max="1" step="0.05" value="' + state.sfxVol + '" id="rSfx"><b style="width:36px;text-align:right;font-size:12px" id="vSfx">' + Math.round(state.sfxVol * 100) + '%</b></div><div class="setRow"><span class="lbl">Звук</span><div class="seg"><button id="sndOn" class="' + (!state.muted ? "on" : "") + '">ВКЛ</button><button id="sndOff" class="' + (state.muted ? "on" : "") + '">ВЫКЛ</button></div></div><div class="taskSection">КОНФИДЕНЦИАЛЬНОСТЬ И ПРИГЛАШЕНИЯ</div><div class="setRow"><span class="lbl">Кто может приглашать меня в лобби (пати)</span>' + privSeg("partyInvites", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["clan", "КЛАН"], ["none", "НИКТО"]]) + '</div><div class="setRow"><span class="lbl">Кто может приглашать меня в альянсы (кланы)</span>' + privSeg("clanInvites", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["none", "НИКТО"]]) + '</div><div class="setRow"><span class="lbl">Кто может вызывать меня на дуэль</span>' + privSeg("battleInvites", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["clan", "КЛАН"], ["none", "НИКТО"]]) + '</div><div class="setRow"><span class="lbl">Заявки в друзья</span>' + privSeg("friendRequests", [["all", "РАЗРЕШЕНЫ"], ["none", "ЗАКРЫТЫ"]]) + '</div><div class="setRow"><span class="lbl">Кто видит мой подробный профиль и статистику</span>' + privSeg("profileView", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["clan", "КЛАН"], ["none", "НИКТО"]]) + "</div></div>";
+  root.innerHTML = '<div class="hRow"><div><h1>НАСТРО<em>ЙКИ</em></h1><div class="sub">Управление, камера, графика, звук и конфиденциальность</div></div></div><div class="card glass"><div class="taskSection" style="margin-top:0">СТИЛЬ ИНТЕРФЕЙСА И ЖИВОЙ ФОН</div><div class="setRow"><span class="lbl">Акцентная палитра игры</span><div class="seg"><button type="button" data-igw-accent="crimson-cobalt" class="' + ((document.documentElement.dataset.igwAccent || "crimson-cobalt") === "crimson-cobalt" ? "on" : "") + '">КРАСНО-СИНИЙ</button><button type="button" data-igw-accent="crimson-only" class="' + (document.documentElement.dataset.igwAccent === "crimson-only" ? "on" : "") + '">КРАСНО-ЗОЛОТОЙ</button></div></div><div class="setRow"><span class="lbl">Живой фон космоса (без видео)</span><div class="seg"><button type="button" data-igw-bg="eclipse" class="' + ((document.documentElement.dataset.igwBg || "eclipse") === "eclipse" ? "on" : "") + '">ПЛАНЕТА</button><button type="button" data-igw-bg="meteors" class="' + (document.documentElement.dataset.igwBg === "meteors" ? "on" : "") + '">КОМЕТЫ</button><button type="button" data-igw-bg="warp" class="' + (document.documentElement.dataset.igwBg === "warp" ? "on" : "") + '">ГИПЕРПОТОК</button><button type="button" data-igw-bg="nebula" class="' + (document.documentElement.dataset.igwBg === "nebula" ? "on" : "") + '">ТУМАННОСТЬ</button></div></div><div class="taskSection">УПРАВЛЕНИЕ И ОБУЧЕНИЕ</div><div class="setRow"><span class="lbl">Тип управления</span><div class="seg"><button id="ctrlPc" class="' + (state.control !== "touch" ? "on" : "") + '">ПК (КЛАВИАТУРА)</button><button id="ctrlTouch" class="' + (state.control === "touch" ? "on" : "") + '">ТЕЛЕФОН (СЕНСОР)</button></div></div><div class="setRow"><span class="lbl">Анимированное обучение на 1-й карте</span><button type="button" class="btn" id="resetTutBtn">ПОКАЗАТЬ СНОВА</button></div><div class="taskSection">КАМЕРА</div><div class="setRow"><span class="lbl">Камера в бою</span><div class="seg"><button id="camTac" class="' + (state.camMode !== "third" ? "on" : "") + '">ТАКТИЧЕСКАЯ</button><button id="cam3" class="' + (state.camMode === "third" ? "on" : "") + '">ОТ 3 ЛИЦА</button></div></div><div class="taskSection">ГРАФИКА</div><div class="setRow"><span class="lbl">Качество графики</span><div class="seg"><button data-gfx="low" class="' + (gfx === "low" ? "on" : "") + '">НИЗКОЕ</button><button data-gfx="med" class="' + (gfx === "med" ? "on" : "") + '">СРЕДНЕЕ</button><button data-gfx="high" class="' + (gfx === "high" ? "on" : "") + '">ВЫСОКОЕ</button></div></div><div class="taskSection">ЗВУК</div><div class="setRow"><span class="lbl">Громкость музыки</span><input type="range" min="0" max="1" step="0.05" value="' + state.musicVol + '" id="rMus"><b style="width:36px;text-align:right;font-size:12px" id="vMus">' + Math.round(state.musicVol * 100) + '%</b></div><div class="setRow"><span class="lbl">Громкость эффектов</span><input type="range" min="0" max="1" step="0.05" value="' + state.sfxVol + '" id="rSfx"><b style="width:36px;text-align:right;font-size:12px" id="vSfx">' + Math.round(state.sfxVol * 100) + '%</b></div><div class="setRow"><span class="lbl">Звук</span><div class="seg"><button id="sndOn" class="' + (!state.muted ? "on" : "") + '">ВКЛ</button><button id="sndOff" class="' + (state.muted ? "on" : "") + '">ВЫКЛ</button></div></div><div class="taskSection">КОНФИДЕНЦИАЛЬНОСТЬ И ПРИГЛАШЕНИЯ</div><div class="setRow"><span class="lbl">Кто может приглашать меня в лобби (пати)</span>' + privSeg("partyInvites", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["clan", "КЛАН"], ["none", "НИКТО"]]) + '</div><div class="setRow"><span class="lbl">Кто может приглашать меня в альянсы (кланы)</span>' + privSeg("clanInvites", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["none", "НИКТО"]]) + '</div><div class="setRow"><span class="lbl">Кто может вызывать меня на дуэль</span>' + privSeg("battleInvites", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["clan", "КЛАН"], ["none", "НИКТО"]]) + '</div><div class="setRow"><span class="lbl">Заявки в друзья</span>' + privSeg("friendRequests", [["all", "РАЗРЕШЕНЫ"], ["none", "ЗАКРЫТЫ"]]) + '</div><div class="setRow"><span class="lbl">Кто видит мой подробный профиль и статистику</span>' + privSeg("profileView", [["all", "ВСЕ"], ["friends", "ДРУЗЬЯ"], ["clan", "КЛАН"], ["none", "НИКТО"]]) + "</div></div>";
   $("#ctrlPc").onclick = () => setControl("pc");
   $("#ctrlTouch").onclick = () => setControl("touch");
   $("#resetTutBtn").onclick = () => {
@@ -17205,6 +19273,28 @@ function renderSettings() {
       renderSettings();
     };
   });
+  root.querySelectorAll("[data-igw-accent]").forEach((btn) => {
+    btn.onclick = () => {
+      const mode = btn.dataset.igwAccent || "crimson-cobalt";
+      document.documentElement.dataset.igwAccent = mode;
+      try { localStorage.setItem("igw_ui_accent", mode); } catch (e) {}
+      SND.sfx("click");
+      renderSettings();
+      say2(mode === "crimson-only" ? "ПАЛИТРА: КРАСНО-ЗОЛОТОЙ ШТУРМ" : "ПАЛИТРА: КРАСНО-СИНИЙ КОСМОС");
+    };
+  });
+  root.querySelectorAll("[data-igw-bg]").forEach((btn) => {
+    btn.onclick = () => {
+      const sc = btn.dataset.igwBg || "eclipse";
+      document.documentElement.dataset.igwBg = sc;
+      try { localStorage.setItem("igw_bg_scene_v2", sc); } catch (e) {}
+      if (window.__igwSetBgScene) window.__igwSetBgScene(sc);
+      SND.sfx("click");
+      renderSettings();
+      const names = { eclipse: "ФОН: ПЛАНЕТА ЗАТМЕНИЯ", meteors: "ФОН: МЕТЕОРНЫЙ ПОТОК", warp: "ФОН: ГИПЕРПОТОК ЗВЁЗД", nebula: "ФОН: БАГРОВАЯ ТУМАННОСТЬ" };
+      say2(names[sc] || "ФОН ОБНОВЛЁН");
+    };
+  });
   root.querySelectorAll("[data-priv-key]").forEach((btn) => {
     btn.onclick = () => {
       const k = btn.dataset.privKey, v = btn.dataset.privVal;
@@ -17219,6 +19309,7 @@ function renderSettings() {
 
 // public/client/app/main.js
 window.__igwStage = "Инициализация игровых систем";
+if (window.__igwLoader) window.__igwLoader.set(42, "ДВИЖОК THREE.JS И СЦЕНА ИНИЦИАЛИЗИРОВАНЫ…");
 configureAudioState(() => playerStore.state);
 loadState(MAX_STAGE);
 registerSaveListener(queueCloudProfileSave);
@@ -17227,6 +19318,9 @@ ensureDailyReset();
 ensureWeeklyReset();
 startTaskResetWatcher(renderTasks);
 mountBattleRenderer();
+renderer.domElement.style.display = "none";
+menuG.visible = false;
+if (window.__igwLoader) window.__igwLoader.set(60, "ПОДГОТОВКА 3D-РЕНДЕРА И ШЕЙДЕРОВ…");
 applyGraphicsQuality(playerStore.state.gfxQuality);
 configureCloudAuth({
   onProfileUpdated: (screen) => {
@@ -17293,6 +19387,25 @@ initLobbyEvents();
 initTasksEvents();
 initTopEvents();
 initProfileEvents();
+  const verBtn = document.getElementById("verSwitchToV2");
+  if (verBtn && typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
+    verBtn.style.display = "inline-flex";
+  }
+  const quickBgBtn = document.getElementById("bgSceneQuickBtn");
+  if (quickBgBtn) {
+    quickBgBtn.onclick = () => {
+      const order = ["eclipse", "meteors", "warp", "nebula"];
+      const cur = document.documentElement.dataset.igwBg || "eclipse";
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      document.documentElement.dataset.igwBg = next;
+      try { localStorage.setItem("igw_bg_scene_v2", next); } catch (e) {}
+      if (window.__igwSetBgScene) window.__igwSetBgScene(next);
+      SND.sfx("click");
+      if (routerStore.curScreen === "settings") renderSettings();
+      const names = { eclipse: "ФОН 1/4 · ПЛАНЕТА ЗАТМЕНИЯ", meteors: "ФОН 2/4 · КОМЕТЫ", warp: "ФОН 3/4 · ГИПЕРПОТОК", nebula: "ФОН 4/4 · ТУМАННОСТЬ" };
+      say2(names[next]);
+    };
+  }
 initBattleInput();
 initOnlineLifecycle();
 window.closeModal = closeModal;
@@ -17340,14 +19453,28 @@ if (window.Telegram && window.Telegram.WebApp) {
   window.Telegram.WebApp.ready();
   window.Telegram.WebApp.expand();
 }
-initializeTelegramAccount();
+const __authBootPromise = Promise.resolve(initializeTelegramAccount()).catch(() => {});
 menuG.position.x = menuOffset();
 try {
   buildFeatured();
 } catch (e) {
   console.error("Initial character preview:", e);
 }
-window.__igwStage = "Игра готова к запуску";
+(async () => {
+  try {
+    if (window.__igwLoader) window.__igwLoader.set(76, "ГЕНЕРАЦИЯ 3D-МОДЕЛЕЙ ОТРЯДА…");
+    const preloadIds = Array.from(new Set([...(playerStore.state.team || []), ...(playerStore.state.owned || []).slice(0, 4)].filter(Boolean))).slice(0, 4);
+    for (let i = 0; i < preloadIds.length; i++) {
+      try { portraitRender(preloadIds[i]); } catch (e) {}
+      if (window.__igwLoader) window.__igwLoader.set(78 + Math.round(((i + 1) / Math.max(1, preloadIds.length)) * 14), "ЗАГРУЗКА БОЙЦОВ (" + (i + 1) + "/" + preloadIds.length + ")…");
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    if (window.__igwLoader) window.__igwLoader.set(95, "СИНХРОНИЗАЦИЯ ПРОФИЛЯ И СЕТИ…");
+    await Promise.race([__authBootPromise, new Promise((r) => setTimeout(r, 1200))]);
+  } catch (e) {}
+  window.__igwStage = "Игра готова к запуску";
+  if (window.__igwLoader) window.__igwLoader.done("ГОТОВО К БОЮ");
+})();
 
 </script>
 </body>
