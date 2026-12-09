@@ -6,7 +6,7 @@
  * Telegram: invoice creation and update delivery live in the Worker.
  */
 import { normalizeMeteorStarsSuccessfulPayment } from "./meteor-stars-validation.js";
-import { initializeReferralStorage, collectReferralDebtFromIncomingCredit, rewardReferralMeteorPurchase, refundReferralMeteorPurchase } from "./referral-rewards.js";
+import { initializeReferralStorage, collectReferralDebtFromIncomingCredit, restoreReferralDebtRecoveryOnPurchaseRefund, rewardReferralMeteorPurchase, refundReferralMeteorPurchase } from "./referral-rewards.js";
 
 export const PRODUCTION_PROVIDER = "telegram_stars";
 export const PRODUCTION_REFUND_PROVIDER = "telegram_stars_refund";
@@ -251,30 +251,58 @@ export function refundMeteorPayment(storage, { payload, message, now = Date.now(
     ).toArray()[0];
     if (prior) return { ok: true, duplicate: true, debited: 0 };
 
+    // If this purchase previously repaid an inviter's referral chargeback,
+    // undo that repayment first. Those Meteors were never spendable in the
+    // wallet, so they must not be clawed back a second time from later credits.
+    const debtReversal = restoreReferralDebtRecoveryOnPurchaseRefund(storage, {
+      telegramId: order.telegramId,
+      orderId: order.orderId,
+      now,
+    });
+    const referralDebtRestored = Number(debtReversal?.restored) || 0;
+    if (!Number.isSafeInteger(referralDebtRestored) || referralDebtRestored > order.meteors) {
+      throw new Error("Referral debt recovery exceeds the refunded purchase amount");
+    }
+    const refundableMeteors = order.meteors - referralDebtRestored;
+
     const wallet = storage.sql.exec(
       "SELECT balance FROM meteor_wallets WHERE telegram_id=?", order.telegramId
     ).toArray()[0];
     const current = Number(wallet?.balance) || 0;
-    const debited = Math.min(current, order.meteors);
+    const debited = Math.min(current, refundableMeteors);
     const balance = current - debited;
-    const shortfall = order.meteors - debited;
+    const shortfall = refundableMeteors - debited;
 
     storage.sql.exec(
       "INSERT INTO meteor_wallets (telegram_id,balance,updated_at) VALUES (?,?,?) " +
       "ON CONFLICT(telegram_id) DO UPDATE SET balance=excluded.balance,updated_at=excluded.updated_at",
       order.telegramId, balance, now
     );
+    const refundDetails = {
+      orderId: order.orderId,
+      packId: order.packId,
+      stars: order.starsAmount,
+      shortfall,
+      referralDebtRestored,
+    };
     storage.sql.exec(
       "INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
       crypto.randomUUID(), order.telegramId, "refund", -debited, balance, "completed",
-      PRODUCTION_REFUND_PROVIDER, chargeId, now,
-      JSON.stringify({ orderId: order.orderId, packId: order.packId, stars: order.starsAmount, shortfall })
+      PRODUCTION_REFUND_PROVIDER, chargeId, now, JSON.stringify(refundDetails)
     );
     storage.sql.exec(
       "UPDATE meteor_orders SET status='refunded',details_json=? WHERE order_id=? AND status='settled'",
-      JSON.stringify({ refundedAt: now, refundedMeteors: debited, shortfall }), order.orderId
+      JSON.stringify({ refundedAt: now, refundedMeteors: debited, shortfall, referralDebtRestored }), order.orderId
     );
     const referralRefund = refundReferralMeteorPurchase(storage, { orderId: order.orderId, now });
-    return { ok: true, duplicate: false, debited, shortfall, balance, referralRefund };
+    return {
+      ok: true,
+      duplicate: false,
+      debited,
+      shortfall,
+      balance,
+      referralDebtRestored,
+      referralRefund,
+    };
   });
 }
