@@ -286,6 +286,14 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   assert.deepEqual(recoveryReversal.map(row => [Number(row.amount), row.provider]), [
     [0, "purchase_referral_debt_recovery_refund"],
   ]);
+  const referralDebtAdjustments = storage.sql.exec(
+    "SELECT amount,provider,details_json FROM meteor_transactions WHERE telegram_id=? AND kind='referral_debt_adjustment'",
+    inviterId
+  ).toArray();
+  assert.equal(referralDebtAdjustments.length, 1);
+  assert.equal(Number(referralDebtAdjustments[0].amount), 0);
+  assert.equal(referralDebtAdjustments[0].provider, "referral_stars_refund_debt");
+  assert.equal(JSON.parse(referralDebtAdjustments[0].details_json).newDebtFromSpentBonus, 25);
 
   const replay = settleMeteorPayment(storage, {
     payload: secondOrder.payload,
