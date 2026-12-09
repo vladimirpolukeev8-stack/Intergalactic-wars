@@ -20,6 +20,9 @@ class MemorySql {
     this.orders = new Map();
     this.wallets = new Map();
     this.transactions = new Map();
+    this.referralAttributions = new Map();
+    this.referralRewards = new Map();
+    this.referralDebts = new Map();
     this.failLedger = false;
   }
   exec(query, ...p) {
@@ -41,9 +44,53 @@ class MemorySql {
     if (q.startsWith("SELECT order_id,telegram_id,pack_id") && q.includes("WHERE telegram_id=? ORDER BY")) {
       return { toArray: () => [...this.orders.values()].filter((x) => x.telegram_id === p[0]).sort((a, b) => b.created_at - a.created_at).slice(0, p[1]).map((x) => ({ ...x })) };
     }
+    if (q.startsWith("SELECT referrer_id FROM referral_attributions WHERE referred_id=?")) {
+      const row = this.referralAttributions.get(p[0]);
+      return { toArray: () => row ? [{ referrer_id: row.referrer_id }] : [] };
+    }
+    if (q.startsWith("SELECT id FROM referral_rewards WHERE reward_type=? AND source_id=?")) {
+      const row = this.referralRewards.get(p[0] + ":" + p[1]);
+      return { toArray: () => row ? [{ id: row.id }] : [] };
+    }
+    if (q.startsWith("SELECT referrer_id,referred_id,amount,details_json FROM referral_rewards")) {
+      const row = this.referralRewards.get(p[0] + ":" + p[1]);
+      return { toArray: () => row ? [{ referrer_id: row.referrer_id, referred_id: row.referred_id, amount: row.amount, details_json: row.details_json }] : [] };
+    }
+    if (q.startsWith("SELECT balance FROM referral_meteor_debts WHERE telegram_id=?")) {
+      const row = this.referralDebts.get(p[0]);
+      return { toArray: () => row ? [{ balance: row.balance }] : [] };
+    }
+    if (q.startsWith("INSERT INTO referral_meteor_debts")) {
+      this.referralDebts.set(p[0], { balance: p[1], updated_at: p[2] });
+      return { toArray: () => [] };
+    }
+    if (q.startsWith("DELETE FROM referral_meteor_debts")) {
+      this.referralDebts.delete(p[0]);
+      return { toArray: () => [] };
+    }
+    if (q.startsWith("INSERT INTO referral_rewards")) {
+      const [id, referrer_id, referred_id, reward_type, source_id, currency, amount, created_at, details_json] = p;
+      const key = reward_type + ":" + source_id;
+      if (this.referralRewards.has(key)) throw new Error("duplicate referral reward");
+      this.referralRewards.set(key, { id, referrer_id, referred_id, reward_type, source_id, currency, amount, created_at, details_json });
+      return { toArray: () => [] };
+    }
+    if (q.startsWith("SELECT amount,details_json FROM meteor_transactions WHERE telegram_id=? AND kind='referral_debt_recovery'")) {
+      const row = [...this.transactions.values()].find((x) =>
+        x.telegram_id === p[0] && x.kind === "referral_debt_recovery" &&
+        x.provider === p[1] && x.provider_charge_id === p[2]
+      );
+      return { toArray: () => row ? [{ amount: row.amount, details_json: row.details_json }] : [] };
+    }
     if (q.startsWith("SELECT id,telegram_id,details_json FROM meteor_transactions")) {
       const row = [...this.transactions.values()].find((x) => x.provider === p[0] && x.provider_charge_id === p[1]);
       return { toArray: () => row ? [{ id: row.id, telegram_id: row.telegram_id, details_json: row.details_json }] : [] };
+    }
+    if (q.startsWith("SELECT id FROM meteor_transactions WHERE telegram_id=? AND provider=?")) {
+      const row = [...this.transactions.values()].find((x) =>
+        x.telegram_id === p[0] && x.provider === p[1] && x.provider_charge_id === p[2]
+      );
+      return { toArray: () => row ? [{ id: row.id }] : [] };
     }
     if (q.startsWith("SELECT id FROM meteor_transactions")) {
       const row = [...this.transactions.values()].find((x) => x.provider === p[0] && x.provider_charge_id === p[1]);
@@ -90,6 +137,9 @@ class MemoryStorage {
       orders: structuredClone(this.sql.orders),
       wallets: structuredClone(this.sql.wallets),
       transactions: structuredClone(this.sql.transactions),
+      referralAttributions: structuredClone(this.sql.referralAttributions),
+      referralRewards: structuredClone(this.sql.referralRewards),
+      referralDebts: structuredClone(this.sql.referralDebts),
     };
     try {
       const result = callback();
@@ -99,6 +149,9 @@ class MemoryStorage {
       this.sql.orders = snapshot.orders;
       this.sql.wallets = snapshot.wallets;
       this.sql.transactions = snapshot.transactions;
+      this.sql.referralAttributions = snapshot.referralAttributions;
+      this.sql.referralRewards = snapshot.referralRewards;
+      this.sql.referralDebts = snapshot.referralDebts;
       throw error;
     }
   }
@@ -287,3 +340,51 @@ test("Bot API transport reports failures without leaking the token", async () =>
   });
   assert.equal(calls[0].url, "https://api.telegram.org/bot123456:secret-token/createInvoiceLink");
 });
+
+test("referral receives half of a confirmed purchase, and a refund creates debt without a negative wallet", () => {
+  const storage = new MemoryStorage();
+  const order = newOrder(storage, "meteor_50", USER);
+  storage.sql.referralAttributions.set(USER, {
+    referred_id: USER, referrer_id: OTHER_USER, referral_code: "ValidCode1", created_at: 1795710000000,
+  });
+
+  const settled = settleMeteorPayment(storage, { payload: order.payload, message: payment(order) });
+  assert.equal(settled.ok, true);
+  assert.equal(settled.referralReward.bonus, 25);
+  assert.equal(settled.referralReward.credited, 25);
+  assert.equal(storage.sql.wallets.get(USER).balance, 50);
+  assert.equal(storage.sql.wallets.get(OTHER_USER).balance, 25);
+
+  // The inviter spends most of the bonus before the original purchase is refunded.
+  storage.sql.wallets.set(OTHER_USER, { balance: 5, updated_at: 1795710001000 });
+  const refundMessage = {
+    date: 1795710100,
+    from: { id: Number(USER) },
+    refunded_payment: {
+      currency: "XTR",
+      total_amount: order.starsAmount,
+      invoice_payload: order.payload,
+      telegram_payment_charge_id: "prod-charge-1",
+    },
+  };
+  const refunded = refundMeteorPayment(storage, { payload: order.payload, message: refundMessage });
+  assert.equal(refunded.ok, true);
+  assert.equal(refunded.referralRefund.debited, 5);
+  assert.equal(refunded.referralRefund.shortfall, 20);
+  assert.equal(storage.sql.wallets.get(OTHER_USER).balance, 0);
+  assert.equal(storage.sql.referralDebts.get(OTHER_USER).balance, 20);
+
+  const nextOrder = newOrder(storage, "meteor_100", USER);
+  const next = settleMeteorPayment(storage, {
+    payload: nextOrder.payload,
+    message: payment(nextOrder, { telegram_payment_charge_id: "prod-charge-2" }),
+  });
+  assert.equal(next.referralReward.bonus, 50);
+  assert.equal(next.referralReward.debtRepaid, 20);
+  assert.equal(next.referralReward.credited, 30);
+  assert.equal(storage.sql.wallets.get(OTHER_USER).balance, 30);
+  assert.equal(storage.sql.referralDebts.has(OTHER_USER), false);
+  assert.equal(storage.sql.referralRewards.get("purchase_meteors:" + order.orderId).amount, 25);
+  assert.equal(storage.sql.referralRewards.get("refund_meteors:" + order.orderId).amount, -25);
+});
+

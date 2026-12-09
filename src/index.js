@@ -26,6 +26,7 @@ import {
   writeOffAllMeteorBalances,
   meteorBalanceWriteoffStatus,
 } from "./meteor-balance-writeoff.js";
+import { ensureReferralCode, createReferralAttribution, grantReferralRegistrationCoins } from "./referral-rewards.js";
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "access-control-allow-origin": "*",
@@ -72,6 +73,7 @@ async function verifyTelegramInitData(initData, botToken) {
     firstName: typeof user.first_name === "string" ? user.first_name.slice(0, 128) : "",
     lastName: typeof user.last_name === "string" ? user.last_name.slice(0, 128) : "",
     photoUrl: typeof user.photo_url === "string" ? user.photo_url.slice(0, 2048) : "",
+    startParam: /^[A-Za-z0-9_-]{6,64}$/.test(params.get("start_param") || "") ? params.get("start_param") : "",
   };
 }
 async function accountRequest(env, path, method, body, token) {
@@ -136,7 +138,7 @@ export default {
         return Response.json({ error: "Telegram authentication failed" }, { status: 401, headers: JSON_HEADERS });
       }
       try {
-        const result = await accountRequest(env, "/session/create", "POST", { user });
+        const result = await accountRequest(env, "/session/create", "POST", { user, startParam: user.startParam || "" });
         if (!result.ok) return Response.json({ error: "Account service temporarily unavailable" }, { status: 502, headers: JSON_HEADERS });
         return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
       } catch {
@@ -1233,16 +1235,30 @@ export class AccountStore {
       const user = body?.user;
       if (!user || !/^\d{1,24}$/.test(String(user.id))) return Response.json({ error: "Invalid user" }, { status: 400 });
       const now = Date.now();
-      const existing = this.ctx.storage.sql.exec("SELECT telegram_id,created_at FROM users WHERE telegram_id = ?", String(user.id)).toArray()[0];
-      this.ctx.storage.sql.exec(
-        "INSERT INTO users (telegram_id, username, first_name, last_name, photo_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) " +
-        "ON CONFLICT(telegram_id) DO UPDATE SET username=excluded.username, first_name=excluded.first_name, last_name=excluded.last_name, photo_url=excluded.photo_url, updated_at=excluded.updated_at",
-        String(user.id), user.username || "", user.firstName || "", user.lastName || "", user.photoUrl || "", now, now
-      );
-      this.ctx.storage.sql.exec(
-        "INSERT OR IGNORE INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?)",
-        String(user.id), JSON.stringify({ coins: 200, crystals: 1200, accountXp: 0, owned: ["kael", "vega", "dorn"], team: ["kael", "vega", "dorn"], heroProgress: {}, heroUpgrades: {}, skinOwned: [], skinEquipped: {}, unlockedFrames: [], unlockedTitles: [], activeTitle: "", stage: 1, cleared: {}, rating: 1000 }), now
-      );
+      const startParam = typeof body?.startParam === "string" ? body.startParam : "";
+      let existing = null;
+      let referralCode = "";
+      this.ctx.storage.transactionSync(() => {
+        existing = this.ctx.storage.sql.exec("SELECT telegram_id,created_at FROM users WHERE telegram_id = ?", String(user.id)).toArray()[0];
+        this.ctx.storage.sql.exec(
+          "INSERT INTO users (telegram_id, username, first_name, last_name, photo_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) " +
+          "ON CONFLICT(telegram_id) DO UPDATE SET username=excluded.username, first_name=excluded.first_name, last_name=excluded.last_name, photo_url=excluded.photo_url, updated_at=excluded.updated_at",
+          String(user.id), user.username || "", user.firstName || "", user.lastName || "", user.photoUrl || "", now, now
+        );
+        this.ctx.storage.sql.exec(
+          "INSERT OR IGNORE INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?)",
+          String(user.id), JSON.stringify({ coins: 200, crystals: 1200, accountXp: 0, owned: ["kael", "vega", "dorn"], team: ["kael", "vega", "dorn"], heroProgress: {}, heroUpgrades: {}, skinOwned: [], skinEquipped: {}, unlockedFrames: [], unlockedTitles: [], activeTitle: "", stage: 1, cleared: {}, rating: 1000 }), now
+        );
+        referralCode = ensureReferralCode(this.ctx.storage, String(user.id), now);
+        if (!existing && startParam) {
+          const attribution = createReferralAttribution(this.ctx.storage, {
+            referredId: String(user.id), referralCode: startParam, now,
+          });
+          if (attribution?.created) {
+            grantReferralRegistrationCoins(this.ctx.storage, { referredId: String(user.id), now });
+          }
+        }
+      });
       // Optional reference-account grant. A mutable Telegram username must not
       // be used as an authorization key; the immutable Telegram ID is supplied
       // by the deployment owner and the grant is disabled when it is absent.
@@ -1304,7 +1320,7 @@ export class AccountStore {
       const tokenHash = [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2, "0")).join("");
       const expiresAt = now + 30 * 24 * 60 * 60 * 1000;
       this.ctx.storage.sql.exec("INSERT INTO sessions (token_hash, telegram_id, expires_at) VALUES (?, ?, ?)", tokenHash, String(user.id), expiresAt);
-      return Response.json({ token, expiresAt, user: { id: String(user.id), username: user.username || "", firstName: user.firstName || "", lastName: user.lastName || "", photoUrl: user.photoUrl || "", createdAt: Number(existing?.created_at || now) }, isNew: !existing });
+      return Response.json({ token, expiresAt, referralCode, user: { id: String(user.id), username: user.username || "", firstName: user.firstName || "", lastName: user.lastName || "", photoUrl: user.photoUrl || "", createdAt: Number(existing?.created_at || now) }, isNew: !existing });
     }
     if (url.pathname.startsWith("/social")) {
       const auth = request.headers.get("authorization") || "";
@@ -1317,6 +1333,47 @@ export class AccountStore {
       const me = session.telegram_id, now = Date.now(), path = url.pathname;
       this.grantSeasonReward(me,now);
       const body = request.method === "GET" ? {} : await request.json().catch(() => ({}));
+      if (path === "/social/referrals" && request.method === "GET") {
+        const code = this.ctx.storage.transactionSync(() => ensureReferralCode(this.ctx.storage, me, now));
+        const countRow = this.ctx.storage.sql.exec(
+          "SELECT COUNT(*) AS invite_count FROM referral_attributions WHERE referrer_id=?",
+          me
+        ).toArray()[0];
+        const totals = this.ctx.storage.sql.exec(
+          "SELECT COALESCE(SUM(CASE WHEN reward_type='registration_coins' THEN amount ELSE 0 END),0) AS registration_coins, " +
+          "COALESCE(SUM(CASE WHEN currency='meteors' THEN amount ELSE 0 END),0) AS meteor_meteors " +
+          "FROM referral_rewards WHERE referrer_id=?",
+          me
+        ).toArray()[0] || {};
+        const debtRow = this.ctx.storage.sql.exec(
+          "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
+          me
+        ).toArray()[0];
+        const referrals = this.ctx.storage.sql.exec(
+          "SELECT a.created_at,u.username,u.first_name, " +
+          "COALESCE(SUM(CASE WHEN r.reward_type='registration_coins' THEN r.amount ELSE 0 END),0) AS registration_coins, " +
+          "COALESCE(SUM(CASE WHEN r.currency='meteors' THEN r.amount ELSE 0 END),0) AS meteor_meteors " +
+          "FROM referral_attributions a JOIN users u ON u.telegram_id=a.referred_id " +
+          "LEFT JOIN referral_rewards r ON r.referrer_id=a.referrer_id AND r.referred_id=a.referred_id " +
+          "WHERE a.referrer_id=? GROUP BY a.referred_id,a.created_at,u.username,u.first_name " +
+          "ORDER BY a.created_at DESC LIMIT 50",
+          me
+        ).toArray().map((row) => ({
+          username: row.username || "",
+          firstName: row.first_name || "",
+          createdAt: Number(row.created_at) || 0,
+          registrationCoins: Number(row.registration_coins) || 0,
+          meteorMeteors: Number(row.meteor_meteors) || 0,
+        }));
+        return Response.json({
+          code,
+          inviteCount: Number(countRow?.invite_count) || 0,
+          registrationCoins: Number(totals.registration_coins) || 0,
+          meteorMeteors: Number(totals.meteor_meteors) || 0,
+          meteorDebt: Number(debtRow?.balance) || 0,
+          referrals,
+        });
+      }
       const getPrivacy = (userId) => {
         const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", String(userId)).toArray()[0];
         let p = {}; try { p = JSON.parse(row?.data_json || "{}").privacy || {}; } catch {}
