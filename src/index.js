@@ -1,6 +1,11 @@
 import { initializeMeteorStarsTestLedger } from "./meteor-stars-test-ledger.js";
 import { readJsonBody } from "./request-json.js";
 import { applyCharacterCratePity } from "./character-crate-rules.js";
+import {
+  applyServerBattleProgression,
+  applyServerLoadoutUpdate,
+  evaluateServerAchievementsAndTasks,
+} from "./progression-rules.js";
 import { readMeteorWalletSnapshot } from "./meteor-wallet-store.js";
 import { METEOR_PACKS, findMeteorPack, meteorPaymentsEnabled } from "./meteor-stars-packs.js";
 import {
@@ -295,6 +300,24 @@ export default {
       }
       const path = url.pathname === "/api/me" ? "/me" : "/profile";
       const result = await accountRequest(env, path, "GET", undefined, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+    if (url.pathname === "/api/profile/loadout" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const parsed = await readJsonBody(request, 8192);
+      if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+        return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid JSON" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
+      }
+      const result = await accountRequest(env, "/profile/loadout", "POST", parsed.value, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
+    }
+    if (url.pathname === "/api/progression/battle" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const parsed = await readJsonBody(request, 8192);
+      if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+        return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid JSON" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
+      }
+      const result = await accountRequest(env, "/progression/battle", "POST", parsed.value, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
@@ -1975,6 +1998,12 @@ export class AccountStore {
       this.ctx.storage.transactionSync(() => {
         this.recordEconomyTransaction(session.telegram_id,"skin_crate","crystals",-cost,profile.crystals,{skinId,rarity,isNew},updatedAt);
         if (duplicateCoins) this.recordEconomyTransaction(session.telegram_id,"skin_duplicate_compensation","coins",duplicateCoins,profile.coins,{skinId,rarity},updatedAt);
+        evaluateServerAchievementsAndTasks(
+          profile,
+          updatedAt,
+          (kind, currency, amount, after, details) => this.recordEconomyTransaction(session.telegram_id, kind, currency, amount, after, details, updatedAt),
+          Object.keys(SERVER_HERO_RARITY).length,
+        );
         this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
       });
       return Response.json({ ok: true, skinId, rarity, isNew, duplicateCoins, profile, updatedAt });
@@ -2074,6 +2103,12 @@ export class AccountStore {
       this.ctx.storage.transactionSync(() => {
         this.recordEconomyTransaction(session.telegram_id,"character_crate","coins",-cost,profile.coins,{count,rewards},updatedAt);
         if (duplicateCharacterCount) this.recordEconomyTransaction(session.telegram_id,"character_duplicate_compensation","crystals",duplicateCharacterCount*5,profile.crystals,{count:duplicateCharacterCount},updatedAt);
+        evaluateServerAchievementsAndTasks(
+          profile,
+          updatedAt,
+          (kind, currency, amount, after, details) => this.recordEconomyTransaction(session.telegram_id, kind, currency, amount, after, details, updatedAt),
+          Object.keys(SERVER_HERO_RARITY).length,
+        );
         this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
       });
       return Response.json({ ok: true, count, cost, rewards, profile, updatedAt });
@@ -2136,6 +2171,62 @@ export class AccountStore {
         this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), updatedAt, session.telegram_id);
       });
       return Response.json({ ok: true, action, cost, cap, profile, updatedAt });
+    }
+
+    if (url.pathname === "/profile/loadout" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const result = this.ctx.storage.transactionSync(() => {
+        const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+        if (!row) return { status: 409, body: { error: "Profile not initialized" } };
+        let profile;
+        try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+        if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
+          return { status: 409, body: { error: "Profile data is invalid" } };
+        }
+        const now = Date.now();
+        const updated = applyServerLoadoutUpdate(profile, body, SERVER_HERO_RARITY, now);
+        if (!updated.ok) return { status: updated.status || 400, body: { error: updated.error || "Invalid loadout" } };
+        this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(updated.profile), now, session.telegram_id);
+        return { status: 200, body: { ok: true, profile: updated.profile, updatedAt: now } };
+      });
+      return Response.json(result.body, { status: result.status });
+    }
+
+    if (url.pathname === "/progression/battle" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const result = this.ctx.storage.transactionSync(() => {
+        const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+        if (!row) return { status: 409, body: { error: "Profile not initialized" } };
+        let profile;
+        try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+        if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
+          return { status: 409, body: { error: "Profile data is invalid" } };
+        }
+        const now = Date.now();
+        const settled = applyServerBattleProgression(
+          profile,
+          body,
+          SERVER_HERO_RARITY,
+          now,
+          (kind, currency, amount, after, details) => this.recordEconomyTransaction(session.telegram_id, kind, currency, amount, after, details, now),
+        );
+        if (!settled.ok) {
+          return { status: settled.status || 400, body: { error: settled.error || "Invalid battle progression", code: settled.code } };
+        }
+        this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(settled.profile), now, session.telegram_id);
+        return {
+          status: 200,
+          body: {
+            ok: true,
+            rewardCoins: settled.rewardCoins,
+            rewardCry: settled.rewardCry,
+            battleXp: settled.battleXp,
+            profile: settled.profile,
+            updatedAt: now,
+          },
+        };
+      });
+      return Response.json(result.body, { status: result.status });
     }
 
     if (url.pathname === "/profile" && request.method === "PUT") {

@@ -1637,13 +1637,69 @@ body.cosmic-screen .chip {
   color: #FFB830 !important;
   text-transform: uppercase;
 }
-@media (max-width: 520px) {
+@media (max-width: 760px) {
   #topbar,
-  body.cosmic-screen #topbar { height: 60px !important; padding: 0 10px !important; }
-  .topProfileWrap { height: 36px !important; padding: 3px 8px 3px 3px !important; gap: 6px !important; }
+  body.cosmic-screen #topbar {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 8px 10px !important;
+    flex-wrap: wrap !important;
+    row-gap: 7px !important;
+    column-gap: 8px !important;
+  }
+  .topProfileWrap {
+    order: 1 !important;
+    height: 36px !important;
+    padding: 3px 9px 3px 3px !important;
+    gap: 6px !important;
+  }
   .topProfileButton { width: 28px !important; height: 28px !important; flex: 0 0 28px !important; }
-  .topProfileMeta span:first-child { font-size: 8.5px !important; }
+  .topProfileMeta span:first-child { font-size: 9px !important; }
   .topProfileMeta span:last-child { font-size: 7.5px !important; }
+  .tbRight {
+    order: 2 !important;
+    margin-left: auto !important;
+    gap: 6px !important;
+  }
+  .tbRight .iconBtn {
+    width: 36px !important;
+    height: 36px !important;
+  }
+  .tbRight #verSwitchToV2 {
+    width: auto !important;
+    height: 36px !important;
+    padding: 0 9px !important;
+  }
+  .cur {
+    order: 3 !important;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    overflow: visible !important;
+  }
+  .cur .chip,
+  body.cosmic-screen .cur .chip {
+    min-width: 0 !important;
+    justify-content: center !important;
+    padding: 5px 5px !important;
+    gap: 4px !important;
+    font-size: clamp(10px, 2.8vw, 12px) !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  .cur .chip span[id],
+  .cur .chip > span:last-child {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .cur .chip svg,
+  .cur .chip .meteorIconWrap {
+    width: 13px !important;
+    height: 13px !important;
+    flex: 0 0 auto !important;
+  }
 }
 
 /* --- Иконка Метеора и карточки Магазина Метеоров в Звёздах --- */
@@ -1928,15 +1984,19 @@ body.cosmic-screen .gate {
   padding: 6px 10px 28px !important;
 }
 .slot .mainLabel {
-  top: 8px !important;
+  top: 7px !important;
   bottom: auto !important;
-  left: 10px !important;
+  left: 7px !important;
   right: auto !important;
-  padding: 3px 8px !important;
+  max-width: calc(100% - 40px) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  padding: 3px 7px !important;
   background: linear-gradient(135deg, #FFB830, #FF3B5C) !important;
   color: #14060A !important;
   font: 900 8px 'Manrope', sans-serif !important;
-  letter-spacing: 1px !important;
+  letter-spacing: .8px !important;
   text-shadow: none !important;
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
 }
@@ -1944,13 +2004,18 @@ body.cosmic-screen .gate {
   bottom: 0 !important;
   left: 0 !important;
   right: 0 !important;
-  padding: 6px 8px !important;
+  padding: 12px 6px 6px !important;
   background: linear-gradient(180deg, transparent, rgba(5, 8, 15, .90) 45%, rgba(5, 8, 15, .98)) !important;
   color: #FFFFFF !important;
   font-size: 11px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 .slot .rm {
   --cut: 5px;
+  top: 7px !important;
+  right: 7px !important;
   border-radius: 0 !important;
   background: rgba(15, 20, 32, .90) !important;
   border: 1px solid var(--line-crimson) !important;
@@ -1959,8 +2024,52 @@ body.cosmic-screen .gate {
 }
 .slot .rm:hover { background: var(--igw-crimson-hi) !important; color: #FFFFFF !important; }
 
-.rc .face { width: 100% !important; height: 204px !important; border-bottom: 1px solid var(--line) !important; }
+.roster.vgrid-host .rc,
+.rc {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+}
+.rc .face { flex: 0 0 auto !important; width: 100% !important; height: 202px !important; border-bottom: 1px solid var(--line) !important; }
 .rc .face img { object-fit: contain !important; object-position: center bottom !important; padding: 8px 10px 4px !important; }
+.roster.vgrid-host .rc .body,
+.rc .body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  padding: 9px 11px 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 3px !important;
+}
+.rc .nm {
+  color: #FFFFFF !important;
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+  min-height: 0 !important;
+  text-align: center !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+.rc .tp {
+  text-align: center !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+@media (max-width: 900px) {
+  .rc .face { height: 112px !important; }
+  .roster.vgrid-host .rc .body,
+  .rc .body { padding: 7px 8px 8px !important; gap: 2px !important; }
+  .rc .nm { font-size: 10px !important; letter-spacing: .25px !important; }
+  .rc .tp { font-size: 8.5px !important; letter-spacing: .3px !important; margin-top: 1px !important; }
+  .slot .mainLabel { top: 6px !important; left: 6px !important; max-width: calc(100% - 34px) !important; font-size: 7px !important; padding: 2px 5px !important; }
+  .slot .rm { width: 24px !important; height: 24px !important; top: 6px !important; right: 6px !important; }
+  .slot .nm { font-size: 10px !important; padding: 10px 4px 5px !important; }
+}
 .rc.sel::after {
   border-radius: 0 !important;
   background: linear-gradient(135deg, #FFB830, #FF3B5C) !important;
@@ -2394,7 +2503,7 @@ body.cosmic-screen input:focus, body.cosmic-screen select:focus, body.cosmic-scr
 .socialPerson.clan-leader {
   clip-path: none !important;
 }
-/* 5. ТОПБАР: защита от горизонтального вылезания чипов на средних и узких экранах */
+/* 5. ТОПБАР: на ПК в одну строку без обрезки, на узких экранах переносится на 2 строки через media query выше */
 #topbar {
   min-width: 0 !important;
 }
@@ -2402,11 +2511,11 @@ body.cosmic-screen input:focus, body.cosmic-screen select:focus, body.cosmic-scr
   flex: 1 1 auto !important;
   min-width: 0 !important;
   flex-wrap: nowrap !important;
-  overflow-x: auto !important;
+  overflow-x: visible !important;
   scrollbar-width: none !important;
 }
 .cur::-webkit-scrollbar { display: none !important; }
-.cur .chip { flex: 0 0 auto !important; }
+.cur .chip { flex: 0 0 auto !important; white-space: nowrap !important; }
 .tbRight { flex: 0 0 auto !important; }
 
 </style>
@@ -4186,7 +4295,8 @@ function registerSaveListener(fn) {
 function normalizeState(raw, maxStage = 1e3) {
   const s = Object.assign({}, DEF, raw || {});
   if (!Array.isArray(s.owned)) s.owned = [...DEF.owned];
-  if (!s.owned.includes("pravosudie")) s.owned.push("pravosudie");
+  s.team = Array.isArray(s.team) ? [0, 1, 2].map((i) => (s.team[i] && s.owned.includes(s.team[i]) ? s.team[i] : null)) : [...DEF.team];
+  if (!s.team.some(Boolean) && s.owned.length) s.team[0] = s.owned[0];
   if (s.camMode !== "third") s.camMode = "tactical";
   if (s.sinceEpic == null) s.sinceEpic = 0;
   if (s.sinceLeg == null) s.sinceLeg = 0;
@@ -8536,6 +8646,7 @@ function heroEffectiveStats(id) {
 }
 async function cloudProfileFrame(action, frameId) {
   if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  await flushCloudProgress();
   const response = await fetch(CLOUD_API + "/api/economy/profile-frame", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
@@ -8550,6 +8661,7 @@ async function cloudProfileFrame(action, frameId) {
 }
 async function cloudOpenSkinCrate() {
   if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  await flushCloudProgress();
   const response = await fetch(CLOUD_API + "/api/economy/open-skin-crate", {
     method: "POST",
     headers: { authorization: "Bearer " + cloudStore.token }
@@ -8563,6 +8675,7 @@ async function cloudOpenSkinCrate() {
 }
 async function cloudEquipSkin(skinId) {
   if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  await flushCloudProgress();
   const response = await fetch(CLOUD_API + "/api/economy/equip-skin", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
@@ -8577,6 +8690,7 @@ async function cloudEquipSkin(skinId) {
 }
 async function cloudOpenCharacterCrate(count) {
   if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  await flushCloudProgress();
   const response = await fetch(CLOUD_API + "/api/economy/open-crate", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
@@ -8591,6 +8705,7 @@ async function cloudOpenCharacterCrate(count) {
 }
 async function cloudHeroUpgrade(action, id, key) {
   if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Серверный профиль не подключён");
+  await flushCloudProgress();
   const response = await fetch(CLOUD_API + "/api/economy/hero-upgrade", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
@@ -8845,7 +8960,12 @@ function refreshTitles() {
 var cloudStore = {
   token: null,
   syncReady: false,
-  saveTimer: null
+  saveTimer: null,
+  loadoutDirty: false,
+  loadoutPromise: null,
+  battlePromise: null,
+  settlingBattle: false,
+  unequipSkinCharId: ""
 };
 var authCallbacks = {
   onProfileUpdated: null,
@@ -8854,13 +8974,120 @@ var authCallbacks = {
 function configureCloudAuth(cbs) {
   authCallbacks = Object.assign(authCallbacks, cbs || {});
 }
+function buildSafeLoadoutPayload() {
+  const s = playerStore.state || {};
+  const payload = {
+    team: Array.isArray(s.team) ? s.team.slice(0, 3) : [...DEF.team],
+    activeTitle: String(s.activeTitle || ""),
+    control: s.control === "pc" || s.control === "touch" ? s.control : null,
+    camMode: s.camMode === "third" ? "third" : "tactical",
+    gfxQuality: ["low", "med", "high"].includes(s.gfxQuality) ? s.gfxQuality : "",
+    musicVol: Number(s.musicVol),
+    sfxVol: Number(s.sfxVol),
+    sensM: Number(s.sensM),
+    sensT: Number(s.sensT),
+    muted: !!s.muted,
+    invertY: !!s.invertY,
+    privacy: s.privacy && typeof s.privacy === "object" ? s.privacy : {},
+    tutorialSeen: s.tutorialSeen && typeof s.tutorialSeen === "object" ? s.tutorialSeen : {}
+  };
+  if (cloudStore.unequipSkinCharId) {
+    payload.unequipSkinCharId = cloudStore.unequipSkinCharId;
+  }
+  return payload;
+}
+async function postCloudLoadoutNow() {
+  if (!cloudStore.token || !cloudStore.syncReady) return;
+  cloudStore.loadoutDirty = false;
+  const payload = buildSafeLoadoutPayload();
+  const clearUnequip = payload.unequipSkinCharId || "";
+  if (clearUnequip) cloudStore.unequipSkinCharId = "";
+  const req = fetch(CLOUD_API + "/api/profile/loadout", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+    body: JSON.stringify(payload)
+  }).then(async (res) => {
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok && data.profile) {
+      playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+      try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+    }
+  }).catch((e) => console.warn("Cloud loadout sync:", e)).finally(() => {
+    if (cloudStore.loadoutPromise === req) cloudStore.loadoutPromise = null;
+  });
+  cloudStore.loadoutPromise = req;
+  return req;
+}
+async function flushCloudProgress() {
+  if (cloudStore.battlePromise) {
+    try { await cloudStore.battlePromise; } catch {}
+  }
+  if (cloudStore.saveTimer) {
+    clearTimeout(cloudStore.saveTimer);
+    cloudStore.saveTimer = null;
+  }
+  if (cloudStore.loadoutDirty && cloudStore.token && cloudStore.syncReady) {
+    await postCloudLoadoutNow();
+  }
+  if (cloudStore.loadoutPromise) {
+    try { await cloudStore.loadoutPromise; } catch {}
+  }
+}
+async function refreshCloudProfileSnapshot() {
+  if (!cloudStore.token) return;
+  try {
+    const res = await fetch(CLOUD_API + "/api/profile", { headers: { authorization: "Bearer " + cloudStore.token } });
+    if (!res.ok) return;
+    const remote = await res.json();
+    if (remote.profile && typeof remote.profile === "object") {
+      playerStore.state = normalizeState(remote.profile, MAX_STAGE);
+      playerStore.state._cloudUpdatedAt = Number(remote.updatedAt) || Date.now();
+      try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+      renderCur();
+      if (authCallbacks.onProfileUpdated) authCallbacks.onProfileUpdated(routerStore.curScreen);
+    }
+  } catch (e) {
+    console.warn("Profile refresh:", e);
+  }
+}
+function syncBattleProgression(payload) {
+  if (!cloudStore.token) return null;
+  const run = async () => {
+    const res = await fetch(CLOUD_API + "/api/progression/battle", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+      body: JSON.stringify(payload || {})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok && data.profile) {
+      playerStore.state = normalizeState(data.profile, MAX_STAGE);
+      playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+      try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+      renderCur();
+      if (authCallbacks.onProfileUpdated) authCallbacks.onProfileUpdated(routerStore.curScreen);
+    }
+    return data;
+  };
+  const next = (cloudStore.battlePromise || Promise.resolve()).then(run, run).finally(() => {
+    if (cloudStore.battlePromise === next) cloudStore.battlePromise = null;
+  });
+  cloudStore.battlePromise = next;
+  return next;
+}
 async function putCloudProfile() {
   // Cloud profile snapshots are read-only. The server rejects client writes;
   // local device saves remain available through the existing save() routine.
   return;
 }
 function queueCloudProfileSave() {
-  // Intentionally do not upload client-controlled game state to the account API.
+  // Upload only validated squad/settings via /api/profile/loadout, never raw snapshots to /api/profile.
+  if (cloudStore.settlingBattle || !cloudStore.syncReady || !cloudStore.token) return;
+  cloudStore.loadoutDirty = true;
+  clearTimeout(cloudStore.saveTimer);
+  cloudStore.saveTimer = setTimeout(() => {
+    cloudStore.saveTimer = null;
+    postCloudLoadoutNow();
+  }, 450);
 }
 async function initializeTelegramAccount() {
   const tg = window.Telegram && window.Telegram.WebApp;
@@ -8918,6 +9145,8 @@ async function initializeTelegramAccount() {
       playerStore.state = normalizeState(remote.profile, MAX_STAGE);
       playerStore.state._cloudUpdatedAt = cloudTime;
       localStorage.setItem("igw4", JSON.stringify(playerStore.state));
+      renderCur();
+      if (authCallbacks.onProfileUpdated) authCallbacks.onProfileUpdated(routerStore.curScreen);
     }
     const promoResponse = await fetch(CLOUD_API + "/api/profile/promotion", {
       method: "POST",
@@ -8940,7 +9169,8 @@ async function initializeTelegramAccount() {
       console.warn("Existing-player promotion check failed:", promoResponse.status);
     }
     cloudStore.syncReady = true;
-    save(); // Persist the one-time Pravosudie ownership grant to this Telegram account.
+    try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+    renderCur();
     refreshMeteorWallet();
     if (authCallbacks.onStartPresence) authCallbacks.onStartPresence();
     window.__igwAccount = authData.user;
@@ -10550,7 +10780,12 @@ async function openSkinCrate() {
   try {
     data = await cloudOpenSkinCrate();
   } catch (error) {
-    say2(error.message === "Not enough crystals" ? "НЕДОСТАТОЧНО КРИСТАЛЛОВ" : "ЯЩИК НЕ ОТКРЫТ: " + error.message);
+    if (error.message === "Not enough crystals" || error.code === "INSUFFICIENT_CRYSTALS") {
+      refreshCloudProfileSnapshot();
+      say2("НЕДОСТАТОЧНО КРИСТАЛЛОВ");
+    } else {
+      say2("ЯЩИК НЕ ОТКРЫТ: " + error.message);
+    }
     SND.sfx("error");
     return;
   }
@@ -10628,7 +10863,12 @@ async function summon(n) {
   try {
     data = await cloudOpenCharacterCrate(n);
   } catch (error) {
-    say2(error.message === "Not enough coins" ? "НЕДОСТАТОЧНО МОНЕТ" : "ЯЩИК НЕ ОТКРЫТ: " + error.message);
+    if (error.message === "Not enough coins" || error.code === "INSUFFICIENT_COINS") {
+      refreshCloudProfileSnapshot();
+      say2("НЕДОСТАТОЧНО МОНЕТ");
+    } else {
+      say2("ЯЩИК НЕ ОТКРЫТ: " + error.message);
+    }
     SND.sfx("error");
     return;
   }
@@ -10995,7 +11235,7 @@ function renderTeam() {
       return '<button type="button" class="slot team-slot-select ' + (teamSelectedSlot === i ? "selected" : "") + '" data-team-slot="' + i + '" aria-pressed="' + (teamSelectedSlot === i ? "true" : "false") + '"><span style="font-size:20px;color:var(--acc2)">+</span><span style="font-size:9.5px;letter-spacing:1.6px">СВОБОДНО · ' + (i + 1) + "</span></button>";
     }
     const d = byId(id), isMain = id === mainCharacterId;
-    return '<div class="slot filled ' + (isMain ? "main-character" : "") + '">' + face(d) + (isMain ? '<span class="mainLabel">ОСНОВНОЙ ПЕРСОНАЖ</span>' : "") + '<span class="nm">' + d.name + '</span><button class="rm" data-rm="' + i + '">' + IC.x + "</button></div>";
+    return '<div class="slot filled ' + (isMain ? "main-character" : "") + '">' + face(d) + (isMain ? '<span class="mainLabel">ОСНОВНОЙ</span>' : "") + '<span class="nm">' + d.name + '</span><button class="rm" data-rm="' + i + '">' + IC.x + "</button></div>";
   }).join("");
   const list = getFilteredRoster();
   const rflt = ["tank", "fighter", "mage", "support"].map((r) => '<button class="btn' + (teamRole === r ? " primary" : "") + '" data-rf="' + r + '" style="padding:5px 12px;min-height:0;font-size:11px">' + ROLE_RU[r] + "</button>").join("");
@@ -11311,6 +11551,7 @@ function renderCharacterDetail(id, keepSkins) {
   reset.onclick = () => {
     delete state.skinEquipped[id];
     refreshPortrait(id);
+    cloudStore.unequipSkinCharId = id;
     save();
     if (detailCallbacks.onFeaturedChanged) detailCallbacks.onFeaturedChanged();
     renderCharacterDetail(id, true);
@@ -16871,6 +17112,8 @@ function startBattle(cfg) {
   battleStore.QA.dashK = 0;
   battleStore.QA.heal = {};
   battleStore.QA.simT = 0;
+  battleStore._startKills = Number(state.kills) || 0;
+  battleStore._startAttacks = Number(state.attacks) || 0;
   battleStore.arenaHazard.t = 5.5;
   battleStore.arenaHazard.r = 3.8;
   battleStore.arenaHazard.active = false;
@@ -17156,7 +17399,23 @@ function endBattle(win) {
   const victoryUnit = win ? units.find((u) => u.team === "player" && u.alive) : null;
   const victorySkin = victoryUnit ? equippedSkin(victoryUnit.def.id) : null;
   const victoryFx = win && victorySkin ? '<div class="skinVictory rarity' + victorySkin.rar + '"><div class="skinVictoryOrb">✦</div><b>' + victorySkin.name + "</b><span>" + skinRarityName(victorySkin.rar) + " · ПОБЕДНЫЙ ОБЛИК</span></div>" : "";
+  cloudStore.settlingBattle = true;
   save();
+  cloudStore.settlingBattle = false;
+  if (!rankedSettlement && type !== "ranked" && cloudStore.token) {
+    const heroIds = Array.from(new Set(units.filter((u) => u.team === "player" && !u.netRemote).map((u) => u.def.id))).slice(0, 3);
+    syncBattleProgression({
+      type,
+      stageIndex: type === "stage" ? n : undefined,
+      win: !!win,
+      online: !!completedCfg.online,
+      heroIds,
+      kills: Math.max(0, (Number(state.kills) || 0) - (Number(battleStore._startKills) || 0)),
+      attacks: Math.max(0, (Number(state.attacks) || 0) - (Number(battleStore._startAttacks) || 0)),
+      durationSec: Math.max(1, Math.floor(battleStore.QA.simT || 1)),
+      comboBest: Number(state.comboBest) || 0
+    });
+  }
   battleStore.mode = "menu";
   battleStore.pendingRankedResult = type === "ranked" ? {
     rating: ratingBefore,
@@ -19324,10 +19583,14 @@ if (window.__igwLoader) window.__igwLoader.set(60, "ПОДГОТОВКА 3D-РЕ
 applyGraphicsQuality(playerStore.state.gfxQuality);
 configureCloudAuth({
   onProfileUpdated: (screen) => {
+    renderCur();
     if (screen === "menu") renderLobby();
+    else if (screen === "stages") renderStages();
     else if (screen === "social") renderSocial();
+    else if (screen === "top") renderTop();
     else if (screen === "summon") renderSummon();
     else if (screen === "team") renderTeam();
+    else if (screen === "tasks") renderTasks();
     else if (screen === "profile") renderProfile();
   },
   onStartPresence: startSocialPresence
