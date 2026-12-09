@@ -6,6 +6,7 @@
  * Telegram: invoice creation and update delivery live in the Worker.
  */
 import { normalizeMeteorStarsSuccessfulPayment } from "./meteor-stars-validation.js";
+import { initializeReferralStorage, rewardReferralMeteorPurchase, refundReferralMeteorPurchase } from "./referral-rewards.js";
 
 export const PRODUCTION_PROVIDER = "telegram_stars";
 export const PRODUCTION_REFUND_PROVIDER = "telegram_stars_refund";
@@ -23,6 +24,7 @@ export function isMeteorOrderPayload(value) {
 
 export function initializeMeteorOrders(storage) {
   const sql = storage.sql;
+  initializeReferralStorage(storage);
   sql.exec(
     "CREATE TABLE IF NOT EXISTS meteor_orders (" +
     "order_id TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, pack_id TEXT NOT NULL, " +
@@ -192,7 +194,10 @@ export function settleMeteorPayment(storage, { payload, message, now = Date.now(
       "UPDATE meteor_orders SET status='settled',settled_at=?,telegram_payment_charge_id=? WHERE order_id=? AND status='pending'",
       now, payment.telegramPaymentChargeId, order.orderId
     );
-    return { ok: true, duplicate: false, credited: order.meteors, balance, transactionId };
+    const referralReward = rewardReferralMeteorPurchase(storage, {
+      referredId: order.telegramId, orderId: order.orderId, meteors: order.meteors, now,
+    });
+    return { ok: true, duplicate: false, credited: order.meteors, balance, transactionId, referralReward };
   });
 }
 
@@ -250,6 +255,7 @@ export function refundMeteorPayment(storage, { payload, message, now = Date.now(
       "UPDATE meteor_orders SET status='refunded',details_json=? WHERE order_id=? AND status='settled'",
       JSON.stringify({ refundedAt: now, refundedMeteors: debited, shortfall }), order.orderId
     );
-    return { ok: true, duplicate: false, debited, shortfall, balance };
+    const referralRefund = refundReferralMeteorPurchase(storage, { orderId: order.orderId, now });
+    return { ok: true, duplicate: false, debited, shortfall, balance, referralRefund };
   });
 }
