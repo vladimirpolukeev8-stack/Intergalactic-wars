@@ -19209,7 +19209,7 @@ async function refreshMeteorWallet() {
         const amount = Number(tx.amount) || 0;
         const date = new Date(Number(tx.created_at) || 0);
         const dateText = Number.isFinite(date.getTime()) && Number(tx.created_at) > 0 ? date.toLocaleString("ru-RU") : "Дата неизвестна";
-        const label = tx.kind === "purchase" ? "Покупка Метеоров" : tx.kind === "refund" ? "Возврат" : tx.kind === "writeoff" ? "Списание Метеоров" : tx.kind === "referral_bonus" ? "Реферальный бонус" : tx.kind === "referral_refund" ? "Возврат реферального бонуса" : tx.kind === "referral_debt_recovery" ? "Удержание долга по возврату" : tx.kind === "referral_debt_recovery_reversal" ? "Восстановление долга после возврата покупки" : "Операция";
+        const label = tx.kind === "purchase" ? "Покупка Метеоров" : tx.kind === "refund" ? "Возврат" : tx.kind === "writeoff" ? "Списание Метеоров" : tx.kind === "referral_bonus" ? "Реферальный бонус" : tx.kind === "referral_refund" ? "Возврат реферального бонуса" : tx.kind === "referral_debt_recovery" ? "Удержание долга по возврату" : tx.kind === "referral_debt_recovery_reversal" ? "Восстановление долга после возврата покупки" : tx.kind === "referral_debt_adjustment" ? "Изменение долга по возврату" : "Операция";
         return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)"><div><b>' + label + '</b><div class="mut" style="font-size:11px">' + dateText + '</div></div><b style="white-space:nowrap;color:' + (amount >= 0 ? "#ffbd83" : "#ff9292") + '">' + (amount > 0 ? "+" : "") + amount.toLocaleString("ru-RU") + '</b></div>';
       }).join("") : '<div class="mut">Операций пока нет.</div>';
     }
