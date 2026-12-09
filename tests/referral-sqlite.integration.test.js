@@ -243,9 +243,51 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   assert.equal(secondSettlement.referralReward.bonus, 50);
   assert.equal(secondSettlement.referralReward.debtRepaid, 25);
   assert.equal(secondSettlement.referralReward.credited, 25);
-  // Settlement balance belongs to the paying friend; the inviter's balance
-  // is checked separately below after its referral award and debt recovery.
   assert.equal(secondSettlement.balance, 100);
+
+  // Refunding a purchase whose bonus had repaid old debt must restore that
+  // debt while also clawing back only the Meteors actually credited.
+  const secondRefund = refundMeteorPayment(storage, {
+    payload: secondOrder.payload,
+    message: {
+      date: Math.floor(Date.now() / 1000),
+      from: { id: Number(friendTwoId) },
+      refunded_payment: {
+        currency: "XTR",
+        total_amount: secondOrder.starsAmount,
+        invoice_payload: secondOrder.payload,
+        telegram_payment_charge_id: "integration-charge-three",
+      },
+    },
+  });
+  assert.equal(secondRefund.ok, true);
+  assert.equal(secondRefund.referralRefund.debited, 25);
+  assert.equal(secondRefund.referralRefund.debtRestored, 25);
+  assert.equal(secondRefund.balance, 0);
+  assert.equal(
+    Number(storage.sql.exec(
+      "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
+      inviterId
+    ).toArray()[0].balance),
+    25
+  );
+
+  // A third invitee's bonus pays the restored chargeback exactly once.
+  const friendThreeId = "910000004";
+  const friendThree = await authenticate(friendThreeId, "Friend Three", inviter.referralCode);
+  assert.equal(friendThree.isNew, true);
+  const thirdOrder = createMeteorOrder(storage, {
+    telegramId: friendThreeId,
+    pack: findMeteorPack("meteor_100"),
+  });
+  const thirdSettlement = settleMeteorPayment(storage, {
+    payload: thirdOrder.payload,
+    message: payment(thirdOrder, "integration-charge-four"),
+  });
+  assert.equal(thirdSettlement.referralReward.bonus, 50);
+  assert.equal(thirdSettlement.referralReward.debtRepaid, 25);
+  assert.equal(thirdSettlement.referralReward.credited, 25);
+  assert.equal(thirdSettlement.balance, 100);
 
   const inviterWallet = storage.sql.exec(
     "SELECT balance FROM meteor_wallets WHERE telegram_id=?",
@@ -263,8 +305,8 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   ));
   assert.equal(statsResponse.status, 200);
   const stats = await statsResponse.json();
-  assert.equal(stats.inviteCount, 2);
-  assert.equal(stats.registrationCoins, 6000);
+  assert.equal(stats.inviteCount, 3);
+  assert.equal(stats.registrationCoins, 9000);
   assert.equal(stats.meteorMeteors, 50);
   assert.equal(stats.meteorDebt, 0);
 
@@ -276,6 +318,7 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
     recoveryRows.map(row => [row.provider, Number(row.amount)]).sort((a, b) => a[0].localeCompare(b[0])),
     [
       ["purchase_referral_debt_recovery", -10],
+      ["referral_bonus_debt_recovery", -25],
       ["referral_bonus_debt_recovery", -25],
     ]
   );
@@ -290,16 +333,36 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
     "SELECT amount,provider,details_json FROM meteor_transactions WHERE telegram_id=? AND kind='referral_debt_adjustment'",
     inviterId
   ).toArray();
-  assert.equal(referralDebtAdjustments.length, 1);
-  assert.equal(Number(referralDebtAdjustments[0].amount), 0);
-  assert.equal(referralDebtAdjustments[0].provider, "referral_stars_refund_debt");
-  assert.equal(JSON.parse(referralDebtAdjustments[0].details_json).newDebtFromSpentBonus, 25);
+  assert.equal(referralDebtAdjustments.length, 2);
+  assert.deepEqual(
+    referralDebtAdjustments.map(row => JSON.parse(row.details_json)).map(d => ({
+      restoredDebtRepaid: Number(d.restoredDebtRepaid),
+      newDebtFromSpentBonus: Number(d.newDebtFromSpentBonus),
+    })).sort((a, b) => a.newDebtFromSpentBonus - b.newDebtFromSpentBonus),
+    [
+      { restoredDebtRepaid: 0, newDebtFromSpentBonus: 25 },
+      { restoredDebtRepaid: 25, newDebtFromSpentBonus: 0 },
+    ]
+  );
 
   const replay = settleMeteorPayment(storage, {
-    payload: secondOrder.payload,
-    message: payment(secondOrder, "integration-charge-three"),
+    payload: thirdOrder.payload,
+    message: payment(thirdOrder, "integration-charge-four"),
   });
   assert.deepEqual(replay, { ok: true, duplicate: true, credited: 0 });
+  const secondRefundReplay = refundMeteorPayment(storage, {
+    payload: secondOrder.payload,
+    message: {
+      from: { id: Number(friendTwoId) },
+      refunded_payment: {
+        currency: "XTR",
+        total_amount: secondOrder.starsAmount,
+        invoice_payload: secondOrder.payload,
+        telegram_payment_charge_id: "integration-charge-three",
+      },
+    },
+  });
+  assert.deepEqual(secondRefundReplay, { ok: true, duplicate: true, debited: 0 });
   const refundReplay = refundMeteorPayment(storage, {
     payload: firstOrder.payload,
     message: {
