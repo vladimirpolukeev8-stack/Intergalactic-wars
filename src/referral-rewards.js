@@ -255,6 +255,78 @@ export function collectReferralDebtFromIncomingCredit(storage, {
 }
 
 /**
+ * A refunded personal purchase must undo any chargeback debt collection that
+ * used that purchase's Meteors. Restore the withheld amount to the outstanding
+ * referral debt and make only the non-withheld part of the purchase refundable
+ * from the wallet. This is called inside refundMeteorPayment's transaction.
+ */
+export function restoreReferralDebtRecoveryOnPurchaseRefund(storage, {
+  telegramId, orderId, now = Date.now(),
+} = {}) {
+  requireStorage(storage);
+  const user = String(telegramId ?? "");
+  const source = String(orderId ?? "");
+  if (!TELEGRAM_ID_RE.test(user) || !/^[0-9a-f-]{36}$/i.test(source) ||
+      !Number.isSafeInteger(now) || now <= 0) return null;
+
+  const recovery = storage.sql.exec(
+    "SELECT amount,details_json FROM meteor_transactions WHERE telegram_id=? AND kind='referral_debt_recovery' AND provider=? AND provider_charge_id=?",
+    user, "purchase_referral_debt_recovery", source
+  ).toArray()[0];
+  if (!recovery) return { duplicate: false, restored: 0 };
+
+  const prior = storage.sql.exec(
+    "SELECT id FROM meteor_transactions WHERE telegram_id=? AND provider=? AND provider_charge_id=?",
+    user, "purchase_referral_debt_recovery_refund", source
+  ).toArray()[0];
+  if (prior) return { duplicate: true, restored: 0 };
+
+  let details = {};
+  try {
+    const parsed = JSON.parse(recovery.details_json || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) details = parsed;
+  } catch {}
+  const recordedWithheld = readPositiveInteger(details.withheld);
+  const ledgerWithheld = Math.abs(Number(recovery.amount) || 0);
+  if (!recordedWithheld || !Number.isSafeInteger(ledgerWithheld) ||
+      ledgerWithheld !== recordedWithheld || details.sourceType !== "purchase" ||
+      String(details.sourceId || "") !== source) {
+    throw new Error("Referral debt recovery ledger is inconsistent; refusing an unsafe refund");
+  }
+
+  const debtRow = storage.sql.exec(
+    "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
+    user
+  ).toArray()[0];
+  const currentDebt = readNonNegativeInteger(debtRow?.balance);
+  const restoredDebt = currentDebt + recordedWithheld;
+  if (!Number.isSafeInteger(restoredDebt)) {
+    throw new RangeError("Referral Meteor debt overflow");
+  }
+  writeReferralDebt(storage, user, restoredDebt, now);
+
+  const wallet = storage.sql.exec(
+    "SELECT balance FROM meteor_wallets WHERE telegram_id=?",
+    user
+  ).toArray()[0];
+  const walletBalance = readNonNegativeInteger(wallet?.balance);
+  const reversalDetails = {
+    orderId: source,
+    sourceType: "purchase",
+    restored: recordedWithheld,
+    debtBefore: currentDebt,
+    debtAfter: restoredDebt,
+  };
+  storage.sql.exec(
+    "INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    crypto.randomUUID(), user, "referral_debt_recovery_reversal", 0, walletBalance,
+    "completed", "purchase_referral_debt_recovery_refund", source, now,
+    JSON.stringify(reversalDetails)
+  );
+  return { duplicate: false, restored: recordedWithheld, remainingDebt: restoredDebt };
+}
+
+/**
  * Called inside settleMeteorPayment's transaction. A referral award first
  * repays any outstanding refund debt; only the remainder enters the wallet.
  */
