@@ -9735,10 +9735,19 @@ async function renderSocial() {
     const canManage = data.clan && ["leader", "coleader", "commander"].includes(data.clan.role);
     const canEditSettings = data.clan && ["leader", "coleader"].includes(data.clan.role);
     const requests = canManage ? await socialRequest("/clans/requests") : { requests: [] };
+    const referrals = socialStore.socialTab === "referrals" ? await socialRequest("/referrals") : null;
     if (seq !== socialRenderSeq || routerStore.curScreen !== "social") return;
-    const mainTabs = '<div class="socialHubTabs"><button class="btn ' + (socialStore.socialTab === "friends" ? "active" : "") + '" data-social-tab="friends">ДРУЗЬЯ</button><button class="btn ' + (socialStore.socialTab === "clans" ? "active" : "") + '" data-social-tab="clans">КЛАНЫ</button></div>';
+    const mainTabs = '<div class="socialHubTabs"><button class="btn ' + (socialStore.socialTab === "friends" ? "active" : "") + '" data-social-tab="friends">ДРУЗЬЯ</button><button class="btn ' + (socialStore.socialTab === "clans" ? "active" : "") + '" data-social-tab="clans">КЛАНЫ</button><button class="btn ' + (socialStore.socialTab === "referrals" ? "active" : "") + '" data-social-tab="referrals">РЕФЕРАЛЫ</button></div>';
     let body = "";
-    if (socialStore.socialTab === "friends") {
+    if (socialStore.socialTab === "referrals") {
+      const referralLink = "https://t.me/Intergalacticwarsbot?startapp=" + encodeURIComponent(referrals?.code || "");
+      const referralRows = (referrals?.referrals || []).map((item) => {
+        const name = item.firstName || (item.username ? "@" + item.username : "Игрок");
+        const date = item.createdAt ? new Date(Number(item.createdAt)).toLocaleDateString("ru-RU") : "—";
+        return '<div class="socialPerson"><div class="socialAvatar">✦</div><div class="socialPersonInfo"><b>' + socialEsc(name) + '</b><small>' + date + ' · +' + Number(item.registrationCoins || 0) + ' монет · ' + Number(item.meteorMeteors || 0) + ' метеоров</small></div></div>';
+      }).join("") || '<div class="socialEmpty">Пока никто не зарегистрировался по твоей ссылке.</div>';
+      body = '<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>ПРИГЛАШАЙ И ПОЛУЧАЙ НАГРАДЫ</h2><p class="mut">Отправь ссылку другу. Привязка приглашения фиксируется при первой регистрации.</p></div><span class="socialCount">' + Number(referrals?.inviteCount || 0) + '</span></div><div class="socialForm"><input id="referralLink" readonly value="' + socialEsc(referralLink) + '"><button class="btn primary" data-referral-copy>КОПИРОВАТЬ</button></div><div class="detailStats"><div class="detailStat"><span class="mut">За регистрации</span><b>' + Number(referrals?.registrationCoins || 0) + ' монет</b></div><div class="detailStat"><span class="mut">За покупки</span><b>' + Number(referrals?.meteorMeteors || 0) + ' метеоров</b></div><div class="detailStat"><span class="mut">Долг возвратов</span><b>' + Number(referrals?.meteorDebt || 0) + ' метеоров</b></div></div><div class="socialSubhead">ПРАВИЛА НАГРАД</div><div class="socialEmpty">3000 монет — за первую успешную регистрацию нового игрока. 50% от метеоров — с каждой подтверждённой оплаты друга в Telegram Stars. Если покупку вернули после траты бонуса, недостающие метеоры удерживаются из будущих пополнений кошелька и новых реферальных начислений.</div><div class="socialSubhead">ПРИГЛАШЁННЫЕ ИГРОКИ</div><div class="socialList">' + referralRows + '</div></section>';
+    } else if (socialStore.socialTab === "friends") {
       const friendRows = (data.friends || []).map((u) => '<button class="socialPerson selectable ' + (socialStore.selectedFriendId === String(u.id) ? "selected" : "") + '" data-friend-select="' + socialEsc(u.id) + '"><div class="socialAvatar ' + profileFrameClass(u.frameId) + '">' + (u.photoUrl ? '<img src="' + socialEsc(u.photoUrl) + '" alt="">' : "✦") + '</div><div class="socialPersonInfo"><b>' + socialEsc(u.firstName || u.username || "Игрок") + "</b><small>УР. " + (Number(u.level) || 1) + " · " + (u.username ? "@" + socialEsc(u.username) : "ID " + socialEsc(u.id)) + '</small></div><span class="socialOnline ' + (u.online ? "" : "offline") + '" data-friend-id="' + socialEsc(u.id) + '">' + (u.online ? "В СЕТИ" : "НЕ В СЕТИ") + "</span></button>").join("") || '<div class="socialEmpty">Пока нет друзей. Добавь игрока по Telegram ID или username.</div>';
       const incoming = (data.incoming || []).map((x) => '<div class="socialPerson"><div class="socialAvatar">✦</div><div class="socialPersonInfo"><b>' + socialEsc(x.user.firstName || x.user.username || "Игрок") + "</b><small>" + (x.user.username ? "@" + socialEsc(x.user.username) : "ID " + socialEsc(x.user.id)) + '</small></div><div class="socialActions"><button class="btn primary" data-social-action="friend-accept" data-id="' + socialEsc(x.requestId) + '">ПРИНЯТЬ</button><button class="btn" data-social-action="friend-decline" data-id="' + socialEsc(x.requestId) + '">ОТКЛОНИТЬ</button></div></div>').join("") || '<div class="socialEmpty">Новых заявок нет.</div>';
       let detail = "";
@@ -9952,6 +9961,26 @@ function initSocialEvents() {
     }
   });
   document.addEventListener("click", async (e) => {
+    const referralCopy = e.target.closest("[data-referral-copy]");
+    if (referralCopy) {
+      const input = document.getElementById("referralLink");
+      if (!input || !input.value) return;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(input.value);
+        } else {
+          input.focus();
+          input.select();
+          if (!document.execCommand("copy")) throw new Error("copy unavailable");
+        }
+        say2("РЕФЕРАЛЬНАЯ ССЫЛКА СКОПИРОВАНА");
+      } catch {
+        input.focus();
+        input.select();
+        say2("ССЫЛКА ВЫДЕЛЕНА — СКОПИРУЙ ЕЁ ВРУЧНУЮ");
+      }
+      return;
+    }
     const clearAv = e.target.closest("[data-clan-avatar-clear]");
     if (clearAv) {
       const tid = clearAv.dataset.clanAvatarClear;
@@ -19180,7 +19209,7 @@ async function refreshMeteorWallet() {
         const amount = Number(tx.amount) || 0;
         const date = new Date(Number(tx.created_at) || 0);
         const dateText = Number.isFinite(date.getTime()) && Number(tx.created_at) > 0 ? date.toLocaleString("ru-RU") : "Дата неизвестна";
-        const label = tx.kind === "purchase" ? "Покупка Метеоров" : tx.kind === "refund" ? "Возврат" : tx.kind === "writeoff" ? "Списание Метеоров" : "Операция";
+        const label = tx.kind === "purchase" ? "Покупка Метеоров" : tx.kind === "refund" ? "Возврат" : tx.kind === "writeoff" ? "Списание Метеоров" : tx.kind === "referral_bonus" ? "Реферальный бонус" : tx.kind === "referral_refund" ? "Возврат реферального бонуса" : tx.kind === "referral_debt_recovery" ? "Удержание долга по возврату" : tx.kind === "referral_debt_recovery_reversal" ? "Восстановление долга после возврата покупки" : tx.kind === "referral_debt_adjustment" ? "Изменение долга по возврату" : "Операция";
         return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)"><div><b>' + label + '</b><div class="mut" style="font-size:11px">' + dateText + '</div></div><b style="white-space:nowrap;color:' + (amount >= 0 ? "#ffbd83" : "#ff9292") + '">' + (amount > 0 ? "+" : "") + amount.toLocaleString("ru-RU") + '</b></div>';
       }).join("") : '<div class="mut">Операций пока нет.</div>';
     }
