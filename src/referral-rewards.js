@@ -459,6 +459,21 @@ export function refundReferralMeteorPurchase(storage, { orderId, now = Date.now(
     crypto.randomUUID(), referrer, referred, "refund_meteors", source,
     "meteors", -bonus, now, JSON.stringify(refundDetails)
   );
+  if (debtRestored > 0) {
+    storage.sql.exec(
+      "INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
+      crypto.randomUUID(), referrer, "referral_debt_adjustment", 0, balance, "completed",
+      "referral_stars_refund_debt", source, now,
+      JSON.stringify({
+        orderId: source,
+        referredId: referred,
+        restoredDebtRepaid: debtRepaid,
+        newDebtFromSpentBonus: shortfall,
+        debtBefore: currentDebt,
+        debtAfter: nextDebt,
+      })
+    );
+  }
   if (debited > 0) {
     storage.sql.exec(
       "INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
