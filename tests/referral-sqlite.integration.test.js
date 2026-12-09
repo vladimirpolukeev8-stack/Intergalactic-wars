@@ -92,11 +92,21 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
 
   const accountStore = new AccountStore({ storage }, {});
   const botToken = "123456789:integration-test-token";
+  let internalError = null;
   const env = {
     TELEGRAM_BOT_TOKEN: botToken,
     ACCOUNT_STORE: {
       idFromName: () => "global-account-store",
-      get: () => accountStore,
+      get: () => ({
+        fetch: async (request) => {
+          try {
+            return await accountStore.fetch(request);
+          } catch (error) {
+            internalError = error;
+            throw error;
+          }
+        },
+      }),
     },
   };
 
@@ -111,7 +121,7 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ initData }),
     }), env);
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 200, internalError?.stack || "Telegram auth returned HTTP " + response.status);
     return response.json();
   }
 
