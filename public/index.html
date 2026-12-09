@@ -2362,18 +2362,158 @@ body.cosmic-screen .taskBar i, body.cosmic-screen .prog i, body.cosmic-screen .s
   box-shadow: 0 0 0 1px rgba(255, 59, 92, .32), inset 0 0 28px rgba(255, 184, 48, .16) !important;
 }
 
-/* Аватары и рамки */
+/* Аватары и ВЫРАЗИТЕЛЬНЫЕ МНОГОСЛОЙНЫЕ РАМКИ */
 .socialAvatar, .profileHeroAvatar {
   border-radius: 0 !important;
   background: #0E1526 !important;
-  border: 1px solid var(--line-strong) !important;
+  border: 2px solid var(--line-strong) !important;
+}
+.topBoardPerson .socialAvatar[class*="profile-frame-"],
+.socialAvatar[class*="profile-frame-"],
+.profileHeroAvatar[class*="profile-frame-"],
+.topProfileAvatar[class*="profile-frame-"] {
+  overflow: visible !important;
+  position: relative !important;
+}
+.socialAvatar[class*="profile-frame-"] img,
+.profileHeroAvatar[class*="profile-frame-"] img,
+.topProfileAvatar[class*="profile-frame-"] img {
+  border-radius: inherit !important;
+  overflow: hidden !important;
+}
+.profileHeroAvatar[class*="profile-frame-"],
+.topProfileAvatar[class*="profile-frame-"],
+.socialAvatar[class*="profile-frame-"] {
+  border: 2.5px solid currentColor !important;
+  outline: 2px solid rgba(7, 10, 19, .95) !important;
+  outline-offset: -4px !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, .28),
+    0 0 18px currentColor,
+    0 0 32px -4px currentColor,
+    inset 0 0 14px color-mix(in srgb, currentColor 42%, transparent) !important;
 }
 .profileHeroAvatar[class*="profile-frame-"]::before,
 .socialAvatar[class*="profile-frame-"]::before,
-.topProfileAvatar[class*="profile-frame-"]::before { inset: 0 !important; border-radius: 0 !important; }
+.topProfileAvatar[class*="profile-frame-"]::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: -6px !important;
+  border: 2px solid currentColor !important;
+  border-radius: 0 !important;
+  opacity: .88 !important;
+  pointer-events: none !important;
+  box-shadow: 0 0 14px currentColor, inset 0 0 10px currentColor !important;
+}
 .profileHeroAvatar[class*="profile-frame-"]::after,
-.socialAvatar[class*="profile-frame-"]::after,
-.topProfileAvatar[class*="profile-frame-"]::after { display: none !important; }
+.topProfileAvatar[class*="profile-frame-"]::after {
+  content: "✦" !important;
+  display: grid !important;
+  place-items: center !important;
+  position: absolute !important;
+  top: -11px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  min-width: 18px !important;
+  height: 14px !important;
+  padding: 0 4px !important;
+  background: #080C18 !important;
+  border: 1.5px solid currentColor !important;
+  font-size: 9px !important;
+  line-height: 1 !important;
+  color: currentColor !important;
+  text-shadow: 0 0 10px currentColor !important;
+  box-shadow: 0 0 12px currentColor !important;
+  z-index: 6 !important;
+  pointer-events: none !important;
+}
+.topProfileAvatar[class*="profile-frame-"]::after {
+  top: -8px !important;
+  min-width: 14px !important;
+  height: 11px !important;
+  font-size: 7.5px !important;
+}
+.profileFramePreview[class*="profile-frame-"] {
+  position: relative !important;
+  border: 3px solid currentColor !important;
+  box-shadow: 0 0 22px -2px currentColor, inset 0 0 24px color-mix(in srgb, currentColor 35%, transparent) !important;
+}
+.profileFramePreview[class*="profile-frame-"]::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 4px !important;
+  border: 1.5px dashed currentColor !important;
+  border-radius: 10px !important;
+  opacity: .7 !important;
+  pointer-events: none !important;
+}
+.profile-frame-violet { color: #C084FC !important; }
+.profile-frame-amethyst { color: #E879F9 !important; }
+.profile-frame-inferno { color: #FF5733 !important; }
+.profile-frame-champion { color: #FFD147 !important; }
+.profile-frame-veteran { color: #38BDF8 !important; }
+.profile-frame-collector { color: #2EE59D !important; }
+.profile-frame-master { color: #FF59B4 !important; }
+.profile-frame-conqueror { color: #FF9436 !important; }
+.profile-frame-eternal { color: #818CF8 !important; }
+.profile-frame-crystal { color: #5CF2FF !important; }
+
+/* Отключение лишних фильтров и зерна во время боя для макс. FPS */
+body.in-battle #gm-grain,
+body.gfx-low #gm-grain,
+body.in-battle::after,
+body.gfx-low::after {
+  display: none !important;
+  animation: none !important;
+}
+body.in-battle .abtn .cd,
+body.in-battle #matchCountdown {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#scr-battle .edge {
+  filter: none !important;
+}
+
+/* Подписки за Метеоры */
+.meteorSubGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 680px) {
+  .meteorSubGrid { grid-template-columns: 1fr; }
+}
+.meteorSubCard {
+  padding: 15px !important;
+  border: 1px solid rgba(255, 184, 48, .35) !important;
+  background: radial-gradient(280px 140px at 0% 0%, rgba(255, 59, 92, .16), transparent 65%), linear-gradient(155deg, rgba(16, 24, 48, .88), rgba(9, 13, 25, .94)) !important;
+}
+.meteorSubCard.is-active {
+  border-color: rgba(46, 229, 157, .65) !important;
+  box-shadow: 0 0 22px -12px rgba(46, 229, 157, .55) !important;
+}
+.meteorSubTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.meteorSubRewards {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+.meteorSubRewards > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.meteorSubRewards span { color: var(--muted); }
 .profileAvatarEdit {
   right: 4px !important;
   bottom: 4px !important;
@@ -2623,6 +2763,7 @@ body.cosmic-screen input:focus, body.cosmic-screen select:focus, body.cosmic-scr
     resizeBg();
     window.addEventListener('resize', resizeBg);
     window.addEventListener('pointermove', (e) => {
+      if (document.body.classList.contains('in-battle')) return;
       tx = ((e.clientX / Math.max(1, w)) - 0.5) * 2;
       ty = ((e.clientY / Math.max(1, h)) - 0.5) * 2;
     }, { passive: true });
@@ -2668,10 +2809,11 @@ body.cosmic-screen input:focus, body.cosmic-screen select:focus, body.cosmic-scr
       try { localStorage.setItem('igw_bg_scene_v2', curBgScene); } catch (e) {}
     };
 
-    let lastT = performance.now();
+    let lastT = performance.now(), bgRafId = 0;
     const drawBg = (now) => {
-      requestAnimationFrame(drawBg);
+      bgRafId = 0;
       if (!ctx || document.hidden || document.body.classList.contains('in-battle') || document.body.classList.contains('gfx-low')) return;
+      bgRafId = requestAnimationFrame(drawBg);
       const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
       lastT = now;
       mx += (tx - mx) * 0.045;
@@ -2894,7 +3036,16 @@ body.cosmic-screen input:focus, body.cosmic-screen select:focus, body.cosmic-scr
         ctx.globalAlpha = 1;
       }
     };
-    requestAnimationFrame(drawBg);
+    window.__igwResumeBg = () => {
+      lastT = performance.now();
+      if (!bgRafId && !document.hidden && !document.body.classList.contains('in-battle') && !document.body.classList.contains('gfx-low')) {
+        bgRafId = requestAnimationFrame(drawBg);
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && window.__igwResumeBg) window.__igwResumeBg();
+    });
+    bgRafId = requestAnimationFrame(drawBg);
   }
 
   // =========================================================================
@@ -8913,6 +9064,7 @@ function updateTaskProgress(kind) {
   const state = playerStore.state;
   ensureDailyReset();
   ensureWeeklyReset();
+  const inBattleFast = typeof battleStore !== "undefined" && battleStore.mode === "battle";
   if (kind === "kill") {
     state.dailyProgress.kills = (state.dailyProgress.kills || 0) + 1;
     state.dailyKills = state.dailyProgress.kills;
@@ -8923,6 +9075,18 @@ function updateTaskProgress(kind) {
     state.dailyProgress.attacks = (state.dailyProgress.attacks || 0) + 1;
     state.weeklyProgress.attacks = (state.weeklyProgress.attacks || 0) + 1;
     grantAccountXP(1);
+    if (inBattleFast) {
+      for (let i = 0; i < DAILY_TASKS.length; i++) {
+        const t = DAILY_TASKS[i];
+        if (t.type === "attacks" && (state.dailyProgress.attacks || 0) >= t.goal) awardTaskRewards(t);
+      }
+      for (let i = 0; i < WEEKLY_TASKS.length; i++) {
+        const t = WEEKLY_TASKS[i];
+        if (t.type === "attacks" && (state.weeklyProgress.attacks || 0) >= t.goal) awardTaskRewards(t);
+      }
+      battleStore._dirtySave = true;
+      return;
+    }
   }
   if (kind === "match") {
     state.dailyProgress.matches = (state.dailyProgress.matches || 0) + 1;
@@ -8950,6 +9114,11 @@ function updateTaskProgress(kind) {
       SND.sfx("reward");
     }
   });
+  if (inBattleFast && kind === "kill") {
+    battleStore._dirtySave = true;
+    return;
+  }
+  battleStore._dirtySave = false;
   save();
 }
 function refreshTitles() {
@@ -8984,6 +9153,20 @@ var authCallbacks = {
   onProfileUpdated: null,
   onStartPresence: null
 };
+async function loadCloudProfileNow() {
+  if (!cloudStore.token) return;
+  try {
+    const response = await fetch(CLOUD_API + "/api/profile", { headers: { authorization: "Bearer " + cloudStore.token } });
+    if (!response.ok) return;
+    const remote = await response.json().catch(() => ({}));
+    if (remote.profile && typeof remote.profile === "object") {
+      playerStore.state = normalizeState(remote.profile, MAX_STAGE);
+      playerStore.state._cloudUpdatedAt = Number(remote.updatedAt) || Date.now();
+      try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+      renderCur();
+    }
+  } catch {}
+}
 function configureCloudAuth(cbs) {
   authCallbacks = Object.assign(authCallbacks, cbs || {});
 }
@@ -9144,6 +9327,7 @@ async function initializeTelegramAccount() {
       throw new Error("Сервер авторизации не выдал сессию. Проверь настройку Telegram Bot Token в онлайн Worker.");
     }
     cloudStore.token = authData.token;
+    cloudStore.referralCode = authData.referralCode || "";
     const profileUrl = CLOUD_API + "/api/profile";
     const response = await fetch(profileUrl, { headers: { "authorization": "Bearer " + cloudStore.token } });
     if (!response.ok) {
@@ -9405,7 +9589,7 @@ function localSocialFallback(path, body) {
       friends: d.friends,
       incoming: [],
       outgoing: [],
-      clan: myClanObj ? Object.assign({}, myClanObj, { role: d.myRole, customRoles: myClanObj.customRoles || [] }) : null,
+      clan: myClanObj ? Object.assign({}, myClanObj, { role: d.myRole, memberLimit: d.myClanLimit || 50, customRoles: myClanObj.customRoles || [] }) : null,
       clanInvites: myClanObj ? [] : d.invites,
       clanOutgoingInvites: d.outgoingInvites || []
     };
@@ -9439,30 +9623,49 @@ function localSocialFallback(path, body) {
     return { ok: true };
   }
   if (path.startsWith("/top") || path === "/leaderboard" || path === "/season-leaderboard") {
+    const board = new URLSearchParams(path.split("?")[1] || "").get("board") || "mmr";
+    const list = d.members.map((m, i) => ({
+      id: m.id,
+      firstName: m.firstName,
+      username: m.username,
+      rating: m.rating,
+      wins: 140 - i * 15,
+      battles: 190 - i * 18,
+      matches: 190 - i * 18,
+      seconds: (120 - i * 14) * 3600,
+      characterId: ["saitama", "vader", "kratos", "nyx", "sol", "atlas"][i % 6],
+      player: { id: m.id, firstName: m.firstName, username: m.username, level: m.level, frameId: m.frameId }
+    }));
+    list.sort((a, b) => board === "hours" ? b.seconds - a.seconds : board === "character" ? b.wins - a.wins : b.rating - a.rating);
     return {
-      seasonNumber: 1,
-      players: d.members.map((m, i) => ({
-        place: i + 1,
-        id: m.id,
-        firstName: m.firstName,
-        username: m.username,
-        rating: m.rating,
-        wins: 140 - i * 15,
-        battles: 190 - i * 18,
-        matches: 190 - i * 18,
-        seconds: (120 - i * 14) * 3600,
-        characterId: ["saitama", "vader", "kratos", "nyx", "sol", "atlas"][i % 6],
-        player: { id: m.id, firstName: m.firstName, username: m.username, level: m.level, frameId: m.frameId }
-      }))
+      allTime: true,
+      board,
+      players: list.map((x, i) => Object.assign({}, x, { place: i + 1 }))
     };
   }
-  if (path === "/clans") return { clans: d.clans };
+  if (path === "/clans") return { clans: d.clans.map((c) => Object.assign({}, c, { memberLimit: c.id === d.myClanId ? (d.myClanLimit || 50) : 50 })) };
+  if (path === "/clans/expand" && body) {
+    const slotsMap = { clan_slots_5: [5, 25], clan_slots_10: [10, 45], clan_slots_25: [25, 100] };
+    const pack = slotsMap[body.packId];
+    if (!pack) throw new Error("Неизвестный пакет расширения");
+    const demo = typeof getLocalMeteorDemo === "function" ? getLocalMeteorDemo() : null;
+    const curLim = Number(d.myClanLimit || 50);
+    if (curLim >= 200) throw new Error("Достигнут максимальный размер клана (200 мест)");
+    if (demo && demo.d.balance < pack[1]) throw new Error("Недостаточно Метеоров (демо)");
+    const added = Math.min(pack[0], 200 - curLim);
+    d.myClanLimit = curLim + added;
+    if (demo) {
+      demo.d.balance -= pack[1];
+      demo.d.transactions.unshift({ kind: "clan_capacity_upgrade", amount: -pack[1], created_at: Date.now() });
+    }
+    return { ok: true, memberLimit: d.myClanLimit, addedSlots: added, balance: demo ? demo.d.balance : 0 };
+  }
   if (path === "/clans/members") return { members: d.members };
   if (path === "/clans/requests") return { requests: d.requests };
   if (path.startsWith("/clans/detail")) {
     const cid = new URLSearchParams(path.split("?")[1] || "").get("clanId") || "c1";
     const cl = d.clans.find((x) => x.id === cid) || d.clans[0];
-    return { clan: cl, members: d.members, isMember: d.myClanId === cl.id, currentClanId: d.myClanId, requestPending: false };
+    return { clan: Object.assign({}, cl, { memberLimit: cl.id === d.myClanId ? (d.myClanLimit || 50) : 50 }), members: d.members, isMember: d.myClanId === cl.id, currentClanId: d.myClanId, requestPending: false };
   }
   if (path === "/clans/settings" && body) {
     if (myClanObj) {
@@ -9978,10 +10181,17 @@ async function renderSocial() {
     return;
   }
   try {
-    const [data, clans] = await Promise.all([socialRequest("/"), socialRequest("/clans")]);
+    const [data, clans, referrals] = await Promise.all([
+      socialRequest("/"),
+      socialRequest("/clans"),
+      socialStore.socialTab === "referrals" ? socialRequest("/referrals") : Promise.resolve(null)
+    ]);
     if (seq !== socialRenderSeq || routerStore.curScreen !== "social") return;
     socialStore.socialSnapshot = data;
     socialStore.clanSnapshot = clans;
+    if (socialStore.socialTab === "referrals" && cloudStore.token && Number(referrals?.registrationCoins || 0) > 0 && typeof loadCloudProfileNow === "function") {
+      loadCloudProfileNow().catch(() => {});
+    }
     const leaderboard = socialStore.socialTab === "leaderboard" ? await socialRequest("/leaderboard") : { players: [] };
     const season = socialStore.socialTab === "season" ? await socialRequest("/season-leaderboard") : { players: [], seasonId: "" };
     const clanMembers = data.clan ? await socialRequest("/clans/members") : { members: [] };
@@ -9990,18 +10200,21 @@ async function renderSocial() {
     const canManage = data.clan && ["leader", "coleader", "commander"].includes(data.clan.role);
     const canEditSettings = data.clan && ["leader", "coleader"].includes(data.clan.role);
     const requests = canManage ? await socialRequest("/clans/requests") : { requests: [] };
-    const referrals = socialStore.socialTab === "referrals" ? await socialRequest("/referrals") : null;
     if (seq !== socialRenderSeq || routerStore.curScreen !== "social") return;
     const mainTabs = '<div class="socialHubTabs"><button class="btn ' + (socialStore.socialTab === "friends" ? "active" : "") + '" data-social-tab="friends">ДРУЗЬЯ</button><button class="btn ' + (socialStore.socialTab === "clans" ? "active" : "") + '" data-social-tab="clans">КЛАНЫ</button><button class="btn ' + (socialStore.socialTab === "referrals" ? "active" : "") + '" data-social-tab="referrals">РЕФЕРАЛЫ</button></div>';
     let body = "";
     if (socialStore.socialTab === "referrals") {
-      const referralLink = "https://t.me/Intergalacticwarsbot?startapp=" + encodeURIComponent(referrals?.code || "");
+      const refCode = String(referrals?.code || cloudStore.referralCode || "");
+      const referralLink = refCode ? ("https://t.me/Intergalacticwarsbot?startapp=" + encodeURIComponent(refCode)) : "";
       const referralRows = (referrals?.referrals || []).map((item) => {
         const name = item.firstName || (item.username ? "@" + item.username : "Игрок");
         const date = item.createdAt ? new Date(Number(item.createdAt)).toLocaleDateString("ru-RU") : "—";
         return '<div class="socialPerson"><div class="socialAvatar">✦</div><div class="socialPersonInfo"><b>' + socialEsc(name) + '</b><small>' + date + ' · +' + Number(item.registrationCoins || 0) + ' монет · ' + Number(item.meteorMeteors || 0) + ' метеоров</small></div></div>';
       }).join("") || '<div class="socialEmpty">Пока никто не зарегистрировался по твоей ссылке.</div>';
-      body = '<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>ПРИГЛАШАЙ И ПОЛУЧАЙ НАГРАДЫ</h2><p class="mut">Отправь ссылку другу. Привязка приглашения фиксируется при первой регистрации.</p></div><span class="socialCount">' + Number(referrals?.inviteCount || 0) + '</span></div><div class="socialForm"><input id="referralLink" readonly value="' + socialEsc(referralLink) + '"><button class="btn primary" data-referral-copy>КОПИРОВАТЬ</button></div><div class="detailStats"><div class="detailStat"><span class="mut">За регистрации</span><b>' + Number(referrals?.registrationCoins || 0) + ' монет</b></div><div class="detailStat"><span class="mut">За покупки</span><b>' + Number(referrals?.meteorMeteors || 0) + ' метеоров</b></div><div class="detailStat"><span class="mut">Долг возвратов</span><b>' + Number(referrals?.meteorDebt || 0) + ' метеоров</b></div></div><div class="socialSubhead">ПРАВИЛА НАГРАД</div><div class="socialEmpty">3000 монет — за первую успешную регистрацию нового игрока. 50% от метеоров — с каждой подтверждённой оплаты друга в Telegram Stars. Если покупку вернули после траты бонуса, недостающие метеоры удерживаются из будущих пополнений кошелька и новых реферальных начислений.</div><div class="socialSubhead">ПРИГЛАШЁННЫЕ ИГРОКИ</div><div class="socialList">' + referralRows + '</div></section>';
+      const refShareRow = referralLink
+        ? '<div class="socialForm"><input id="referralLink" readonly value="' + socialEsc(referralLink) + '"><button class="btn primary" data-referral-copy>КОПИРОВАТЬ</button><button class="btn" data-referral-share>ПОДЕЛИТЬСЯ</button></div>'
+        : '<div class="socialEmpty">Не удалось получить персональный код ссылки. Нажми «ПОВТОРИТЬ».</div><button class="btn primary" data-social-action="refresh">ПОВТОРИТЬ</button>';
+      body = '<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>ПРИГЛАШАЙ И ПОЛУЧАЙ НАГРАДЫ</h2><p class="mut">Отправь ссылку другу. Привязка фиксируется при первом входе нового игрока' + (refCode ? (' · Код: <b>' + socialEsc(refCode) + '</b>') : '') + '.</p></div><span class="socialCount">' + Number(referrals?.inviteCount || 0) + '</span></div>' + refShareRow + '<div class="detailStats"><div class="detailStat"><span class="mut">За регистрации</span><b>' + Number(referrals?.registrationCoins || 0) + ' монет</b></div><div class="detailStat"><span class="mut">За покупки</span><b>' + Number(referrals?.meteorMeteors || 0) + ' метеоров</b></div><div class="detailStat"><span class="mut">Долг возвратов</span><b>' + Number(referrals?.meteorDebt || 0) + ' метеоров</b></div></div><div class="socialSubhead">ПРАВИЛА НАГРАД</div><div class="socialEmpty">3000 монет — за первую успешную регистрацию нового игрока. 50% от метеоров — с каждой подтверждённой оплаты друга в Telegram Stars. Если покупку вернули после траты бонуса, недостающие метеоры удерживаются из будущих пополнений кошелька и новых реферальных начислений.</div><div class="socialSubhead">ПРИГЛАШЁННЫЕ ИГРОКИ</div><div class="socialList">' + referralRows + '</div></section>';
     } else if (socialStore.socialTab === "friends") {
       const friendRows = (data.friends || []).map((u) => '<button class="socialPerson selectable ' + (socialStore.selectedFriendId === String(u.id) ? "selected" : "") + '" data-friend-select="' + socialEsc(u.id) + '"><div class="socialAvatar ' + profileFrameClass(u.frameId) + '">' + (u.photoUrl ? '<img src="' + socialEsc(u.photoUrl) + '" alt="">' : "✦") + '</div><div class="socialPersonInfo"><b>' + socialEsc(u.firstName || u.username || "Игрок") + "</b><small>УР. " + (Number(u.level) || 1) + " · " + (u.username ? "@" + socialEsc(u.username) : "ID " + socialEsc(u.id)) + '</small></div><span class="socialOnline ' + (u.online ? "" : "offline") + '" data-friend-id="' + socialEsc(u.id) + '">' + (u.online ? "В СЕТИ" : "НЕ В СЕТИ") + "</span></button>").join("") || '<div class="socialEmpty">Пока нет друзей. Добавь игрока по Telegram ID или username.</div>';
       const incoming = (data.incoming || []).map((x) => '<div class="socialPerson"><div class="socialAvatar">✦</div><div class="socialPersonInfo"><b>' + socialEsc(x.user.firstName || x.user.username || "Игрок") + "</b><small>" + (x.user.username ? "@" + socialEsc(x.user.username) : "ID " + socialEsc(x.user.id)) + '</small></div><div class="socialActions"><button class="btn primary" data-social-action="friend-accept" data-id="' + socialEsc(x.requestId) + '">ПРИНЯТЬ</button><button class="btn" data-social-action="friend-decline" data-id="' + socialEsc(x.requestId) + '">ОТКЛОНИТЬ</button></div></div>').join("") || '<div class="socialEmpty">Новых заявок нет.</div>';
@@ -10043,23 +10256,26 @@ async function renderSocial() {
         const qVal = (socialStore.clanSearch || "").trim();
         const qLower = qVal.toLowerCase();
         const filtered = allClans.filter((x) => {
+          const lim = Math.max(50, Number(x.memberLimit) || 50);
           if (filterMode === "open" && x.visibility === "closed") return false;
-          if (filterMode === "space" && Number(x.members || 0) >= 50) return false;
+          if (filterMode === "space" && Number(x.members || 0) >= lim) return false;
           if (qLower && !(String(x.name || "").toLowerCase().includes(qLower) || String(x.tag || "").toLowerCase().includes(qLower) || String(x.description || "").toLowerCase().includes(qLower))) return false;
           return true;
         });
         const top3 = allClans.slice(0, 3);
         const podiumHtml = (!qLower && filterMode === "all" && top3.length >= 1) ? '<div class="clanPodiumGrid">' + top3.map((x, idx) => {
           const rk = idx + 1;
+          const lim = Math.max(50, Number(x.memberLimit) || 50);
           const lvInfo = clanLevelInfo(x.rating, x.members);
-          return '<div class="clanPodiumCard rank-' + rk + '" data-clan-open="' + socialEsc(x.id) + '"><span class="clanPodiumRank">ТОП #' + rk + "</span>" + renderClanCrest(x.tag, x.avatarUrl, 64) + '<div style="min-width:0;flex:1"><div class="clanPodiumName">' + socialEsc(x.name) + '</div><div class="mut" style="font-size:10px;margin:2px 0 6px">УР. ' + lvInfo.level + " · " + Number(x.members || 0) + '/50 бойцов</div><div class="clanPodiumMmr">' + CLAN_SVG.star + "<span>" + Number(x.rating || 0) + " MMR</span></div></div></div>";
+          return '<div class="clanPodiumCard rank-' + rk + '" data-clan-open="' + socialEsc(x.id) + '"><span class="clanPodiumRank">ТОП #' + rk + "</span>" + renderClanCrest(x.tag, x.avatarUrl, 64) + '<div style="min-width:0;flex:1"><div class="clanPodiumName">' + socialEsc(x.name) + '</div><div class="mut" style="font-size:10px;margin:2px 0 6px">УР. ' + lvInfo.level + " · " + Number(x.members || 0) + "/" + lim + ' бойцов</div><div class="clanPodiumMmr">' + CLAN_SVG.star + "<span>" + Number(x.rating || 0) + " MMR</span></div></div></div>";
         }).join("") + "</div>" : "";
         const rows = filtered.map((x, idx) => {
           const place = Number(x.place) || (idx + 1);
           const isMine = myClan && String(myClan.id) === String(x.id);
           const topCls = place === 1 ? "top-1" : place === 2 ? "top-2" : place === 3 ? "top-3" : "";
           const memCnt = Number(x.members || 0);
-          const capPct = Math.min(100, Math.round(memCnt / 50 * 100));
+          const memLim = Math.max(50, Number(x.memberLimit) || 50);
+          const capPct = Math.min(100, Math.round(memCnt / memLim * 100));
           const lvInfo = clanLevelInfo(x.rating, memCnt);
           const visBadge = x.visibility === "closed"
             ? '<span class="clanBadge closed">' + CLAN_SVG.lock + "<span>ПО ЗАЯВКАМ</span></span>"
@@ -10068,10 +10284,10 @@ async function renderSocial() {
             ? '<button class="clanActionBtn" data-clan-tab="mine">МОЙ АЛЬЯНС</button>'
             : myClan
             ? '<button class="clanActionBtn" data-clan-open="' + socialEsc(x.id) + '">ДОСЬЕ</button>'
-            : memCnt >= 50
+            : memCnt >= memLim
             ? '<button class="clanActionBtn" disabled>ПОЛНЫЙ</button>'
             : '<button class="clanActionBtn ' + (x.visibility === "open" ? "primary" : "") + '" data-social-action="clan-join" data-id="' + socialEsc(x.id) + '">' + (x.visibility === "closed" ? "ПОДАТЬ ЗАЯВКУ" : "ВСТУПИТЬ") + "</button>";
-          return '<div class="clanCardRow clanRankClickable ' + topCls + (isMine ? " is-mine" : "") + '" data-clan-open="' + socialEsc(x.id) + '"><div class="clanRankMedal">#' + place + "</div>" + renderClanCrest(x.tag, x.avatarUrl, 54) + '<div class="clanCardMain"><div class="clanCardTitle"><b>' + socialEsc(x.name) + '</b><span class="clanTagPill">[' + socialEsc(x.tag) + "]</span>" + visBadge + '<span class="clanBadge">УР. ' + lvInfo.level + "</span>" + (isMine ? '<span class="clanBadge leader">ТВОЙ АЛЬЯНС</span>' : "") + '</div><div class="clanCardDesc">' + socialEsc(x.description || "Боевой космический альянс Intergalactic Wars") + '</div><div class="clanCardMeta"><span>Рейтинг: <b>' + Number(x.rating || 0) + ' MMR</b></span><span>Состав: <strong style="color:#e6eeff">' + memCnt + '/50</strong></span><div class="clanCapBar" style="width:76px;margin:0"><i style="width:' + capPct + '%"></i></div></div></div>' + joinBtn + "</div>";
+          return '<div class="clanCardRow clanRankClickable ' + topCls + (isMine ? " is-mine" : "") + '" data-clan-open="' + socialEsc(x.id) + '"><div class="clanRankMedal">#' + place + "</div>" + renderClanCrest(x.tag, x.avatarUrl, 54) + '<div class="clanCardMain"><div class="clanCardTitle"><b>' + socialEsc(x.name) + '</b><span class="clanTagPill">[' + socialEsc(x.tag) + "]</span>" + visBadge + '<span class="clanBadge">УР. ' + lvInfo.level + "</span>" + (isMine ? '<span class="clanBadge leader">ТВОЙ АЛЬЯНС</span>' : "") + '</div><div class="clanCardDesc">' + socialEsc(x.description || "Боевой космический альянс Intergalactic Wars") + '</div><div class="clanCardMeta"><span>Рейтинг: <b>' + Number(x.rating || 0) + ' MMR</b></span><span>Состав: <strong style="color:#e6eeff">' + memCnt + "/" + memLim + '</strong></span><div class="clanCapBar" style="width:76px;margin:0"><i style="width:' + capPct + '%"></i></div></div></div>' + joinBtn + "</div>";
         }).join("") || '<div class="socialEmpty">' + (allClans.length ? "По твоему запросу альянсы не найдены. Попробуй изменить фильтр." : "Альянсов пока нет — основай первый орден!") + "</div>";
         body = invBanner + subTabs + podiumHtml + '<section class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>РЕЕСТР АЛЬЯНСОВ ГАЛАКТИКИ</h2><p class="mut">Нажми на любой альянс, чтобы открыть его цитадель и боевой состав</p></div><span class="socialCount">' + filtered.length + '</span></div><div class="clanToolbar"><div class="clanSearchWrap">' + CLAN_SVG.search + '<input id="clanSearchInput" value="' + socialEsc(qVal) + '" placeholder="Поиск альянса по названию или [ТЕГУ]…"></div><div class="clanFilterPills"><button type="button" class="btn ' + (filterMode === "all" ? "active" : "") + '" data-clan-filter="all">ВСЕ</button><button type="button" class="btn ' + (filterMode === "open" ? "active" : "") + '" data-clan-filter="open">ОТКРЫТЫЕ</button><button type="button" class="btn ' + (filterMode === "space" ? "active" : "") + '" data-clan-filter="space">ЕСТЬ МЕСТА</button>' + (!myClan ? '<button type="button" class="btn primary" data-clan-tab="mine">+ СОЗДАТЬ</button>' : "") + '</div></div><div class="socialList" id="clanLeaderboardList">' + rows + "</div></section>";
       } else if (!myClan) {
@@ -10090,7 +10306,8 @@ async function renderSocial() {
         const onlineCount = mList.filter((m) => m.online).length;
         const rankEntry = allClans.findIndex((c) => String(c.id) === String(cl.id));
         const clanPlace = rankEntry >= 0 ? "#" + (rankEntry + 1) : (cl.place ? "#" + cl.place : "#1");
-        const capPct = Math.min(100, Math.round(memCount / 50 * 100));
+        const memLimit = Math.max(50, Number(cl.memberLimit) || 50);
+        const capPct = Math.min(100, Math.round(memCount / memLimit * 100));
         const lvInfo = clanLevelInfo(totalRating, memCount);
         const myRoleBadge = renderClanRoleBadge(cl.role, customRoles);
         const visBadge = cl.visibility === "closed"
@@ -10106,7 +10323,7 @@ async function renderSocial() {
           return '<button type="button" class="clanMemberRow ' + roleCls + '" data-clan-member="' + socialEsc(m.id) + '" data-member-raw-role="' + socialEsc(m.role || "member") + '" data-member-name="' + socialEsc(m.firstName || m.username || "Игрок") + '" data-member-username="' + socialEsc(m.username || "") + '" data-member-photo="' + socialEsc(m.photoUrl || "") + '" data-member-role="' + socialEsc(rMeta.name) + '" data-member-rating="' + mmr + '" data-member-level="' + (Number(m.level) || 1) + '"><div class="clanMemberIdx">#' + (idx + 1) + '</div><div class="clanMemberAvatarWrap"><div class="socialAvatar ' + profileFrameClass(m.frameId) + '">' + (m.photoUrl ? '<img src="' + socialEsc(m.photoUrl) + '" alt="">' : "✦") + '</div><span class="clanPresenceDot ' + (m.online ? "on" : "") + '" title="' + (m.online ? "В сети" : "Не в сети") + '"></span></div><div class="clanMemberBody"><div class="clanMemberNameLine"><b>' + socialEsc(m.firstName || m.username || "Игрок") + "</b>" + roleBadge + (isMe ? '<span class="clanBadge you">ТЫ</span>' : "") + '</div><div class="clanMemberSub">УР. ' + (Number(m.level) || 1) + ' · <span style="color:' + rInfo.color + ';font-weight:700">' + socialEsc(rInfo.name) + "</span> · " + (m.username ? "@" + socialEsc(m.username) : "ID " + socialEsc(m.id)) + " · " + (m.online ? '<span style="color:#6bf2b5">В сети</span>' : "Не в сети") + '</div></div><div class="clanMemberRight"><div class="clanMmrBox"><b>' + mmr + '</b><small>MMR</small></div><span class="clanManageHint">⋯</span></div></button>';
         }).join("");
         const reqSection = (canManage && reqList.length) ? '<div class="socialSubhead" style="display:flex;align-items:center;justify-content:space-between;margin-top:0"><span>ВХОДЯЩИЕ ЗАЯВКИ НА ВСТУПЛЕНИЕ</span><span class="clanTabBadge alert">' + reqList.length + '</span></div><div class="socialList" style="margin-bottom:18px">' + reqList.map((r) => '<div class="socialPerson"><button class="socialMemberOpen" type="button" data-player-profile="' + socialEsc(r.user.id) + '"><div class="socialAvatar ' + profileFrameClass(r.user.frameId) + '">' + (r.user.photoUrl ? '<img src="' + socialEsc(r.user.photoUrl) + '" alt="">' : "✦") + '</div><div class="socialPersonInfo"><b>' + socialEsc(r.user.firstName || r.user.username || "Игрок") + "</b><small>УР. " + (Number(r.user.level) || 1) + " · " + Number(r.user.rating || 0) + " MMR · " + (r.user.username ? "@" + socialEsc(r.user.username) : "ID " + socialEsc(r.user.id)) + '</small></div></button><div class="socialActions"><button class="clanActionBtn" data-player-profile="' + socialEsc(r.user.id) + '">ПРОФИЛЬ</button><button class="clanActionBtn primary" data-social-action="clan-request-accept" data-id="' + socialEsc(r.id) + '">ПРИНЯТЬ</button><button class="clanActionBtn" data-social-action="clan-request-decline" data-id="' + socialEsc(r.id) + '">ОТКЛОНИТЬ</button></div></div>').join("") + "</div>" : "";
-        body = invBanner + subTabs + '<div class="clanCitadel"><div class="clanCitadelHead">' + renderClanCrest(cl.tag, cl.avatarUrl, 88) + '<div class="clanCitadelMain"><div class="clanCitadelOverline"><span class="clanTagPill">[' + socialEsc(cl.tag) + "]</span>" + visBadge + myRoleBadge + '</div><h2 class="clanCitadelTitle">' + socialEsc(cl.name) + '</h2><p class="clanCitadelDesc">' + socialEsc(cl.description || "Космический боевой орден Intergalactic Wars.") + '</p></div><div class="clanCitadelActions">' + (canManage ? '<button class="clanActionBtn primary" type="button" data-clan-invite-open>' + CLAN_SVG.plus + '<span>ПРИГЛАСИТЬ</span></button>' : "") + (canEditSettings ? '<button class="clanActionBtn" type="button" data-clan-settings-open>' + CLAN_SVG.gear + '<span>УСТАВ И РОЛИ</span></button>' : "") + '<button class="clanActionBtn danger" type="button" data-clan-leave-confirm>' + CLAN_SVG.leave + '<span>ПОКИНУТЬ</span></button></div></div><div class="clanLevelStrip"><span class="clanLevelBadge">' + CLAN_SVG.bolt + "<span>УР. " + lvInfo.level + " · " + socialEsc(lvInfo.title) + '</span></span><div class="clanLevelTrack"><div class="clanLevelTrackTop"><span>Прогресс цитадели альянса</span><b>' + lvInfo.pts + " / " + lvInfo.next + ' ОЧКОВ</b></div><div class="clanCapBar"><i style="width:' + lvInfo.pct + '%"></i></div></div></div><div class="clanKpiGrid"><div class="clanKpiCard"><span>' + CLAN_SVG.trophy + 'Место в Галактике</span><b>' + clanPlace + '</b><small>Общий зачёт кланов</small></div><div class="clanKpiCard"><span>' + CLAN_SVG.star + 'Боевая мощь</span><b style="color:#ffd982">' + totalRating + ' MMR</b><small>Средний: ' + avgRating + ' MMR</small></div><div class="clanKpiCard"><span>' + CLAN_SVG.users + 'Гарнизон</span><b>' + memCount + '/50</b><div class="clanCapBar" style="margin-top:4px"><i style="width:' + capPct + '%"></i></div></div><div class="clanKpiCard"><span>' + CLAN_SVG.bolt + 'В строю сейчас</span><b style="color:#6bf2b5">' + onlineCount + ' онлайн</b><small>Готовы к вылету</small></div></div></div><section class="card glass socialPanelCosmic">' + reqSection + '<div class="socialPanelHead" style="margin-bottom:12px"><div><h2>БОЕВОЙ СОСТАВ АЛЬЯНСА</h2><p class="mut">Нажми на любого бойца для вызова личного досье и управления званием</p></div><span class="socialCount">' + memCount + '/50</span></div><div class="socialList">' + memberRows + "</div></section>";
+        body = invBanner + subTabs + '<div class="clanCitadel"><div class="clanCitadelHead">' + renderClanCrest(cl.tag, cl.avatarUrl, 88) + '<div class="clanCitadelMain"><div class="clanCitadelOverline"><span class="clanTagPill">[' + socialEsc(cl.tag) + "]</span>" + visBadge + myRoleBadge + '</div><h2 class="clanCitadelTitle">' + socialEsc(cl.name) + '</h2><p class="clanCitadelDesc">' + socialEsc(cl.description || "Космический боевой орден Intergalactic Wars.") + '</p></div><div class="clanCitadelActions">' + (canManage ? '<button class="clanActionBtn primary" type="button" data-clan-invite-open>' + CLAN_SVG.plus + '<span>ПРИГЛАСИТЬ</span></button>' : "") + (canEditSettings ? '<button class="clanActionBtn" type="button" data-clan-expand-open>' + CLAN_SVG.users + '<span>+ МЕСТА ☄️</span></button>' : "") + (canEditSettings ? '<button class="clanActionBtn" type="button" data-clan-settings-open>' + CLAN_SVG.gear + '<span>УСТАВ И РОЛИ</span></button>' : "") + '<button class="clanActionBtn danger" type="button" data-clan-leave-confirm>' + CLAN_SVG.leave + '<span>ПОКИНУТЬ</span></button></div></div><div class="clanLevelStrip"><span class="clanLevelBadge">' + CLAN_SVG.bolt + "<span>УР. " + lvInfo.level + " · " + socialEsc(lvInfo.title) + '</span></span><div class="clanLevelTrack"><div class="clanLevelTrackTop"><span>Прогресс цитадели альянса</span><b>' + lvInfo.pts + " / " + lvInfo.next + ' ОЧКОВ</b></div><div class="clanCapBar"><i style="width:' + lvInfo.pct + '%"></i></div></div></div><div class="clanKpiGrid"><div class="clanKpiCard"><span>' + CLAN_SVG.trophy + 'Место в Галактике</span><b>' + clanPlace + '</b><small>Общий зачёт кланов</small></div><div class="clanKpiCard"><span>' + CLAN_SVG.star + 'Боевая мощь</span><b style="color:#ffd982">' + totalRating + ' MMR</b><small>Средний: ' + avgRating + ' MMR</small></div><div class="clanKpiCard"><span>' + CLAN_SVG.users + 'Гарнизон</span><b>' + memCount + "/" + memLimit + '</b><div class="clanCapBar" style="margin-top:4px"><i style="width:' + capPct + '%"></i></div></div><div class="clanKpiCard"><span>' + CLAN_SVG.bolt + 'В строю сейчас</span><b style="color:#6bf2b5">' + onlineCount + ' онлайн</b><small>Готовы к вылету</small></div></div></div><section class="card glass socialPanelCosmic">' + reqSection + '<div class="socialPanelHead" style="margin-bottom:12px"><div><h2>БОЕВОЙ СОСТАВ АЛЬЯНСА</h2><p class="mut">Нажми на любого бойца для вызова личного досье и управления званием</p></div><span class="socialCount">' + memCount + "/" + memLimit + '</span></div><div class="socialList">' + memberRows + "</div></section>";
       }
     }
     const showBottomInvites = socialStore.socialTab !== "clans" && (data.clanInvites || []).length;
@@ -10216,20 +10433,44 @@ function initSocialEvents() {
     }
   });
   document.addEventListener("click", async (e) => {
+    const referralShare = e.target.closest("[data-referral-share]");
+    if (referralShare) {
+      const input = document.getElementById("referralLink");
+      if (!input || !input.value) return;
+      const shareUrl = "https://t.me/share/url?url=" + encodeURIComponent(input.value) + "&text=" + encodeURIComponent("Вступай в Intergalactic Wars! Космическая 3D-арена в Telegram:");
+      if (window.Telegram?.WebApp?.openTelegramLink) {
+        window.Telegram.WebApp.openTelegramLink(shareUrl);
+      } else {
+        window.open(shareUrl, "_blank", "noopener");
+      }
+      return;
+    }
     const referralCopy = e.target.closest("[data-referral-copy]");
     if (referralCopy) {
       const input = document.getElementById("referralLink");
       if (!input || !input.value) return;
+      let copied = false;
       try {
         if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(input.value);
-        } else {
-          input.focus();
-          input.select();
-          if (!document.execCommand("copy")) throw new Error("copy unavailable");
+          copied = true;
         }
-        say2("РЕФЕРАЛЬНАЯ ССЫЛКА СКОПИРОВАНА");
-      } catch {
+      } catch {}
+      if (!copied) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = input.value;
+          ta.setAttribute("readonly", "");
+          ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, 99999);
+          copied = document.execCommand("copy");
+          ta.remove();
+        } catch {}
+      }
+      if (copied) say2("РЕФЕРАЛЬНАЯ ССЫЛКА СКОПИРОВАНА");
+      else {
         input.focus();
         input.select();
         say2("ССЫЛКА ВЫДЕЛЕНА — СКОПИРУЙ ЕЁ ВРУЧНУЮ");
@@ -10328,6 +10569,42 @@ function initSocialEvents() {
       const rid = delCustomRoleBtn.dataset.clanCustomRoleDel;
       socialStore.editingCustomRoles = (socialStore.editingCustomRoles || []).filter((r) => String(r.id) !== String(rid));
       renderCustomRoleChips();
+      return;
+    }
+    const expandOpen = e.target.closest("[data-clan-expand-open]");
+    if (expandOpen) {
+      const cl = socialStore.socialSnapshot?.clan;
+      if (!cl) return;
+      const curLim = Math.max(50, Number(cl.memberLimit) || 50);
+      const packs = [
+        { id: "clan_slots_5", slots: 5, cost: 25 },
+        { id: "clan_slots_10", slots: 10, cost: 45 },
+        { id: "clan_slots_25", slots: 25, cost: 100 }
+      ];
+      const packHtml = curLim >= 200
+        ? '<div class="socialEmpty">Достигнут максимальный предел альянса — 200 бойцов.</div>'
+        : packs.map((p) => {
+          const next = Math.min(200, curLim + p.slots);
+          return '<div class="socialPerson"><div class="socialAvatar">✦</div><div class="socialPersonInfo"><b>+' + (next - curLim) + ' мест в альянсе</b><small>Лимит вырастет с ' + curLim + ' до ' + next + ' бойцов</small></div><button class="clanActionBtn primary" type="button" data-clan-expand-buy="' + p.id + '">' + p.cost + ' ☄️</button></div>';
+        }).join("");
+      openModal('<div class="clanDetailModal"><div class="clanModalHead"><h2>РАСШИРЕНИЕ АЛЬЯНСА</h2><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">Увеличь максимальное число мест в клане за Метеоры (до 200 бойцов). Текущий лимит: <b>' + curLim + ' мест</b>.</p><div class="socialList">' + packHtml + '</div><button class="btn big" style="margin-top:12px" data-modal-close>ЗАКРЫТЬ</button></div>');
+      return;
+    }
+    const expandBuy = e.target.closest("[data-clan-expand-buy]");
+    if (expandBuy) {
+      const packId = expandBuy.dataset.clanExpandBuy;
+      expandBuy.disabled = true;
+      try {
+        const res = await socialRequest("/clans/expand", { packId });
+        if (!res.ok) throw new Error(res.error || "Не удалось расширить клан");
+        $("#modal").classList.remove("on");
+        say2("ЛИМИТ КЛАНА УВЕЛИЧЕН ДО " + Number(res.memberLimit || 55) + " МЕСТ");
+        if (typeof refreshMeteorWallet === "function") refreshMeteorWallet();
+        await renderSocial();
+      } catch (err) {
+        say2(err.message || "НЕДОСТАТОЧНО МЕТЕОРОВ");
+        expandBuy.disabled = false;
+      }
       return;
     }
     const settingsOpen = e.target.closest("[data-clan-settings-open]");
@@ -10476,10 +10753,11 @@ function initSocialEvents() {
           ? '<button class="clanActionBtn" style="width:100%;min-height:46px" disabled>ТЫ УЖЕ СОСТОИШЬ В ДРУГОМ АЛЬЯНСЕ</button>'
           : detail.requestPending
           ? '<button class="clanActionBtn" style="width:100%;min-height:46px" disabled>ЗАЯВКА НА РАССМОТРЕНИИ</button>'
-          : Number(c.members || 0) >= 50
-          ? '<button class="clanActionBtn" style="width:100%;min-height:46px" disabled>АЛЬЯНС ЗАПОЛНЕН (50/50)</button>'
+          : Number(c.members || 0) >= Math.max(50, Number(c.memberLimit) || 50)
+          ? '<button class="clanActionBtn" style="width:100%;min-height:46px" disabled>АЛЬЯНС ЗАПОЛНЕН (' + Number(c.members || 0) + "/" + Math.max(50, Number(c.memberLimit) || 50) + ')</button>'
           : '<button class="clanActionBtn primary" style="width:100%;min-height:46px" data-social-action="clan-join" data-id="' + socialEsc(c.id) + '">' + (c.visibility === "closed" ? "ПОДАТЬ ЗАЯВКУ В АЛЬЯНС" : "ВСТУПИТЬ В АЛЬЯНС") + "</button>";
-        openModal('<div class="clanDetailModal"><div class="clanModalHead">' + renderClanCrest(c.tag, c.avatarUrl, 70) + '<div class="clanModalTitle"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px"><span class="clanTagPill">[' + socialEsc(c.tag) + "]</span>" + visBadge + '<span class="clanBadge">УР. ' + lvInfo.level + " · " + socialEsc(lvInfo.title) + '</span></div><h2>' + socialEsc(c.name) + '</h2></div><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">' + socialEsc(c.description || "Описание не добавлено") + '</p><div class="detailStats"><div class="detailStat"><span class="mut">Общий рейтинг</span><b style="color:#ffd982">' + Number(c.rating || 0) + ' MMR</b></div><div class="detailStat"><span class="mut">Средний MMR</span><b>' + avgMmr + '</b></div><div class="detailStat"><span class="mut">Гарнизон</span><b>' + Number(c.members || 0) + '/50</b></div><div class="detailStat"><span class="mut">В строю</span><b style="color:#6bf2b5">' + onlineCnt + '</b></div></div><div class="socialSubhead">БОЕВОЙ СОСТАВ АЛЬЯНСА</div><div class="clanModalMembers">' + members + '</div><div class="clanModalJoin">' + join + "</div></div>");
+        const detLim = Math.max(50, Number(c.memberLimit) || 50);
+        openModal('<div class="clanDetailModal"><div class="clanModalHead">' + renderClanCrest(c.tag, c.avatarUrl, 70) + '<div class="clanModalTitle"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px"><span class="clanTagPill">[' + socialEsc(c.tag) + "]</span>" + visBadge + '<span class="clanBadge">УР. ' + lvInfo.level + " · " + socialEsc(lvInfo.title) + '</span></div><h2>' + socialEsc(c.name) + '</h2></div><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><p class="clanModalDescription">' + socialEsc(c.description || "Описание не добавлено") + '</p><div class="detailStats"><div class="detailStat"><span class="mut">Общий рейтинг</span><b style="color:#ffd982">' + Number(c.rating || 0) + ' MMR</b></div><div class="detailStat"><span class="mut">Средний MMR</span><b>' + avgMmr + '</b></div><div class="detailStat"><span class="mut">Гарнизон</span><b>' + Number(c.members || 0) + "/" + detLim + '</b></div><div class="detailStat"><span class="mut">В строю</span><b style="color:#6bf2b5">' + onlineCnt + '</b></div></div><div class="socialSubhead">БОЕВОЙ СОСТАВ АЛЬЯНСА</div><div class="clanModalMembers">' + members + '</div><div class="clanModalJoin">' + join + "</div></div>");
       } catch (err) {
         say2(err.message || "НЕ УДАЛОСЬ ОТКРЫТЬ КЛАН");
       }
@@ -11708,9 +11986,9 @@ function clearKeys() {
 
 // public/client/features/battle/lib/scene.js
 var GFX_PRESETS = {
-  low: { dpr: 0.85, shadows: false, shadowSize: 256, pointLights: false, fxLimit: 70, arenaScale: 0.45 },
-  med: { dpr: 1.15, shadows: true, shadowSize: 512, pointLights: false, fxLimit: 150, arenaScale: 0.8 },
-  high: { dpr: 1.5, shadows: true, shadowSize: 1024, pointLights: true, fxLimit: 260, arenaScale: 1 }
+  low: { dpr: 0.85, shadows: false, shadowSize: 256, pointLights: false, fxLimit: 60, arenaScale: 0.45 },
+  med: { dpr: 1.0, shadows: false, shadowSize: 512, pointLights: false, fxLimit: 110, arenaScale: 0.72 },
+  high: { dpr: 1.35, shadows: true, shadowSize: 768, pointLights: true, fxLimit: 220, arenaScale: 1 }
 };
 function normalizeGfxQuality(q) {
   if (q === "low" || q === "med" || q === "high") return q;
@@ -11729,7 +12007,7 @@ var camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 220)
 camera.position.set(0, 7, 16);
 var renderer = new THREE.WebGLRenderer({
   antialias: !isLowPowerDevice,
-  alpha: true,
+  alpha: false,
   powerPreference: "high-performance"
 });
 renderer.setSize(innerWidth, innerHeight);
@@ -11753,9 +12031,7 @@ sunL.shadow.camera.right = 24;
 sunL.shadow.camera.top = 24;
 sunL.shadow.camera.bottom = -24;
 scene.add(sunL);
-var rimL = new THREE.DirectionalLight(16751162, 0.95);
-rimL.position.set(12, 8, 14);
-scene.add(rimL);
+/* Removed duplicate orphaned rimL directional light */
 var combatLight = new THREE.PointLight(16777215, 0, 16);
 combatLight.position.set(0, 2, 0);
 scene.add(combatLight);
@@ -12338,7 +12614,7 @@ function buildArena(lv) {
   }
   const fm = (0.85 + r() * 0.35) * (lv.mod.fogMul || 1);
   scene.fog = new THREE.Fog(C(B.fog), B.fn * fm, B.ff * fm);
-  scene.environment = getBiomeEnvMap(lv.bi, B);
+  scene.environment = normalizeGfxQuality(playerStore.state && playerStore.state.gfxQuality) === "low" ? null : getBiomeEnvMap(lv.bi, B);
   hemi.color.copy(C(B.hemi[0]));
   hemi.groundColor.copy(C(B.hemi[1]));
   hemi.intensity = B.hemi[2] * 0.78;
@@ -12377,7 +12653,7 @@ function buildArena(lv) {
   topDisc.receiveShadow = true;
   arenaG.add(topDisc);
   // Dynamic Fresnel Glossy Reflection & Shimmer Overlay on the floor
-  if (typeof THREE.ShaderMaterial === "function") {
+  if (typeof THREE.ShaderMaterial === "function" && normalizeGfxQuality(playerStore.state && playerStore.state.gfxQuality) !== "low") {
     const shimMat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
@@ -13646,30 +13922,53 @@ var VORTEX_FRAG = `
     gl_FragColor = vec4(col * 1.35, alpha);
   }
 `;
+var _slashShaderPool = [], _vortexShaderPool = [];
+function releaseShaderFx(m) {
+  if (!m) return;
+  m.visible = false;
+  if (m.userData && m.userData._poolKind === "vortex") {
+    if (_vortexShaderPool.length < 24) _vortexShaderPool.push(m);
+    else if (m.material) m.material.dispose();
+  } else if (m.userData && m.userData._poolKind === "slash") {
+    if (_slashShaderPool.length < 32) _slashShaderPool.push(m);
+    else if (m.material) m.material.dispose();
+  } else if (m.material) {
+    m.material.dispose();
+  }
+}
 function spawnSlashShader(pos, yaw, col1, col2, scale, rx, rz, life, reverse) {
   if (typeof THREE.ShaderMaterial !== "function" || battleStore.effects.length > getFxLimit() + 32) {
     return fxMesh(FX_RIBBON, col1, pos.x, pos.y, pos.z, { tex: "slash", life: life || 0.28, s0: scale * 0.95, s1: scale * 1.6, op: 0.95, rx, ry: yaw, rz, spy: reverse ? -12 : 12, ease: 1, hi: 1 });
   }
-  const mat = new THREE.ShaderMaterial({
-    vertexShader: SLASH_VERT,
-    fragmentShader: SLASH_FRAG,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    uniforms: {
-      uProgress: { value: 0 },
-      uReverse: { value: reverse ? 1 : 0 },
-      uCol1: { value: new THREE.Color(col1) },
-      uCol2: { value: new THREE.Color(col2 || col1) }
-    }
-  });
-  const m = new THREE.Mesh(FX_RIBBON, mat);
+  let m = _slashShaderPool.pop();
+  if (!m) {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SLASH_VERT,
+      fragmentShader: SLASH_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uProgress: { value: 0 },
+        uReverse: { value: 0 },
+        uCol1: { value: new THREE.Color(col1) },
+        uCol2: { value: new THREE.Color(col2 || col1) }
+      }
+    });
+    m = new THREE.Mesh(FX_RIBBON, mat);
+  } else {
+    m.visible = true;
+    m.material.uniforms.uProgress.value = 0;
+    m.material.uniforms.uCol1.value.setHex(col1);
+    m.material.uniforms.uCol2.value.setHex(col2 || col1);
+  }
+  m.material.uniforms.uReverse.value = reverse ? 1 : 0;
   m.position.set(pos.x, pos.y, pos.z);
   m.rotation.set(rx || 0, yaw || 0, rz || 0);
   const s = scale || 1;
   m.scale.setScalar(s);
-  m.userData = { life: life || 0.28, ml: life || 0.28, s0: [s * 0.92, s * 0.92, s * 0.92], s1: [s * 1.48, s * 1.48, s * 1.48], spy: reverse ? -4.5 : 4.5, ease: 1, disposeMat: 1 };
+  m.userData = { life: life || 0.28, ml: life || 0.28, s0: [s * 0.92, s * 0.92, s * 0.92], s1: [s * 1.48, s * 1.48, s * 1.48], spy: reverse ? -4.5 : 4.5, ease: 1, _poolKind: "slash" };
   unitsG.add(m);
   battleStore.effects.push({ mesh: m, kind: "shader" });
   return m;
@@ -13678,25 +13977,34 @@ function spawnVortexShader(pos, col1, col2, s0, s1, life, rx) {
   if (typeof THREE.ShaderMaterial !== "function" || battleStore.effects.length > getFxLimit() + 32) {
     return fxMesh(FX_PLANE, col1, pos.x, pos.y, pos.z, { tex: "rune", life: life || 0.6, s0, s1, op: 0.92, rx: rx == null ? -Math.PI / 2 : rx, spin: 7, ease: 1, hi: 1 });
   }
-  const mat = new THREE.ShaderMaterial({
-    vertexShader: SLASH_VERT,
-    fragmentShader: VORTEX_FRAG,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    uniforms: {
-      uProgress: { value: 0 },
-      uTime: { value: Math.random() * 10 },
-      uCol1: { value: new THREE.Color(col1) },
-      uCol2: { value: new THREE.Color(col2 || 16777215) }
-    }
-  });
-  const m = new THREE.Mesh(FX_PLANE, mat);
+  let m = _vortexShaderPool.pop();
+  if (!m) {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SLASH_VERT,
+      fragmentShader: VORTEX_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uProgress: { value: 0 },
+        uTime: { value: Math.random() * 10 },
+        uCol1: { value: new THREE.Color(col1) },
+        uCol2: { value: new THREE.Color(col2 || 16777215) }
+      }
+    });
+    m = new THREE.Mesh(FX_PLANE, mat);
+  } else {
+    m.visible = true;
+    m.material.uniforms.uProgress.value = 0;
+    m.material.uniforms.uTime.value = Math.random() * 10;
+    m.material.uniforms.uCol1.value.setHex(col1);
+    m.material.uniforms.uCol2.value.setHex(col2 || 16777215);
+  }
   m.position.set(pos.x, pos.y, pos.z);
   m.rotation.set(rx == null ? -Math.PI / 2 : rx, 0, 0);
   m.scale.setScalar(s0);
-  m.userData = { life: life || 0.6, ml: life || 0.6, s0: [s0, s0, 1], s1: [s1, s1, 1], spin: 2.5, ease: 1, disposeMat: 1 };
+  m.userData = { life: life || 0.6, ml: life || 0.6, s0: [s0, s0, 1], s1: [s1, s1, 1], spin: 2.5, ease: 1, _poolKind: "vortex" };
   unitsG.add(m);
   battleStore.effects.push({ mesh: m, kind: "shader" });
   return m;
@@ -15380,19 +15688,21 @@ function cleanupBattleScene() {
   battleStore.units.forEach((u) => {
     unitsG.remove(u.mesh);
     disposeObject3D(u.mesh);
+    if (u._cachedSummonMesh) { unitsG.remove(u._cachedSummonMesh); disposeObject3D(u._cachedSummonMesh); u._cachedSummonMesh = null; }
     if (u.bar) u.bar.remove();
   });
   battleStore.units = [];
-  battleStore.projectiles.forEach((p) => unitsG.remove(p.mesh));
+  battleStore.projectiles.forEach((p) => { unitsG.remove(p.mesh); releaseProjectileVisual(p); });
   battleStore.projectiles = [];
   battleStore.effects.forEach((e) => {
     unitsG.remove(e.mesh);
-    releaseFxMesh(e.mesh);
+    if (e.kind === "shader") releaseShaderFx(e.mesh);
+    else releaseFxMesh(e.mesh);
   });
   battleStore.effects = [];
   battleStore.summons.forEach((x) => {
     unitsG.remove(x.mesh);
-    disposeObject3D(x.mesh);
+    if (!x._pooled) disposeObject3D(x.mesh);
   });
   battleStore.summons = [];
   if (battleStore.coverGroup) {
@@ -15409,39 +15719,44 @@ function cleanupBattleScene() {
 function configureCombat(cbs) {
   combatCallbacks = Object.assign(combatCallbacks, cbs || {});
 }
-var edges = [];
+var edges = [], _edgeTargets = [];
 function edgeArrows(on) {
-  const es = on ? battleStore.units.filter((t) => t.team !== "player" && t.alive) : [];
-  while (edges.length < es.length) {
+  _edgeTargets.length = 0;
+  if (on) {
+    const us = battleStore.units;
+    for (let i = 0; i < us.length; i++) if (us[i].team !== "player" && us[i].alive) _edgeTargets.push(us[i]);
+  }
+  const host = _edgeTargets.length ? $("#scr-battle") : null;
+  while (edges.length < _edgeTargets.length && host) {
     const d = document.createElement("div");
     d.className = "edge";
-    $("#scr-battle").appendChild(d);
+    d.style.left = "0px";
+    d.style.top = "0px";
+    d._vis = false;
+    host.appendChild(d);
     edges.push(d);
   }
-  const W = innerWidth, H = innerHeight;
-  edges.forEach((d, i) => {
-    const t = es[i];
+  const W = innerWidth, H = innerHeight, hw = W * 0.5, hh = H * 0.5;
+  for (let i = 0; i < edges.length; i++) {
+    const d = edges[i], t = _edgeTargets[i];
     if (!t) {
-      d.style.display = "none";
-      return;
+      if (d._vis) { d.style.display = "none"; d._vis = false; }
+      continue;
     }
     _edgeV.copy(t.mesh.position).project(camera);
-    const v = _edgeV, behind = v.z > 1;
-    if (!behind && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1) {
-      d.style.display = "none";
-      return;
+    const behind = _edgeV.z > 1;
+    if (!behind && Math.abs(_edgeV.x) <= 1 && Math.abs(_edgeV.y) <= 1) {
+      if (d._vis) { d.style.display = "none"; d._vis = false; }
+      continue;
     }
-    let dx = v.x * W / 2, dy = -v.y * H / 2;
-    if (behind) {
-      dx = -dx;
-      dy = -dy;
-    }
-    const k = Math.min((W / 2 - 40) / Math.max(Math.abs(dx), 1e-3), (H / 2 - 40) / Math.max(Math.abs(dy), 1e-3));
-    d.style.display = "block";
-    d.style.left = W / 2 + dx * k + "px";
-    d.style.top = H / 2 + dy * k + "px";
-    d.style.transform = "rotate(" + (Math.atan2(dy, dx) * 180 / Math.PI + 90) + "deg)";
-  });
+    let dx = _edgeV.x * hw, dy = -_edgeV.y * hh;
+    if (behind) { dx = -dx; dy = -dy; }
+    const k = Math.min((hw - 40) / Math.max(Math.abs(dx), 1e-3), (hh - 40) / Math.max(Math.abs(dy), 1e-3));
+    const px = (hw + dx * k).toFixed(1), py = (hh + dy * k).toFixed(1);
+    const deg = (Math.atan2(dy, dx) * 57.2958 + 90).toFixed(1);
+    if (!d._vis) { d.style.display = "block"; d._vis = true; }
+    d.style.transform = "translate3d(" + px + "px," + py + "px,0) rotate(" + deg + "deg)";
+  }
 }
 function mulU(u, o) {
   if (o.hp) {
@@ -15899,11 +16214,11 @@ function spawnDmg(pos, txt, cls) {
   const g = slot.gen;
   const x = (_dmgV.x * 0.5 + 0.5) * innerWidth;
   const y = (-_dmgV.y * 0.5 + 0.5) * innerHeight;
-  slot.el.className = "dmg " + cls;
+  slot.el.className = "";
   slot.span.textContent = txt;
-  slot.el.style.display = "none";
   slot.el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
   slot.el.style.display = "block";
+  requestAnimationFrame(() => { if (slot.gen === g) slot.el.className = "dmg " + cls; });
   slot.timer = setTimeout(() => {
     if (slot.gen === g) {
       slot.el.style.display = "none";
@@ -16202,9 +16517,30 @@ function projectileImpactFx(pos, color, style) {
     sparks(pos, color, 5);
   }
 }
+var _projPool = {};
+function releaseProjectileVisual(p) {
+  if (!p || !p.mesh) return;
+  p.mesh.visible = false;
+  const key = p.poolKey;
+  if (key && (!_projPool[key] || _projPool[key].length < 24)) {
+    (_projPool[key] || (_projPool[key] = [])).push({ mesh: p.mesh, spinMesh: p.spinMesh, spinSpeed: p.spinSpeed, style: p.style, poolKey: key });
+  } else {
+    p.mesh.traverse((o) => { if (o.isMesh && o.material) o.material.dispose(); });
+  }
+}
 function buildProjectileVisual(u, pc) {
-  const g = new THREE.Group();
   const w = u.def.weapon || "", el = u.def.el || "";
+  const styleGuess = w === "bow" ? "arrow" : el === "tech" ? "laser" : el === "ice" ? "ice" : el === "lightning" ? "lightning" : el === "fire" ? "fire" : el === "dark" ? "dark" : (el === "light" || el === "magic" || w === "staff") ? "arcane" : "chakram";
+  const poolKey = styleGuess + "_" + pc;
+  const list = _projPool[poolKey];
+  if (list && list.length) {
+    const reused = list.pop();
+    reused.mesh.visible = true;
+    reused.mesh.rotation.set(0, 0, 0);
+    if (reused.spinMesh) reused.spinMesh.rotation.z = 0;
+    return reused;
+  }
+  const g = new THREE.Group();
   const matBeam = (c, op = 0.95) => new THREE.MeshBasicMaterial({ color: c, map: getVfxTex("beam"), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const matTex = (tk, c, op = 0.95) => new THREE.MeshBasicMaterial({ color: c, map: getVfxTex(tk), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const addCrossBeam = (len, wid, col, whiteCore = true) => {
@@ -16299,7 +16635,7 @@ function buildProjectileVisual(u, pc) {
     spinMesh = disc;
     spinSpeed = 22;
   }
-  return { mesh: g, spinMesh, spinSpeed, style };
+  return { mesh: g, spinMesh, spinSpeed, style, poolKey };
 }
 function fireDir(u, dir, mult, basicAttack, target) {
   SND.sfx("shoot");
@@ -16323,6 +16659,7 @@ function fireDir(u, dir, mult, basicAttack, target) {
     spinMesh: built.spinMesh,
     spinSpeed: built.spinSpeed,
     style: built.style,
+    poolKey: built.poolKey,
     speed,
     vel: d.multiplyScalar(speed),
     team: u.team,
@@ -16378,14 +16715,10 @@ function elHit(u, t, k, o) {
 }
 function kratosShockwave(u, index) {
   if (!u.alive || battleStore.mode !== "battle") return;
-  const radius = 5.2 + index * 0.7, center = u.mesh.position.clone();
-  const wave = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 64), new THREE.MeshBasicMaterial({ color: index === 1 ? 16734770 : 16765600, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
-  wave.rotation.x = -Math.PI / 2;
-  wave.position.set(center.x, 0.16 + index * 0.035, center.z);
-  wave.scale.setScalar(0.7);
-  wave.userData.life = 0.72;
-  unitsG.add(wave);
-  battleStore.effects.push({ mesh: wave, kind: "shock", life: 0.72, maxLife: 0.72 });
+  const radius = 5.2 + index * 0.7, center = u.mesh.position;
+  fxMesh(FX_RING, index === 1 ? 16734770 : 16765600, center.x, 0.16 + index * 0.035, center.z, {
+    life: 0.72, s0: 0.7, s1: 7.9, op: 0.95, rx: -Math.PI / 2, hi: 1
+  });
   battleStore.units.filter((t) => t.team !== u.team && t.alive).forEach((t) => {
     const delta = t.mesh.position.clone().sub(center);
     delta.y = 0;
@@ -16473,13 +16806,17 @@ function genericSkill(u, aim, aimV, target) {
       break;
     case "summon": {
       skillFinish(u, 5);
-      const mesh = buildChar(d);
-      mesh.scale.multiplyScalar(0.92);
+      if (!u._cachedSummonMesh) {
+        u._cachedSummonMesh = buildChar(d);
+        u._cachedSummonMesh.scale.multiplyScalar(0.92);
+      }
+      const mesh = u._cachedSummonMesh;
+      mesh.visible = true;
       mesh.position.copy(P);
       mesh.position.x += 1.1;
       mesh.position.z += 0.8;
       unitsG.add(mesh);
-      battleStore.summons.push({ mesh, owner: u, life: 5, hitT: 0.15, offset: new THREE.Vector3(1.1, 0, 0.8), damage: u.dmg * mu * 0.35 });
+      battleStore.summons.push({ mesh, _pooled: true, owner: u, life: 5, hitT: 0.15, offset: new THREE.Vector3(1.1, 0, 0.8), damage: u.dmg * mu * 0.35 });
       burst(P, d.colors.a, 16);
       ring(P, d.colors.a, 2.2);
       break;
@@ -16799,13 +17136,17 @@ function useSkill(u) {
   }
   if (id === "dorn") {
     skillFinish(u, 5);
-    const mesh = buildChar(u.def);
-    mesh.scale.multiplyScalar(0.92);
+    if (!u._cachedSummonMesh) {
+      u._cachedSummonMesh = buildChar(u.def);
+      u._cachedSummonMesh.scale.multiplyScalar(0.92);
+    }
+    const mesh = u._cachedSummonMesh;
+    mesh.visible = true;
     mesh.position.copy(u.mesh.position);
     mesh.position.x += 1.1;
     mesh.position.z += 0.8;
     unitsG.add(mesh);
-    battleStore.summons.push({ mesh, owner: u, life: 5, hitT: 0.15, offset: new THREE.Vector3(1.1, 0, 0.8), damage: u.dmg * 0.6 });
+    battleStore.summons.push({ mesh, _pooled: true, owner: u, life: 5, hitT: 0.15, offset: new THREE.Vector3(1.1, 0, 0.8), damage: u.dmg * 0.6 });
     burst(u.mesh.position, 16753950, 16);
     ring(u.mesh.position, 2651858, 2.2);
   }
@@ -17956,8 +18297,6 @@ function startGameLoop() {
     }
     const state = playerStore.state;
     const fxLimit = getFxLimit();
-    if ((isLowPowerDevice || state.gfxQuality === "low") && now - lastRenderTime < 1e3 / 60) return;
-    lastRenderTime = now;
     let dt = Math.min((now - last) / 1e3, 0.04);
     last = now;
     const battleCfg = battleStore.battleCfg, onlineSession = battleStore.onlineSession;
@@ -18590,7 +18929,7 @@ function startGameLoop() {
       p.life -= dt;
       p.tr = (p.tr || 0) - dt;
       if (p.tr <= 0 && battleStore.effects.length < fxLimit) {
-        p.tr = 0.024;
+        p.tr = 0.055;
         trailStreak(p.mesh.position, p.vel, p.src.def.colors.a, p.style === "laser" || p.style === "fire" ? 0.32 : 0.22);
       }
       let hit = false;
@@ -18631,9 +18970,7 @@ function startGameLoop() {
       }
       if (hit || p.life <= 0) {
         unitsG.remove(p.mesh);
-        p.mesh.traverse((o) => {
-          if (o.isMesh && o.material) o.material.dispose();
-        });
+        if (typeof releaseProjectileVisual === "function") releaseProjectileVisual(p);
         projectiles.splice(i, 1);
       }
     }
@@ -18746,7 +19083,8 @@ function startGameLoop() {
       }
       if (d.life <= 0) {
         unitsG.remove(m);
-        if (d.disposeMat && m.material) m.material.dispose();
+        if (e.kind === "shader") releaseShaderFx(m);
+        else if (d.disposeMat && m.material) m.material.dispose();
         else releaseFxMesh(m);
         effects.splice(i, 1);
       }
@@ -18758,7 +19096,8 @@ function startGameLoop() {
       sm.hitT -= dt;
       if (!sm.owner.alive || sm.life <= 0) {
         unitsG.remove(sm.mesh);
-        disposeObject3D(sm.mesh);
+        if (sm._pooled) sm.mesh.visible = false;
+        else disposeObject3D(sm.mesh);
         summons.splice(si, 1);
         continue;
       }
@@ -18923,7 +19262,7 @@ function startGameLoop() {
         camera.updateMatrixWorld();
       }
     }
-    camera.updateMatrixWorld();
+    const vw = innerWidth, vh = innerHeight;
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
       if (!u.bar) continue;
@@ -18942,9 +19281,13 @@ function startGameLoop() {
           u.bar.style.display = "block";
           u._barVisible = true;
         }
-        const bx = ((_barV.x * 0.5 + 0.5) * innerWidth).toFixed(1);
-        const by = ((-_barV.y * 0.5 + 0.5) * innerHeight).toFixed(1);
-        u.bar.style.transform = "translate3d(" + bx + "px," + by + "px,0) translate(-50%,-100%)";
+        const bxN = (_barV.x * 0.5 + 0.5) * vw;
+        const byN = (-_barV.y * 0.5 + 0.5) * vh;
+        if (Math.abs(bxN - (u._lx || -9999)) > 0.3 || Math.abs(byN - (u._ly || -9999)) > 0.3) {
+          u._lx = bxN;
+          u._ly = byN;
+          u.bar.style.transform = "translate3d(" + bxN.toFixed(1) + "px," + byN.toFixed(1) + "px,0) translate(-50%,-100%)";
+        }
         const hpPct = Math.max(0, Math.min(100, Math.round(u.hp / u.max * 100)));
         if (hpPct !== u._lastHpPct) {
           u._lastHpPct = hpPct;
@@ -19024,6 +19367,8 @@ function initNavigation({ onRetrySocial } = {}) {
       battleG.visible = false;
       menuG.visible = false;
       scene.background = null;
+      if (typeof battleStore !== "undefined" && battleStore._dirtySave) { battleStore._dirtySave = false; save(); }
+      if (typeof window !== "undefined" && window.__igwResumeBg) window.__igwResumeBg();
       scene.fog = null;
       try {
         buildFeatured();
@@ -19252,8 +19597,8 @@ async function renderTop() {
   const seq = ++topRenderSeq;
   const root = $("#scr-top");
   if (!root) return;
-  const tabs = [["mmr", "ММР", "СЕЗОН"], ["character", "ПЕРСОНАЖ", "ОСНОВНОЙ"], ["hours", "ЧАСЫ", "В ИГРЕ"]];
-  root.innerHTML = '<div class="hRow"><div><h1>ТО<em>П</em></h1><div class="sub">Рейтинги игроков · сезон 1</div></div><span class="tag">TELEGRAM ONLINE</span></div><div class="topBoardTabs">' + tabs.map((x) => '<button class="topBoardTab ' + (topBoard === x[0] ? "active" : "") + '" data-top-board="' + x[0] + '">' + x[1] + "<span>" + x[2] + "</span></button>").join("") + '</div><div class="socialLoading card glass">ЗАГРУЖАЕМ РЕЙТИНГИ…</div>';
+  const tabs = [["mmr", "ММР", "ЗА ВСЁ ВРЕМЯ"], ["character", "ПЕРСОНАЖ", "ОСНОВНОЙ"], ["hours", "ЧАСЫ", "В ИГРЕ"]];
+  root.innerHTML = '<div class="hRow"><div><h1>ТО<em>П</em></h1><div class="sub">Общие рейтинги игроков · за всё время</div></div><span class="tag">ЗА ВСЁ ВРЕМЯ</span></div><div class="topBoardTabs">' + tabs.map((x) => '<button class="topBoardTab ' + (topBoard === x[0] ? "active" : "") + '" data-top-board="' + x[0] + '">' + x[1] + "<span>" + x[2] + "</span></button>").join("") + '</div><div class="socialLoading card glass">ЗАГРУЖАЕМ РЕЙТИНГИ…</div>';
   const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:");
   if (!cloudStore.token && !isLocalHost) {
     root.querySelector(".socialLoading").innerHTML = '<button class="btn primary" data-social-retry>ПОВТОРИТЬ АВТОРИЗАЦИЮ</button>';
@@ -19263,8 +19608,8 @@ async function renderTop() {
     const data = await socialRequest("/top?board=" + encodeURIComponent(topBoard));
     if (seq !== topRenderSeq || routerStore.curScreen !== "top") return;
     const list = data.players || [];
-    const sub = topBoard === "mmr" ? "Топ игроков по рейтингу MMR" : topBoard === "character" ? "Самые побеждающие игроки на основном персонаже" : "Лидеры по времени в игре";
-    root.innerHTML = '<div class="hRow"><div><h1>ТО<em>П</em></h1><div class="sub">' + sub + '</div></div><span class="tag">TELEGRAM ONLINE</span></div><div class="topBoardTabs">' + tabs.map((x) => '<button class="topBoardTab ' + (topBoard === x[0] ? "active" : "") + '" data-top-board="' + x[0] + '">' + x[1] + "<span>" + x[2] + "</span></button>").join("") + '</div><div class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>ТАБЛИЦА ЛИДЕРОВ</h2><p class="mut">Нажми на игрока, чтобы открыть профиль</p></div><span class="socialCount">' + list.length + '</span></div><div class="topBoardList" id="topBoardListHost"></div></div>';
+    const sub = topBoard === "mmr" ? "Топ игроков по рейтингу MMR за всё время" : topBoard === "character" ? "Самые побеждающие игроки на основном персонаже" : "Лидеры по времени в игре за всё время";
+    root.innerHTML = '<div class="hRow"><div><h1>ТО<em>П</em></h1><div class="sub">' + sub + '</div></div><span class="tag">ЗА ВСЁ ВРЕМЯ</span></div><div class="topBoardTabs">' + tabs.map((x) => '<button class="topBoardTab ' + (topBoard === x[0] ? "active" : "") + '" data-top-board="' + x[0] + '">' + x[1] + "<span>" + x[2] + "</span></button>").join("") + '</div><div class="card glass socialPanelCosmic"><div class="socialPanelHead"><div><h2>ТАБЛИЦА ЛИДЕРОВ</h2><p class="mut">Нажми на игрока, чтобы открыть профиль</p></div><span class="socialCount">' + list.length + '</span></div><div class="topBoardList" id="topBoardListHost"></div></div>';
     const host = $("#topBoardListHost");
     mountVirtualGrid({
       container: host,
@@ -19415,6 +19760,151 @@ function meteorPackCards(packs, paymentsEnabled) {
     return '<div class="card glass meteorPackCard" style="padding:18px;text-align:center"><div class="meteorCardIcon">' + '<svg class="igwMeteorSvg lg" viewBox="0 0 32 32" width="42" height="42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="mTailALg" x1="29" y1="3" x2="7" y2="25" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#DCEEFF" stop-opacity="0"/><stop offset=".28" stop-color="#2CE5FF" stop-opacity=".5"/><stop offset=".62" stop-color="#FF8A3D" stop-opacity=".92"/><stop offset="1" stop-color="#FF3358"/></linearGradient><linearGradient id="mTailBLg" x1="26" y1="6" x2="9" y2="23" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".45" stop-color="#FFE49E" stop-opacity=".85"/><stop offset="1" stop-color="#FF5A36"/></linearGradient><radialGradient id="mCoreLg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(10.2 21.8) rotate(-45) scale(7.5)"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#FFE094"/><stop offset=".72" stop-color="#FF3B5C"/><stop offset="1" stop-color="#881337"/></radialGradient></defs><path d="M29.5 2.5C23.5 5.2 15.4 10.6 7.2 17.8C5.3 19.5 4.8 22.6 6.7 24.8C8.8 27.1 12.1 26.7 14.1 24.7C21.4 16.6 26.8 8.5 29.5 2.5Z" fill="url(#mTailALg)"/><path d="M27.8 4.2C22.6 7.4 16.2 12.1 9.1 18.6C7.7 19.9 7.6 22.1 8.9 23.4C10.3 24.7 12.4 24.5 13.8 23.1C20.1 16.1 24.7 9.6 27.8 4.2Z" fill="url(#mTailBLg)"/><path d="M23.5 5.2L16.5 12.2M26.8 9.2L19.4 16.6M21.2 11.4L15.2 17.4" stroke="#FFF3D1" stroke-width="1.2" stroke-linecap="round" opacity=".8"/><circle cx="23.5" cy="11.5" r="1.1" fill="#FFE6A3"/><circle cx="19.5" cy="8.2" r=".85" fill="#2CE5FF"/><circle cx="10.8" cy="21.2" r="5.4" fill="url(#mCoreLg)" stroke="#FFE8B5" stroke-width="1"/><path d="M8.4 19.4L11.2 18.2L13.4 20.4L12.1 23.3L9.1 23.6L7.6 21.4Z" fill="#FFF7DE" opacity=".45"/><circle cx="9.8" cy="20.4" r="1.3" fill="#FFFFFF" opacity=".92"/></svg>' + '</div><div style="font:800 24px Unbounded;color:#FFF5E6;margin:8px 0 3px">' + meteors.toLocaleString("ru-RU") + '</div><div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#FF9E7D">МЕТЕОРОВ</div><div class="meteorStarsPrice">' + starSvg + '<span>' + stars.toLocaleString("ru-RU") + ' STARS</span></div>' + action + '</div>';
   }).join("");
 }
+var DEFAULT_METEOR_SUB_PLANS = [
+  { planId: "weekly_pass", name: "Звёздный Пропуск · 7 дней", days: 7, costMeteors: 35, instantCoins: 500, instantCrystals: 50, dailyCoins: 750, dailyCrystals: 75 },
+  { planId: "monthly_pass", name: "Галактический Премиум · 30 дней", days: 30, costMeteors: 120, instantCoins: 2000, instantCrystals: 200, dailyCoins: 1200, dailyCrystals: 120 }
+];
+function getLocalMeteorDemo() {
+  if (!window.__igwLocalMeteors) {
+    window.__igwLocalMeteors = {
+      balance: 200,
+      transactions: [],
+      subs: {
+        weekly_pass: { daysTotal: 0, daysClaimed: 0, lastClaimDay: "", expiresAt: 0 },
+        monthly_pass: { daysTotal: 0, daysClaimed: 0, lastClaimDay: "", expiresAt: 0 }
+      }
+    };
+  }
+  const d = window.__igwLocalMeteors, now = Date.now();
+  const today = new Date(now + 3 * 3600000).toISOString().slice(0, 10);
+  const subscriptions = DEFAULT_METEOR_SUB_PLANS.map((p) => {
+    const s = d.subs[p.planId] || { daysTotal: 0, daysClaimed: 0, lastClaimDay: "", expiresAt: 0 };
+    const active = s.daysClaimed < s.daysTotal && now <= s.expiresAt;
+    return Object.assign({}, p, {
+      active,
+      canClaimToday: active && s.lastClaimDay !== today,
+      claimedToday: active && s.lastClaimDay === today,
+      daysTotal: s.daysTotal,
+      daysClaimed: s.daysClaimed,
+      daysRemaining: active ? Math.max(0, s.daysTotal - s.daysClaimed) : 0,
+      lastClaimDay: s.lastClaimDay,
+      expiresAt: s.expiresAt,
+      todayKey: today
+    });
+  });
+  return { d, today, subscriptions };
+}
+function renderMeteorSubscriptionsMarkup(subs, balance, isAuthedOrLocal) {
+  const list = Array.isArray(subs) && subs.length ? subs : DEFAULT_METEOR_SUB_PLANS.map((p) => Object.assign({}, p, { active: false, canClaimToday: false, claimedToday: false, daysTotal: 0, daysClaimed: 0, daysRemaining: 0 }));
+  const cards = list.map((sub) => {
+    const active = !!sub.active;
+    const canClaim = !!sub.canClaimToday;
+    const pct = active && sub.daysTotal > 0 ? Math.min(100, Math.round(sub.daysClaimed / sub.daysTotal * 100)) : 0;
+    const statusBadge = active
+      ? '<span class="tag ok">АКТИВНА · ОСТАЛОСЬ ' + Number(sub.daysRemaining || 0) + ' ДН.</span>'
+      : '<span class="tag">НЕ АКТИВНА</span>';
+    const claimBtn = active
+      ? (canClaim
+        ? '<button class="btn primary" type="button" data-sub-claim="' + socialEsc(sub.planId) + '" style="width:100%;margin-top:8px">ЗАБРАТЬ ДЕНЬ ' + (Number(sub.daysClaimed || 0) + 1) + ': +' + Number(sub.dailyCoins).toLocaleString("ru-RU") + ' М · +' + Number(sub.dailyCrystals) + ' К</button>'
+        : '<button class="btn" type="button" disabled style="width:100%;margin-top:8px;opacity:.75">СЕГОДНЯШНЯЯ НАГРАДА ПОЛУЧЕНА</button>')
+      : "";
+    const buyText = active ? ("ПРОДЛИТЬ (+" + sub.days + " ДН.) · " + sub.costMeteors + " ☄️") : ("ОФОРМИТЬ ЗА " + sub.costMeteors + " ☄️");
+    const buyDisabled = !isAuthedOrLocal || (Number.isFinite(Number(balance)) && Number(balance) < Number(sub.costMeteors));
+    return '<div class="card glass meteorSubCard ' + (active ? "is-active" : "") + '"><div class="meteorSubTop"><b>' + socialEsc(sub.name) + '</b>' + statusBadge + '</div><div class="meteorSubRewards"><div><span>Сразу при покупке:</span><b>+' + Number(sub.instantCoins).toLocaleString("ru-RU") + ' монет · +' + Number(sub.instantCrystals) + ' кристаллов</b></div><div><span>Ежедневно (' + sub.days + ' дн.):</span><b style="color:#FFB830">+' + Number(sub.dailyCoins).toLocaleString("ru-RU") + ' монет · +' + Number(sub.dailyCrystals) + ' кристаллов / день</b></div></div>' + (active ? '<div class="taskMeta" style="margin-top:8px"><span>Забрано наград</span><b>' + Number(sub.daysClaimed || 0) + ' / ' + Number(sub.daysTotal || sub.days) + '</b></div><div class="taskBar"><i style="width:' + pct + '%"></i></div>' : "") + claimBtn + '<button class="btn ' + (active ? "" : "primary") + '" type="button" data-sub-buy="' + socialEsc(sub.planId) + '" style="width:100%;margin-top:8px"' + (buyDisabled ? " disabled" : "") + '>' + buyText + '</button></div>';
+  }).join("");
+  return '<div class="taskSection" style="margin-top:0">ЕЖЕДНЕВНЫЕ ПОДПИСКИ ЗА МЕТЕОРЫ</div><div class="meteorSubGrid">' + cards + '</div>';
+}
+async function buyMeteorSubscriptionClient(planId, button) {
+  if (!planId || !button) return;
+  const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:");
+  button.disabled = true;
+  try {
+    if (!cloudStore.token && isLocalHost) {
+      const { d, subscriptions } = getLocalMeteorDemo();
+      const plan = subscriptions.find((x) => x.planId === planId);
+      if (!plan) throw new Error("Неизвестный тариф");
+      if (d.balance < plan.costMeteors) throw new Error("Недостаточно Метеоров (демо)");
+      d.balance -= plan.costMeteors;
+      d.transactions.unshift({ kind: "subscription_purchase", amount: -plan.costMeteors, created_at: Date.now() });
+      const cur = d.subs[planId], now = Date.now(), dayMs = 86400000;
+      if (cur.daysClaimed < cur.daysTotal && now <= cur.expiresAt) {
+        cur.daysTotal += plan.days;
+        cur.expiresAt += plan.days * dayMs;
+      } else {
+        cur.daysTotal = plan.days; cur.daysClaimed = 0; cur.lastClaimDay = ""; cur.expiresAt = now + plan.days * dayMs;
+      }
+      playerStore.state.coins += plan.instantCoins;
+      playerStore.state.crystals += plan.instantCrystals;
+      save(); renderCur();
+      say2("ПОДПИСКА АКТИВИРОВАНА (+БОНУС)");
+      refreshMeteorWallet();
+      return;
+    }
+    if (!cloudStore.token) throw new Error("Войди через Telegram для покупки подписки");
+    const res = await fetch(CLOUD_API + "/api/meteors/subscriptions/buy", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+      body: JSON.stringify({ planId })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || "Не удалось оформить подписку");
+    if (data.profile) {
+      playerStore.state = normalizeState(data.profile, MAX_STAGE);
+      playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+      try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+      renderCur();
+    }
+    SND.sfx("reward");
+    say2("ПОДПИСКА ОФОРМЛЕНА · +" + Number(data.instantCoins || 0) + " МОНЕТ");
+    refreshMeteorWallet();
+  } catch (err) {
+    say2(err.message || "ОШИБКА ПОКУПКИ ПОДПИСКИ");
+  } finally {
+    button.disabled = false;
+  }
+}
+async function claimMeteorSubscriptionClient(planId, button) {
+  if (!button) return;
+  const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:");
+  button.disabled = true;
+  try {
+    if (!cloudStore.token && isLocalHost) {
+      const { d, today, subscriptions } = getLocalMeteorDemo();
+      const target = subscriptions.find((x) => x.planId === planId && x.canClaimToday);
+      if (!target) throw new Error("Награда за сегодня уже получена");
+      d.subs[planId].daysClaimed += 1;
+      d.subs[planId].lastClaimDay = today;
+      playerStore.state.coins += target.dailyCoins;
+      playerStore.state.crystals += target.dailyCrystals;
+      save(); renderCur();
+      SND.sfx("reward");
+      say2("ПОЛУЧЕНО: +" + target.dailyCoins + " МОНЕТ · +" + target.dailyCrystals + " КРИСТАЛЛОВ");
+      refreshMeteorWallet();
+      return;
+    }
+    if (!cloudStore.token) throw new Error("Войди через Telegram");
+    const res = await fetch(CLOUD_API + "/api/meteors/subscriptions/claim", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+      body: JSON.stringify({ planId: planId || "" })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || "Не удалось забрать награду");
+    if (data.profile) {
+      playerStore.state = normalizeState(data.profile, MAX_STAGE);
+      playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+      try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+      renderCur();
+    }
+    SND.sfx("reward");
+    say2("НАГРАДА ДНЯ: +" + Number(data.coinsAdded || 0) + " МОНЕТ · +" + Number(data.crystalsAdded || 0) + " КРИСТАЛЛОВ");
+    refreshMeteorWallet();
+  } catch (err) {
+    say2(err.message || "ОШИБКА ПОЛУЧЕНИЯ НАГРАДЫ");
+  } finally {
+    button.disabled = false;
+  }
+}
 async function startMeteorPurchase(packId, button) {
   const root = $("#scr-meteor-shop");
   const status = root && root.querySelector("#meteorWalletStatus");
@@ -19467,10 +19957,26 @@ async function refreshMeteorWallet() {
   const history = root && root.querySelector("#meteorWalletHistory");
   const grid = root && root.querySelector("#meteorPackGrid");
   const headerBalance = $("#cMeteor");
+  const subsWrap = root && root.querySelector("#meteorSubscriptionsWrap");
+  const isLocalHost = typeof location !== "undefined" && (location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:");
   if (!cloudStore.token) {
+    if (isLocalHost) {
+      const demo = getLocalMeteorDemo();
+      const fmt = demo.d.balance.toLocaleString("ru-RU");
+      if (headerBalance) headerBalance.textContent = fmt;
+      if (balance) balance.textContent = fmt;
+      if (status) status.textContent = "Локальный режим · доступны демо-подписки за Метеоры";
+      if (subsWrap) subsWrap.innerHTML = renderMeteorSubscriptionsMarkup(demo.subscriptions, demo.d.balance, true);
+      if (grid) grid.innerHTML = meteorPackCards(null, false);
+      if (history) {
+        history.innerHTML = demo.d.transactions.length ? demo.d.transactions.map((tx) => '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)"><div><b>' + (tx.kind === "subscription_purchase" ? "Покупка подписки" : "Расширение мест в клане") + '</b><div class="mut" style="font-size:11px">' + new Date(tx.created_at).toLocaleString("ru-RU") + '</div></div><b style="white-space:nowrap;color:#ff9292">' + tx.amount + '</b></div>').join("") : '<div class="mut">Операций пока нет.</div>';
+      }
+      return;
+    }
     if (headerBalance) headerBalance.textContent = "—";
     if (status) status.textContent = "Войди через Telegram, чтобы покупать Метеоры за Stars ⭐.";
     if (balance) balance.textContent = "—";
+    if (subsWrap) subsWrap.innerHTML = renderMeteorSubscriptionsMarkup(null, 0, false);
     if (grid) grid.innerHTML = meteorPackCards(null, false);
     if (history) history.innerHTML = '<div class="mut">История операций станет доступна после входа через Telegram.</div>';
     return;
@@ -19486,6 +19992,7 @@ async function refreshMeteorWallet() {
     if (headerBalance) headerBalance.textContent = formattedBalance;
     if (balance) balance.textContent = formattedBalance;
     if (status) status.textContent = data.paymentsEnabled ? "Баланс синхронизирован · оплата в Telegram Stars" : "Баланс синхронизирован · пополнение пока выключено";
+    if (subsWrap) subsWrap.innerHTML = renderMeteorSubscriptionsMarkup(data.subscriptions, data.balance, true);
     if (grid) grid.innerHTML = meteorPackCards(data.packs, data.paymentsEnabled === true);
     if (history) {
       const rows = Array.isArray(data.transactions) ? data.transactions : [];
@@ -19493,7 +20000,7 @@ async function refreshMeteorWallet() {
         const amount = Number(tx.amount) || 0;
         const date = new Date(Number(tx.created_at) || 0);
         const dateText = Number.isFinite(date.getTime()) && Number(tx.created_at) > 0 ? date.toLocaleString("ru-RU") : "Дата неизвестна";
-        const label = tx.kind === "purchase" ? "Покупка Метеоров" : tx.kind === "refund" ? "Возврат" : tx.kind === "writeoff" ? "Списание Метеоров" : tx.kind === "referral_bonus" ? "Реферальный бонус" : tx.kind === "referral_refund" ? "Возврат реферального бонуса" : tx.kind === "referral_debt_recovery" ? "Удержание долга по возврату" : tx.kind === "referral_debt_recovery_reversal" ? "Восстановление долга после возврата покупки" : tx.kind === "referral_debt_adjustment" ? "Изменение долга по возврату" : "Операция";
+        const label = tx.kind === "purchase" ? "Покупка Метеоров" : tx.kind === "refund" ? "Возврат" : tx.kind === "writeoff" ? "Списание Метеоров" : tx.kind === "subscription_purchase" ? "Покупка подписки" : tx.kind === "clan_capacity_upgrade" ? "Расширение мест в клане" : tx.kind === "referral_bonus" ? "Реферальный бонус" : tx.kind === "referral_refund" ? "Возврат реферального бонуса" : tx.kind === "referral_debt_recovery" ? "Удержание долга по возврату" : tx.kind === "referral_debt_recovery_reversal" ? "Восстановление долга после возврата покупки" : tx.kind === "referral_debt_adjustment" ? "Изменение долга по возврату" : "Операция";
         return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)"><div><b>' + label + '</b><div class="mut" style="font-size:11px">' + dateText + '</div></div><b style="white-space:nowrap;color:' + (amount >= 0 ? "#ffbd83" : "#ff9292") + '">' + (amount > 0 ? "+" : "") + amount.toLocaleString("ru-RU") + '</b></div>';
       }).join("") : '<div class="mut">Операций пока нет.</div>';
     }
@@ -19508,12 +20015,16 @@ async function refreshMeteorWallet() {
 function renderMeteorShop() {
   const root = $("#scr-meteor-shop");
   if (!root) return;
-  root.innerHTML = '<div class="hRow"><div><h1>МАГАЗИН&nbsp;<em>МЕТЕОРОВ</em></h1><div class="sub">Премиальная валюта · пополнение в Telegram Stars ⭐</div></div></div><div class="card glass meteorHeroBanner" style="padding:18px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="meteorHeroIcon">' + '<svg class="igwMeteorSvg lg" viewBox="0 0 32 32" width="42" height="42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="mTailALg" x1="29" y1="3" x2="7" y2="25" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#DCEEFF" stop-opacity="0"/><stop offset=".28" stop-color="#2CE5FF" stop-opacity=".5"/><stop offset=".62" stop-color="#FF8A3D" stop-opacity=".92"/><stop offset="1" stop-color="#FF3358"/></linearGradient><linearGradient id="mTailBLg" x1="26" y1="6" x2="9" y2="23" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".45" stop-color="#FFE49E" stop-opacity=".85"/><stop offset="1" stop-color="#FF5A36"/></linearGradient><radialGradient id="mCoreLg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(10.2 21.8) rotate(-45) scale(7.5)"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#FFE094"/><stop offset=".72" stop-color="#FF3B5C"/><stop offset="1" stop-color="#881337"/></radialGradient></defs><path d="M29.5 2.5C23.5 5.2 15.4 10.6 7.2 17.8C5.3 19.5 4.8 22.6 6.7 24.8C8.8 27.1 12.1 26.7 14.1 24.7C21.4 16.6 26.8 8.5 29.5 2.5Z" fill="url(#mTailALg)"/><path d="M27.8 4.2C22.6 7.4 16.2 12.1 9.1 18.6C7.7 19.9 7.6 22.1 8.9 23.4C10.3 24.7 12.4 24.5 13.8 23.1C20.1 16.1 24.7 9.6 27.8 4.2Z" fill="url(#mTailBLg)"/><path d="M23.5 5.2L16.5 12.2M26.8 9.2L19.4 16.6M21.2 11.4L15.2 17.4" stroke="#FFF3D1" stroke-width="1.2" stroke-linecap="round" opacity=".8"/><circle cx="23.5" cy="11.5" r="1.1" fill="#FFE6A3"/><circle cx="19.5" cy="8.2" r=".85" fill="#2CE5FF"/><circle cx="10.8" cy="21.2" r="5.4" fill="url(#mCoreLg)" stroke="#FFE8B5" stroke-width="1"/><path d="M8.4 19.4L11.2 18.2L13.4 20.4L12.1 23.3L9.1 23.6L7.6 21.4Z" fill="#FFF7DE" opacity=".45"/><circle cx="9.8" cy="20.4" r="1.3" fill="#FFFFFF" opacity=".92"/></svg>' + '</div><div style="flex:1;min-width:160px"><b style="font:800 16px Unbounded">МОИ МЕТЕОРЫ</b><div id="meteorWalletBalance" style="font:800 26px Unbounded;color:#FFB830;margin-top:5px">—</div><div id="meteorWalletStatus" class="mut" style="margin-top:5px">Проверяем авторизацию…</div></div><button id="meteorWalletRefresh" class="btn" type="button">ОБНОВИТЬ</button></div></div><div class="card glass" style="padding:16px;margin-bottom:16px"><b>ИСТОРИЯ ОПЕРАЦИЙ</b><div id="meteorWalletHistory" style="margin-top:8px"><div class="mut">Загружаем историю…</div></div></div><div class="mut" style="margin:0 0 12px">Оплата проходит напрямую в Telegram Stars (⭐) через официальный счёт мини-приложения.</div><div class="meteorPackGrid" id="meteorPackGrid">' + meteorPackCards(null, false) + '</div>';
+  root.innerHTML = '<div class="hRow"><div><h1>МАГАЗИН&nbsp;<em>МЕТЕОРОВ</em></h1><div class="sub">Премиальная валюта · подписки и пополнение ⭐</div></div></div><div class="card glass meteorHeroBanner" style="padding:18px;margin-bottom:16px"><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="meteorHeroIcon">' + '<svg class="igwMeteorSvg lg" viewBox="0 0 32 32" width="42" height="42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="mTailALg" x1="29" y1="3" x2="7" y2="25" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#DCEEFF" stop-opacity="0"/><stop offset=".28" stop-color="#2CE5FF" stop-opacity=".5"/><stop offset=".62" stop-color="#FF8A3D" stop-opacity=".92"/><stop offset="1" stop-color="#FF3358"/></linearGradient><linearGradient id="mTailBLg" x1="26" y1="6" x2="9" y2="23" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".45" stop-color="#FFE49E" stop-opacity=".85"/><stop offset="1" stop-color="#FF5A36"/></linearGradient><radialGradient id="mCoreLg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(10.2 21.8) rotate(-45) scale(7.5)"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#FFE094"/><stop offset=".72" stop-color="#FF3B5C"/><stop offset="1" stop-color="#881337"/></radialGradient></defs><path d="M29.5 2.5C23.5 5.2 15.4 10.6 7.2 17.8C5.3 19.5 4.8 22.6 6.7 24.8C8.8 27.1 12.1 26.7 14.1 24.7C21.4 16.6 26.8 8.5 29.5 2.5Z" fill="url(#mTailALg)"/><path d="M27.8 4.2C22.6 7.4 16.2 12.1 9.1 18.6C7.7 19.9 7.6 22.1 8.9 23.4C10.3 24.7 12.4 24.5 13.8 23.1C20.1 16.1 24.7 9.6 27.8 4.2Z" fill="url(#mTailBLg)"/><path d="M23.5 5.2L16.5 12.2M26.8 9.2L19.4 16.6M21.2 11.4L15.2 17.4" stroke="#FFF3D1" stroke-width="1.2" stroke-linecap="round" opacity=".8"/><circle cx="23.5" cy="11.5" r="1.1" fill="#FFE6A3"/><circle cx="19.5" cy="8.2" r=".85" fill="#2CE5FF"/><circle cx="10.8" cy="21.2" r="5.4" fill="url(#mCoreLg)" stroke="#FFE8B5" stroke-width="1"/><path d="M8.4 19.4L11.2 18.2L13.4 20.4L12.1 23.3L9.1 23.6L7.6 21.4Z" fill="#FFF7DE" opacity=".45"/><circle cx="9.8" cy="20.4" r="1.3" fill="#FFFFFF" opacity=".92"/></svg>' + '</div><div style="flex:1;min-width:160px"><b style="font:800 16px Unbounded">МОИ МЕТЕОРЫ</b><div id="meteorWalletBalance" style="font:800 26px Unbounded;color:#FFB830;margin-top:5px">—</div><div id="meteorWalletStatus" class="mut" style="margin-top:5px">Проверяем авторизацию…</div></div><button id="meteorWalletRefresh" class="btn" type="button">ОБНОВИТЬ</button></div></div><div id="meteorSubscriptionsWrap" style="margin-bottom:16px"></div><div class="card glass" style="padding:16px;margin-bottom:16px"><b>ИСТОРИЯ ОПЕРАЦИЙ</b><div id="meteorWalletHistory" style="margin-top:8px"><div class="mut">Загружаем историю…</div></div></div><div class="mut" style="margin:0 0 12px">Оплата проходит напрямую в Telegram Stars (⭐) через официальный счёт мини-приложения.</div><div class="meteorPackGrid" id="meteorPackGrid">' + meteorPackCards(null, false) + '</div>';
   const refresh = root.querySelector("#meteorWalletRefresh");
   if (refresh) refresh.addEventListener("click", refreshMeteorWallet);
   root.onclick = (event) => {
     const button = event.target && event.target.closest("[data-meteor-buy]");
-    if (button) startMeteorPurchase(button.getAttribute("data-meteor-buy"), button);
+    if (button) { startMeteorPurchase(button.getAttribute("data-meteor-buy"), button); return; }
+    const subBuy = event.target && event.target.closest("[data-sub-buy]");
+    if (subBuy) { buyMeteorSubscriptionClient(subBuy.getAttribute("data-sub-buy"), subBuy); return; }
+    const subClaim = event.target && event.target.closest("[data-sub-claim]");
+    if (subClaim) { claimMeteorSubscriptionClient(subClaim.getAttribute("data-sub-claim"), subClaim); return; }
   };
   refreshMeteorWallet();
 }

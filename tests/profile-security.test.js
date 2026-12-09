@@ -40,7 +40,7 @@ test("client-reported ranked results cannot change the rating ledger", () => {
 test("ranked matchmaking reads rating from the server ledger", () => {
   assert.match(server, /SELECT rating FROM ranked_ratings WHERE user_id=/);
   assert.match(server, /rating = Math\.max\(0, Math\.min\(100000, Math\.round\(Number\(identity\.rating\)\)\)\)/);
-  assert.match(server, /const legacyRating = 1000/);
+  assert.match(server, /const legacyRating = 0/);
 });
 
 
