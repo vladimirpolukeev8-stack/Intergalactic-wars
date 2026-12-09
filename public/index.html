@@ -1337,15 +1337,66 @@ body.cosmic-screen::before {
   to { transform: translateX(480px) skewX(-18deg); }
 }
 
-/* --- Скроллбары --- */
+/* --- Скроллбары (чистые тонкие на ПК и скрытые без кривых полос на телефонах) --- */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--igw-crimson-hi) rgba(8,11,18,.6) !important;
+  scrollbar-color: rgba(148, 163, 184, .32) transparent !important;
 }
-*::-webkit-scrollbar-track { background: rgba(8, 11, 18, .6) !important; border-radius: 0 !important; }
+*::-webkit-scrollbar {
+  width: 5px !important;
+  height: 5px !important;
+}
+*::-webkit-scrollbar-track {
+  background: transparent !important;
+  border-radius: 999px !important;
+  margin-block: 8px !important;
+}
 *::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, var(--igw-crimson-hi), var(--igw-cobalt-hi)) !important;
-  border-radius: 0 !important;
+  background: rgba(148, 163, 184, .28) !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, .10) !important;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 59, 92, .62) !important;
+}
+.stagePager,
+.cur,
+.socialHubTabs,
+.clanNavBar {
+  scrollbar-width: none !important;
+  -webkit-overflow-scrolling: touch;
+}
+.stagePager::-webkit-scrollbar,
+.cur::-webkit-scrollbar,
+.socialHubTabs::-webkit-scrollbar,
+.clanNavBar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+#content,
+.playerProfileBody,
+.clanModalMembers,
+.lobbyInviteList,
+.rankedResultBody,
+#modal .box {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+@media (max-width: 900px), (pointer: coarse) {
+  * {
+    scrollbar-width: none !important;
+  }
+  *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-thumb {
+    display: none !important;
+    background: transparent !important;
+  }
 }
 
 /* --- МЕНЮШКА ВХОДА (#scr-boot) — ЧЁТКАЯ КОМАНДНАЯ ПАЛУБА ПОВЕРХ ЖИВОГО КОСМОСА --- */
@@ -1926,10 +1977,7 @@ body.cosmic-screen .gate {
     var(--glassBg) !important;
 }
 
-/* Выделенные карточки */
-.rc.sel,
-.rc.main-character-card,
-.slot.main-character,
+/* Выделенные карточки (без перекраски рамок редкости бойцов .rc/.slot) */
 .slot.team-slot-select.selected,
 .clanVisOption.active,
 .lobbyModeChoice.active,
@@ -1938,8 +1986,12 @@ body.cosmic-screen .gate {
   background: linear-gradient(155deg, rgba(255, 59, 92, .24), rgba(255, 184, 48, .10) 48%, rgba(16, 23, 40, .88)) !important;
   box-shadow: inset 0 0 22px rgba(255, 184, 48, .12), 0 14px 32px -16px rgba(255, 59, 92, .48) !important;
 }
+#modal .box,
+#modal .box.clanDetailBox {
+  clip-path: none !important;
+  border-radius: 16px !important;
+}
 .stageCard:hover,
-.rc:hover,
 .clanCardRow:hover,
 .clanMemberRow:hover,
 .clanPodiumCard:hover,
@@ -1952,14 +2004,17 @@ body.cosmic-screen .gate {
 }
 
 /* ==========================================================================
-   ОТРЯД И БОЕЦ — СОЧНЫЕ ЦВЕТА РЕДКОСТИ ПО РАМКЕ И ПОД НОГАМИ БОЙЦОВ
+   ОТРЯД И БОЕЦ — ОСОБЫЕ ЮВЕЛИРНЫЕ РАМКИ РЕДКОСТИ (.rar-1 .. .rar-6)
    ========================================================================== */
 .face {
   border-radius: 0 !important;
   border-color: color-mix(in srgb, var(--rc, #2CE5FF) 52%, transparent) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.12) !important;
 }
-.rc.r4, .slot .face.r4 { border-color: rgba(255,184,48,.5) !important; }
+.rc .face .rt,
+.slot .face .rt {
+  display: none !important;
+}
 .face .rt {
   background: var(--rc, var(--igw-crimson-hi)) !important;
   box-shadow: 0 0 10px var(--rc, var(--igw-crimson-hi)) !important;
@@ -1967,28 +2022,215 @@ body.cosmic-screen .gate {
 .pips i { background: rgba(255,255,255,.12) !important; }
 .pips.r1 i:nth-child(1)   { background: var(--r1) !important; }
 .pips.r2 i:nth-child(-n+2){ background: var(--r2) !important; box-shadow: 0 0 6px var(--r2) !important; }
-.pips.r3 i:nth-child(-n+3){ background: var(--r3) !important; box-shadow: 0 0 7px var(--r3) !important; }
-.pips.r4 i:nth-child(-n+4){ background: var(--r4) !important; box-shadow: 0 0 8px var(--r4) !important; }
-.pips.r5 i                { background: var(--r5) !important; box-shadow: 0 0 9px var(--r5) !important; }
-.pips.r6 i                { background: var(--r6) !important; box-shadow: 0 0 10px var(--r6) !important; }
+.pips.r3 i:nth-child(-n+3){ background: var(--r3) !important; box-shadow: 0 0 8px var(--r3) !important; }
+.pips.r4 i:nth-child(-n+4){ background: var(--r4) !important; box-shadow: 0 0 9px var(--r4) !important; }
+.pips.r5 i                { background: var(--r5) !important; box-shadow: 0 0 10px var(--r5) !important; }
+.pips.r6 i                { background: var(--r6) !important; box-shadow: 0 0 11px var(--r6) !important; }
 
+/* Общие правила карточек бойцов и слотов отряда: ровные 14px углы чтобы свечение рамок не срезалось */
 .slots { gap: 12px !important; }
-.slot {
-  height: 156px !important;
-  border: 1px solid var(--line-strong) !important;
+.slot,
+body.cosmic-screen .slot {
+  height: 162px !important;
+  border-radius: 14px !important;
+  clip-path: none !important;
+  overflow: hidden !important;
+  border: 1.5px dashed var(--line-strong) !important;
 }
-.slot .face { position: absolute !important; inset: 0 !important; border: none !important; }
+.slot.filled,
+body.cosmic-screen .slot.filled {
+  border-style: solid !important;
+}
+.rc,
+body.cosmic-screen .rc,
+.roster.vgrid-host .rc {
+  position: relative !important;
+  border-radius: 14px !important;
+  clip-path: none !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  transition: transform .16s ease, box-shadow .18s ease, border-color .18s ease !important;
+}
+.rc:hover { transform: translateY(-3px); }
+.rc::before,
+.slot.filled::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 4px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(255, 255, 255, .14);
+  pointer-events: none !important;
+  z-index: 2 !important;
+}
+
+/* Индивидуальные рамки по редкостям */
+/* 1. ОБЫЧНЫЙ — холодный титан */
+.rc.rar-1, body.cosmic-screen .rc.rar-1,
+.slot.filled.rar-1, body.cosmic-screen .slot.filled.rar-1,
+.detailViewer.rar-1, .favoriteHero.rar-1 {
+  border: 1.5px solid rgba(148, 163, 184, .54) !important;
+  background: linear-gradient(165deg, rgba(148, 163, 184, .12), rgba(14, 20, 34, .92) 48%, rgba(8, 11, 20, .97)) !important;
+  box-shadow: inset 0 1px 0 rgba(226, 232, 240, .28), 0 8px 20px -14px rgba(148, 163, 184, .45) !important;
+}
+.rc.rar-1::before, .slot.filled.rar-1::before {
+  border-color: rgba(203, 213, 225, .20) !important;
+}
+
+/* 2. РЕДКИЙ — небесно-сапфировый неон */
+.rc.rar-2, body.cosmic-screen .rc.rar-2,
+.slot.filled.rar-2, body.cosmic-screen .slot.filled.rar-2,
+.detailViewer.rar-2, .favoriteHero.rar-2 {
+  border: 2px solid rgba(44, 229, 255, .78) !important;
+  background: linear-gradient(160deg, rgba(44, 229, 255, .20), rgba(29, 78, 216, .15) 44%, rgba(8, 14, 28, .97) 80%) !important;
+  box-shadow: inset 0 1px 0 rgba(186, 230, 253, .45), inset 0 0 16px rgba(44, 229, 255, .18), 0 0 16px -4px rgba(44, 229, 255, .52) !important;
+}
+.rc.rar-2::before, .slot.filled.rar-2::before {
+  border: 1px solid rgba(103, 232, 249, .45) !important;
+  box-shadow: inset 0 0 10px rgba(44, 229, 255, .15) !important;
+}
+.rc.rar-2:hover {
+  border-color: #67E8F9 !important;
+  box-shadow: inset 0 1px 0 rgba(224, 242, 254, .65), inset 0 0 18px rgba(44, 229, 255, .24), 0 0 22px -2px rgba(44, 229, 255, .70) !important;
+}
+
+/* 3. ЭПИЧЕСКИЙ — королевский фиолетовый аметист */
+.rc.rar-3, body.cosmic-screen .rc.rar-3,
+.slot.filled.rar-3, body.cosmic-screen .slot.filled.rar-3,
+.detailViewer.rar-3, .favoriteHero.rar-3 {
+  border: 2px solid #C084FC !important;
+  background: linear-gradient(155deg, rgba(192, 132, 252, .28), rgba(126, 34, 206, .18) 46%, rgba(13, 10, 29, .97) 82%) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 232, 255, .56), inset 0 0 22px rgba(168, 85, 247, .32), 0 0 20px -2px rgba(168, 85, 247, .66), 0 10px 24px -12px rgba(139, 92, 246, .72) !important;
+}
+.rc.rar-3::before, .slot.filled.rar-3::before {
+  border: 1.5px solid rgba(216, 180, 254, .60) !important;
+  box-shadow: inset 0 0 14px rgba(168, 85, 247, .24) !important;
+}
+.rc.rar-3:hover {
+  border-color: #E9D5FF !important;
+  box-shadow: inset 0 1px 0 rgba(250, 245, 255, .75), inset 0 0 26px rgba(192, 132, 252, .38), 0 0 28px rgba(168, 85, 247, .82) !important;
+}
+
+/* 4. ЛЕГЕНДАРНЫЙ — имперское золото */
+.rc.rar-4, body.cosmic-screen .rc.rar-4,
+.slot.filled.rar-4, body.cosmic-screen .slot.filled.rar-4,
+.detailViewer.rar-4, .favoriteHero.rar-4 {
+  border: 2px solid #FFD147 !important;
+  background: linear-gradient(150deg, rgba(255, 224, 102, .30), rgba(245, 158, 11, .16) 44%, rgba(22, 16, 9, .97) 84%) !important;
+  box-shadow: inset 0 1px 0 #FFF4BD, inset 0 0 24px rgba(255, 184, 48, .34), 0 0 22px -2px rgba(255, 184, 48, .72), 0 12px 26px -12px rgba(245, 158, 11, .76) !important;
+}
+.rc.rar-4::before, .slot.filled.rar-4::before {
+  border: 1.5px solid rgba(255, 224, 130, .70) !important;
+  box-shadow: inset 0 0 16px rgba(255, 184, 48, .26) !important;
+}
+.rc.rar-4:hover {
+  border-color: #FFF0A8 !important;
+  box-shadow: inset 0 1px 0 #FFFFFF, inset 0 0 28px rgba(255, 209, 71, .42), 0 0 30px rgba(255, 184, 48, .88) !important;
+}
+
+/* 5. МИФИЧЕСКИЙ — багровый рубин и пламя */
+.rc.rar-5, body.cosmic-screen .rc.rar-5,
+.slot.filled.rar-5, body.cosmic-screen .slot.filled.rar-5,
+.detailViewer.rar-5, .favoriteHero.rar-5 {
+  border: 2.5px solid #FF3B5C !important;
+  background: linear-gradient(150deg, rgba(255, 59, 92, .34), rgba(255, 138, 61, .16) 42%, rgba(22, 8, 16, .97) 84%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 214, 224, .62), inset 0 0 26px rgba(255, 59, 92, .36), 0 0 24px -1px rgba(255, 59, 92, .75), 0 0 14px -4px rgba(255, 184, 48, .48) !important;
+}
+.rc.rar-5::before, .slot.filled.rar-5::before {
+  border: 1.5px solid rgba(255, 145, 165, .68) !important;
+  box-shadow: inset 0 0 16px rgba(255, 59, 92, .28) !important;
+}
+.rc.rar-5:hover {
+  border-color: #FF8599 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 235, 240, .8), inset 0 0 30px rgba(255, 59, 92, .42), 0 0 32px rgba(255, 59, 92, .88) !important;
+}
+
+/* 6. СЕКРЕТНАЯ — призматическая корона (золото + маджента + неон-циан) */
+.rc.rar-6, body.cosmic-screen .rc.rar-6,
+.slot.filled.rar-6, body.cosmic-screen .slot.filled.rar-6,
+.detailViewer.rar-6, .favoriteHero.rar-6 {
+  border: 2.5px solid transparent !important;
+  background:
+    linear-gradient(160deg, rgba(28, 14, 48, .92), rgba(8, 12, 28, .98)) padding-box,
+    linear-gradient(135deg, #FFD147 0%, #FF2E93 34%, #2CE5FF 68%, #C084FC 100%) border-box !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), inset 0 0 24px rgba(255, 46, 147, .28), 0 0 26px rgba(255, 46, 147, .55), 0 0 18px rgba(44, 229, 255, .45) !important;
+}
+.rc.rar-6::before, .slot.filled.rar-6::before {
+  border: 1.5px solid rgba(255, 224, 248, .55) !important;
+  box-shadow: inset 0 0 14px rgba(44, 229, 255, .24) !important;
+}
+
+/* Значки редкости на карточках бойцов (.rcRarBadge) и слотах (.slotRarBadge) */
+.rcRarBadge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  padding: 2.5px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .35);
+  font: 900 8px 'Manrope', sans-serif;
+  letter-spacing: .7px;
+  line-height: 1.25;
+  text-transform: uppercase;
+  pointer-events: none;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slotRarBadge {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .35);
+  font: 900 7.5px 'Manrope', sans-serif;
+  letter-spacing: .7px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.rarBadge-1 { color: #E2E8F0 !important; border-color: rgba(148, 163, 184, .60) !important; background: rgba(15, 23, 42, .90) !important; }
+.rarBadge-2 { color: #BAE6FD !important; border-color: rgba(44, 229, 255, .82) !important; background: rgba(8, 36, 62, .92) !important; box-shadow: 0 0 10px rgba(44, 229, 255, .42) !important; }
+.rarBadge-3 { color: #F5E8FF !important; border-color: #D8B4FE !important; background: linear-gradient(135deg, rgba(126, 34, 206, .95), rgba(67, 20, 122, .95)) !important; box-shadow: 0 0 12px rgba(192, 132, 252, .62) !important; }
+.rarBadge-4 { color: #1C0E00 !important; border-color: #FFFBEB !important; background: linear-gradient(135deg, #FFF0A8, #FFB830) !important; box-shadow: 0 0 12px rgba(255, 184, 48, .72) !important; text-shadow: none !important; }
+.rarBadge-5 { color: #FFF1F2 !important; border-color: #FECDD3 !important; background: linear-gradient(135deg, #FF3B5C, #9F1239) !important; box-shadow: 0 0 14px rgba(255, 59, 92, .72) !important; }
+.rarBadge-6 { color: #FFFFFF !important; border-color: #FFF4E6 !important; background: linear-gradient(135deg, #FF2E93, #7C3AED 55%, #06B6D4) !important; box-shadow: 0 0 14px rgba(255, 46, 147, .75) !important; }
+.rcRarBadge.rarBadge-4 { color: #1C0E00 !important; }
+.slotRarBadge.rarBadge-4 { color: #1C0E00 !important; }
+
+/* Названия бойцов и иконки мини-отряда в Лобби с цветной рамкой */
+.rc.rar-3 .nm, .slot.filled.rar-3 .nm { color: #F3E8FF !important; text-shadow: 0 0 10px rgba(192, 132, 252, .45); }
+.rc.rar-4 .nm, .slot.filled.rar-4 .nm { color: #FFF3B0 !important; text-shadow: 0 0 10px rgba(255, 184, 48, .50); }
+.rc.rar-5 .nm, .slot.filled.rar-5 .nm { color: #FFE4E6 !important; text-shadow: 0 0 10px rgba(255, 59, 92, .55); }
+.rc.rar-6 .nm, .slot.filled.rar-6 .nm { color: #FFFFFF !important; text-shadow: 0 0 12px rgba(255, 46, 147, .65); }
+
+.lobbySquadMini span.rar-1 { border-color: rgba(148, 163, 184, .65) !important; }
+.lobbySquadMini span.rar-2 { border-color: #2CE5FF !important; box-shadow: 0 0 8px rgba(44, 229, 255, .45); }
+.lobbySquadMini span.rar-3 { border-color: #C084FC !important; box-shadow: 0 0 10px rgba(192, 132, 252, .65); }
+.lobbySquadMini span.rar-4 { border-color: #FFD147 !important; box-shadow: 0 0 10px rgba(255, 209, 71, .70); }
+.lobbySquadMini span.rar-5 { border-color: #FF3B5C !important; box-shadow: 0 0 10px rgba(255, 59, 92, .72); }
+.lobbySquadMini span.rar-6 { border-color: #FF2E93 !important; box-shadow: 0 0 12px rgba(255, 46, 147, .80); }
+
+.slot .face { position: absolute !important; inset: 0 !important; border: none !important; box-shadow: none !important; }
 .slot .face img {
   object-fit: contain !important;
   object-position: center 6px !important;
-  padding: 6px 10px 28px !important;
+  padding: 6px 10px 42px !important;
 }
 .slot .mainLabel {
   top: 7px !important;
   bottom: auto !important;
   left: 7px !important;
   right: auto !important;
-  max-width: calc(100% - 40px) !important;
+  max-width: calc(100% - 42px) !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -1998,13 +2240,14 @@ body.cosmic-screen .gate {
   font: 900 8px 'Manrope', sans-serif !important;
   letter-spacing: .8px !important;
   text-shadow: none !important;
-  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  border-radius: 6px !important;
+  clip-path: none !important;
 }
 .slot .nm {
   bottom: 0 !important;
   left: 0 !important;
   right: 0 !important;
-  padding: 12px 6px 6px !important;
+  padding: 16px 6px 6px !important;
   background: linear-gradient(180deg, transparent, rgba(5, 8, 15, .90) 45%, rgba(5, 8, 15, .98)) !important;
   color: #FFFFFF !important;
   font-size: 11px !important;
@@ -2013,31 +2256,27 @@ body.cosmic-screen .gate {
   text-overflow: ellipsis !important;
 }
 .slot .rm {
-  --cut: 5px;
   top: 7px !important;
   right: 7px !important;
-  border-radius: 0 !important;
+  border-radius: 8px !important;
   background: rgba(15, 20, 32, .90) !important;
   border: 1px solid var(--line-crimson) !important;
   color: #FDA4AF !important;
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  clip-path: none !important;
 }
 .slot .rm:hover { background: var(--igw-crimson-hi) !important; color: #FFFFFF !important; }
 
-.roster.vgrid-host .rc,
-.rc {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  justify-content: flex-start !important;
-}
-.rc .face { flex: 0 0 auto !important; width: 100% !important; height: 202px !important; border-bottom: 1px solid var(--line) !important; }
-.rc .face img { object-fit: contain !important; object-position: center bottom !important; padding: 8px 10px 4px !important; }
+.rc .face { flex: 0 0 auto !important; width: 100% !important; height: 202px !important; border: none !important; border-bottom: 1px solid rgba(255, 255, 255, .10) !important; box-shadow: none !important; }
+.rc.rar-3 .face { border-bottom-color: rgba(192, 132, 252, .38) !important; }
+.rc.rar-4 .face { border-bottom-color: rgba(255, 209, 71, .42) !important; }
+.rc.rar-5 .face { border-bottom-color: rgba(255, 59, 92, .45) !important; }
+.rc.rar-6 .face { border-bottom-color: rgba(255, 46, 147, .48) !important; }
+.rc .face img { object-fit: contain !important; object-position: center bottom !important; padding: 14px 10px 4px !important; }
 .roster.vgrid-host .rc .body,
 .rc .body {
   flex: 1 1 auto !important;
   min-height: 0 !important;
-  padding: 9px 11px 10px !important;
+  padding: 8px 10px 10px !important;
   display: flex !important;
   flex-direction: column !important;
   justify-content: space-between !important;
@@ -2060,23 +2299,40 @@ body.cosmic-screen .gate {
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
+.rc .rcPipsRow {
+  margin-top: 4px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
 @media (max-width: 900px) {
+  .slots { gap: 8px !important; }
+  .slot,
+  body.cosmic-screen .slot { height: 132px !important; border-radius: 12px !important; }
+  .rc,
+  body.cosmic-screen .rc,
+  .roster.vgrid-host .rc { border-radius: 12px !important; }
+  .rc::before, .slot.filled::before { inset: 3px !important; border-radius: 9px !important; }
   .rc .face { height: 112px !important; }
   .roster.vgrid-host .rc .body,
   .rc .body { padding: 7px 8px 8px !important; gap: 2px !important; }
   .rc .nm { font-size: 10px !important; letter-spacing: .25px !important; }
   .rc .tp { font-size: 8.5px !important; letter-spacing: .3px !important; margin-top: 1px !important; }
-  .slot .mainLabel { top: 6px !important; left: 6px !important; max-width: calc(100% - 34px) !important; font-size: 7px !important; padding: 2px 5px !important; }
+  .rcRarBadge { top: 6px; right: 6px; padding: 2px 5.5px; font-size: 7px; max-width: calc(100% - 12px); }
+  .rc.sel::after { top: 6px !important; left: 6px !important; font-size: 7px !important; padding: 3px 6px !important; }
+  .slot .mainLabel { top: 6px !important; left: 6px !important; max-width: calc(100% - 34px) !important; font-size: 6.8px !important; padding: 2px 5px !important; }
   .slot .rm { width: 24px !important; height: 24px !important; top: 6px !important; right: 6px !important; }
-  .slot .nm { font-size: 10px !important; padding: 10px 4px 5px !important; }
+  .slotRarBadge { bottom: 22px; font-size: 6.8px; padding: 1.5px 6px; }
+  .slot .nm { font-size: 9.5px !important; padding: 12px 4px 5px !important; }
 }
 .rc.sel::after {
-  border-radius: 0 !important;
-  background: linear-gradient(135deg, #FFB830, #FF3B5C) !important;
-  color: #16060A !important;
+  border-radius: 6px !important;
+  background: linear-gradient(135deg, #2CE59D, #059669) !important;
+  color: #021A10 !important;
   font-weight: 900 !important;
-  box-shadow: 0 4px 14px rgba(255, 59, 92, .6) !important;
-  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  box-shadow: 0 3px 10px rgba(46, 229, 157, .48) !important;
+  clip-path: none !important;
+  z-index: 4 !important;
 }
 
 /* 3D-подиум персонажа (#scr-char) */
@@ -2084,20 +2340,37 @@ body.cosmic-screen .gate {
 .detailViewer,
 body.cosmic-screen .detailViewer,
 .detailViewer.secretHeroViewer {
-  --cut: 12px;
   position: sticky !important;
   top: 12px !important;
   height: 520px !important;
   min-height: 520px !important;
   max-height: 520px !important;
-  border-radius: 0 !important;
-  border: 1px solid var(--line-strong) !important;
+  border-radius: 16px !important;
+  clip-path: none !important;
+  border: 1.5px solid var(--line-strong) !important;
   background:
     radial-gradient(65% 50% at 50% 34%, rgba(255, 59, 92, .22), transparent 66%),
     radial-gradient(70% 45% at 50% 88%, var(--igw-cobalt-soft), transparent 65%),
     linear-gradient(180deg, rgba(12, 18, 34, .88) 0%, rgba(6, 9, 18, .94) 100%) !important;
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
 }
+body.cosmic-screen .detailViewer.rar-1, .detailViewer.rar-1 { border: 2px solid rgba(148, 163, 184, .55) !important; }
+body.cosmic-screen .detailViewer.rar-2, .detailViewer.rar-2 { border: 2px solid rgba(44, 229, 255, .75) !important; box-shadow: 0 0 24px -6px rgba(44, 229, 255, .52), inset 0 0 22px rgba(44, 229, 255, .14) !important; }
+body.cosmic-screen .detailViewer.rar-3, .detailViewer.rar-3 { border: 2px solid #C084FC !important; box-shadow: 0 0 28px -4px rgba(168, 85, 247, .65), inset 0 0 26px rgba(168, 85, 247, .24) !important; }
+body.cosmic-screen .detailViewer.rar-4, .detailViewer.rar-4 { border: 2px solid #FFD147 !important; box-shadow: 0 0 30px -4px rgba(255, 184, 48, .70), inset 0 0 26px rgba(255, 184, 48, .26) !important; }
+body.cosmic-screen .detailViewer.rar-5, .detailViewer.rar-5 { border: 2.5px solid #FF3B5C !important; box-shadow: 0 0 32px -4px rgba(255, 59, 92, .74), inset 0 0 28px rgba(255, 59, 92, .28) !important; }
+body.cosmic-screen .detailViewer.rar-6, .detailViewer.rar-6 {
+  border: 2.5px solid transparent !important;
+  background:
+    linear-gradient(180deg, rgba(24, 14, 42, .90) 0%, rgba(6, 9, 18, .96) 100%) padding-box,
+    linear-gradient(135deg, #FFD147 0%, #FF2E93 34%, #2CE5FF 68%, #C084FC 100%) border-box !important;
+  box-shadow: 0 0 34px rgba(255, 46, 147, .55), 0 0 22px rgba(44, 229, 255, .42) !important;
+}
+.scard.r1 { border: 1.5px solid rgba(148, 163, 184, .55) !important; }
+.scard.r2 { border: 2px solid #2CE5FF !important; box-shadow: 0 0 18px -2px rgba(44, 229, 255, .58) !important; }
+.scard.r3 { border: 2px solid #C084FC !important; box-shadow: 0 0 22px -2px rgba(168, 85, 247, .68) !important; }
+.scard.r4 { border: 2px solid #FFD147 !important; box-shadow: 0 0 24px -2px rgba(255, 184, 48, .74) !important; }
+.scard.r5 { border: 2.5px solid #FF3B5C !important; box-shadow: 0 0 26px -1px rgba(255, 59, 92, .76) !important; }
+.scard.r6 { border: 2.5px solid #FF2E93 !important; box-shadow: 0 0 28px rgba(255, 46, 147, .70), 0 0 16px rgba(44, 229, 255, .48) !important; }
 .detailMagicStage {
   background:
     radial-gradient(60% 48% at 50% 36%, rgba(255, 59, 92, .18), transparent 64%),
@@ -2126,7 +2399,7 @@ body.cosmic-screen .detailViewer,
     min-height: 390px !important;
     max-height: 390px !important;
   }
-  .slot { height: 128px !important; }
+  .slot, body.cosmic-screen .slot { height: 134px !important; }
 }
 
 /* ==========================================================================
@@ -2544,7 +2817,68 @@ body.in-battle #matchCountdown {
   color: var(--steel) !important;
   background: rgba(255,255,255,.025) !important;
 }
-#scr-settings input[type=range], input[type=range] { accent-color: var(--igw-crimson-hi) !important; }
+#scr-settings input[type=range], input[type=range] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  height: 28px !important;
+  background: transparent !important;
+  border: none !important;
+  cursor: pointer !important;
+  accent-color: var(--igw-crimson-hi) !important;
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 59, 92, .52), rgba(44, 229, 255, .36));
+  border: 1px solid rgba(148, 163, 184, .34);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .68);
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FFB830, #FF3B5C);
+  border: 2px solid #FFF4E6;
+  box-shadow: 0 0 12px rgba(255, 59, 92, .68);
+}
+input[type=range]::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 59, 92, .52), rgba(44, 229, 255, .36));
+  border: 1px solid rgba(148, 163, 184, .34);
+}
+input[type=range]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FFB830, #FF3B5C);
+  border: 2px solid #FFF4E6;
+  box-shadow: 0 0 12px rgba(255, 59, 92, .68);
+}
+@media (max-width: 560px) {
+  .setRow:has(input[type=range]) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 6px 12px !important;
+  }
+  .setRow:has(input[type=range]) .lbl {
+    grid-column: 1 / -1 !important;
+  }
+  .setRow:has(input[type=range]) input[type=range] {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+    margin-top: -9px;
+  }
+}
 input:not([type=range]), select, textarea,
 body.cosmic-screen input:not([type=range]), body.cosmic-screen select, body.cosmic-screen textarea {
   --cut: 7px;
@@ -10005,7 +10339,7 @@ function lobbyMemberHtml(member, room) {
   const self = String(member.id) === String(window.__igwAccount?.id || "");
   const roster = (member.roster || []).slice(0, 3).map((id) => {
     const def = byId(id);
-    return def ? '<span title="' + socialEsc(def.name) + '"><img src="' + socialEsc(PORTRAIT[id] || BLANK) + '" alt=""></span>' : "";
+    return def ? '<span class="rar-' + def.rar + '" title="' + socialEsc(def.name) + '"><img src="' + socialEsc(PORTRAIT[id] || BLANK) + '" alt=""></span>' : "";
   }).join("");
   return '<div class="lobbyMember"><div class="socialAvatar ' + profileFrameClass(member.frameId) + '">' + (member.photoUrl ? '<img src="' + socialEsc(member.photoUrl) + '" alt="">' : "✦") + "</div><b>" + socialEsc(member.firstName || member.username || "Игрок") + "</b><small>" + (leader ? "ЛИДЕР" : member.ready ? "ГОТОВ" : "ОЖИДАЕТ") + '</small><div class="lobbySquadMini">' + (roster || "<small>ОТРЯД НЕ СОБРАН</small>") + "</div>" + (self ? '<button class="btn lobbyReadyBtn ' + (member.ready ? "ready" : "") + '" data-social-action="room-ready" data-value="' + (member.ready ? "0" : "1") + '">' + (member.ready ? "СНЯТЬ ГОТОВНОСТЬ" : "ГОТОВ") + "</button>" : "") + "</div>";
 }
@@ -10350,7 +10684,7 @@ async function openPlayerProfile(target) {
     const friend = (socialStore.socialSnapshot?.friends || []).some((x) => String(x.id) === String(target));
     const pending = (socialStore.socialSnapshot?.outgoing || []).some((x) => String(x.user?.id) === String(target));
     const actions = friend ? '<button class="btn" data-social-action="room-invite" data-id="' + socialEsc(target) + '">ПРИГЛАСИТЬ В ЛОББИ</button><button class="btn" data-social-action="message" data-id="' + socialEsc(target) + '" data-username="' + socialEsc(d.player.username || "") + '">НАПИСАТЬ</button>' : '<button class="btn primary" data-social-action="friend-add" data-id="' + socialEsc(target) + '" ' + (pending ? "disabled" : "") + ">" + (pending ? "ЗАЯВКА ОТПРАВЛЕНА" : "ОТПРАВИТЬ ЗАЯВКУ В ДРУЗЬЯ") + "</button>";
-    openModal('<div class="clanDetailModal playerProfileModal"><div class="playerProfileHead"><div class="socialAvatar ' + profileFrameClass(d.player.frameId) + '">' + (d.player.photoUrl ? '<img src="' + socialEsc(d.player.photoUrl) + '" alt="">' : "✦") + "</div><div><h2>" + socialEsc(d.player.firstName || d.player.username || "Игрок") + '</h2><div class="mut">' + (d.player.username ? "@" + socialEsc(d.player.username) : "ИГРОК INTERGALACTIC WARS") + '</div><div class="mut">КЛАН: ' + clan + '</div></div><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><div class="playerProfileBody"><div class="playerProfileRank">' + rankEmblem(r) + '<div><b style="color:' + r.color + ';font:800 16px Unbounded">' + socialEsc(r.name) + '</b><div class="mut">' + Number(d.rating || 0) + " MMR · УРОВЕНЬ " + (Number(d.player.level) || 1) + '</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Победы</span><b>' + Number(d.wins || 0) + '</b></div><div class="detailStat"><span class="mut">Поражения</span><b>' + Number(d.losses || 0) + '</b></div><div class="detailStat"><span class="mut">Матчи</span><b>' + Number(d.battles || 0) + '</b></div><div class="detailStat"><span class="mut">Победы</span><b>' + (d.battles ? Math.round(d.wins / d.battles * 100) : 0) + "%</b></div></div>" + (favDef ? '<div class="favoriteHero card glass"><img src="' + socialEsc(PORTRAIT[favDef.id] || BLANK) + '" alt=""><div><div class="mut">ЛЮБИМЫЙ БОЕЦ</div><b>' + socialEsc(favDef.name) + '</b><div class="mut">' + Number(favStats.matches || 0) + " матчей · " + (favStats.matches ? Math.round(favStats.wins / favStats.matches * 100) : 0) + "% побед</div></div></div>" : '<div class="card glass mut">Любимый боец ещё не определён.</div>') + '<div class="card glass" style="margin-top:12px"><div class="taskSection" style="margin-top:0">СТАТИСТИКА ПО РЕЖИМАМ</div>' + rows + '</div><div class="card glass" style="margin-top:12px"><div class="taskSection" style="margin-top:0">ПРОГРЕСС</div><div class="kv"><span class="mut">Достижения</span><b>' + Object.keys(p.achievementClaimed || {}).filter((k) => /^a\d+$/.test(k)).length + '/30</b></div><div class="kv"><span class="mut">Титул</span><b>' + socialEsc(active?.name || "Не выбран") + '</b></div><div class="kv"><span class="mut">Время в игре</span><b>' + Math.floor((Number(p.playSeconds) || 0) / 3600) + ' ч</b></div><div class="kv"><span class="mut">Лучшая серия</span><b>' + Number(p.bestWinStreak || 0) + '</b></div></div><div class="card glass" style="margin-top:12px"><div class="taskSection" style="margin-top:0">ПОСЛЕДНИЕ МАТЧИ</div>' + ((p.matchHistory || []).slice(0, 8).map((m) => '<div class="historyRow"><div><b>' + socialEsc(m.modeName || "Матч") + '</b><div class="mut">' + (m.ts ? new Date(m.ts).toLocaleDateString("ru-RU") : "") + '</div></div><span class="' + (m.result === "win" ? "historyWin" : "historyLoss") + '">' + (m.result === "win" ? "ПОБЕДА" : "ПОРАЖЕНИЕ") + '</span><b class="historyRating">' + (m.ratingDelta > 0 ? "+" + m.ratingDelta : m.ratingDelta < 0 ? m.ratingDelta : "—") + "</b></div>").join("") || '<div class="mut">История матчей пока пуста.</div>') + '</div><div class="playerProfileActions">' + actions + "</div></div></div>");
+    openModal('<div class="clanDetailModal playerProfileModal"><div class="playerProfileHead"><div class="socialAvatar ' + profileFrameClass(d.player.frameId) + '">' + (d.player.photoUrl ? '<img src="' + socialEsc(d.player.photoUrl) + '" alt="">' : "✦") + "</div><div><h2>" + socialEsc(d.player.firstName || d.player.username || "Игрок") + '</h2><div class="mut">' + (d.player.username ? "@" + socialEsc(d.player.username) : "ИГРОК INTERGALACTIC WARS") + '</div><div class="mut">КЛАН: ' + clan + '</div></div><button class="clanModalClose" data-modal-close aria-label="Закрыть">×</button></div><div class="playerProfileBody"><div class="playerProfileRank">' + rankEmblem(r) + '<div><b style="color:' + r.color + ';font:800 16px Unbounded">' + socialEsc(r.name) + '</b><div class="mut">' + Number(d.rating || 0) + " MMR · УРОВЕНЬ " + (Number(d.player.level) || 1) + '</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Победы</span><b>' + Number(d.wins || 0) + '</b></div><div class="detailStat"><span class="mut">Поражения</span><b>' + Number(d.losses || 0) + '</b></div><div class="detailStat"><span class="mut">Матчи</span><b>' + Number(d.battles || 0) + '</b></div><div class="detailStat"><span class="mut">Победы</span><b>' + (d.battles ? Math.round(d.wins / d.battles * 100) : 0) + "%</b></div></div>" + (favDef ? '<div class="favoriteHero card glass rar-' + favDef.rar + '"><img src="' + socialEsc(PORTRAIT[favDef.id] || BLANK) + '" alt=""><div><div class="mut">ЛЮБИМЫЙ БОЕЦ</div><b>' + socialEsc(favDef.name) + '</b><div class="mut">' + Number(favStats.matches || 0) + " матчей · " + (favStats.matches ? Math.round(favStats.wins / favStats.matches * 100) : 0) + "% побед</div></div></div>" : '<div class="card glass mut">Любимый боец ещё не определён.</div>') + '<div class="card glass" style="margin-top:12px"><div class="taskSection" style="margin-top:0">СТАТИСТИКА ПО РЕЖИМАМ</div>' + rows + '</div><div class="card glass" style="margin-top:12px"><div class="taskSection" style="margin-top:0">ПРОГРЕСС</div><div class="kv"><span class="mut">Достижения</span><b>' + Object.keys(p.achievementClaimed || {}).filter((k) => /^a\d+$/.test(k)).length + '/30</b></div><div class="kv"><span class="mut">Титул</span><b>' + socialEsc(active?.name || "Не выбран") + '</b></div><div class="kv"><span class="mut">Время в игре</span><b>' + Math.floor((Number(p.playSeconds) || 0) / 3600) + ' ч</b></div><div class="kv"><span class="mut">Лучшая серия</span><b>' + Number(p.bestWinStreak || 0) + '</b></div></div><div class="card glass" style="margin-top:12px"><div class="taskSection" style="margin-top:0">ПОСЛЕДНИЕ МАТЧИ</div>' + ((p.matchHistory || []).slice(0, 8).map((m) => '<div class="historyRow"><div><b>' + socialEsc(m.modeName || "Матч") + '</b><div class="mut">' + (m.ts ? new Date(m.ts).toLocaleDateString("ru-RU") : "") + '</div></div><span class="' + (m.result === "win" ? "historyWin" : "historyLoss") + '">' + (m.result === "win" ? "ПОБЕДА" : "ПОРАЖЕНИЕ") + '</span><b class="historyRating">' + (m.ratingDelta > 0 ? "+" + m.ratingDelta : m.ratingDelta < 0 ? m.ratingDelta : "—") + "</b></div>").join("") || '<div class="mut">История матчей пока пуста.</div>') + '</div><div class="playerProfileActions">' + actions + "</div></div></div>");
   } catch (err) {
     say2(err.message || "НЕ УДАЛОСЬ ОТКРЫТЬ ПРОФИЛЬ");
   }
@@ -11567,7 +11901,7 @@ function renderTeam() {
       return '<button type="button" class="slot team-slot-select ' + (teamSelectedSlot === i ? "selected" : "") + '" data-team-slot="' + i + '" aria-pressed="' + (teamSelectedSlot === i ? "true" : "false") + '"><span style="font-size:20px;color:var(--acc2)">+</span><span style="font-size:9.5px;letter-spacing:1.6px">СВОБОДНО · ' + (i + 1) + "</span></button>";
     }
     const d = byId(id), isMain = id === mainCharacterId;
-    return '<div class="slot filled ' + (isMain ? "main-character" : "") + '">' + face(d) + (isMain ? '<span class="mainLabel">ОСНОВНОЙ</span>' : "") + '<span class="nm">' + d.name + '</span><button class="rm" data-rm="' + i + '">' + IC.x + "</button></div>";
+    return '<div class="slot filled rar-' + d.rar + (isMain ? " main-character" : "") + '">' + face(d) + '<span class="slotRarBadge rarBadge-' + d.rar + '">' + RARN[d.rar] + '</span>' + (isMain ? '<span class="mainLabel">ОСНОВНОЙ</span>' : "") + '<span class="nm">' + d.name + '</span><button class="rm" data-rm="' + i + '">' + IC.x + "</button></div>";
   }).join("");
   const list = getFilteredRoster();
   const rflt = ["tank", "fighter", "mage", "support"].map((r) => '<button class="btn' + (teamRole === r ? " primary" : "") + '" data-rf="' + r + '" style="padding:5px 12px;min-height:0;font-size:11px">' + ROLE_RU[r] + "</button>").join("");
@@ -11617,7 +11951,7 @@ function renderTeam() {
     emptyHtml: '<div class="vgrid-empty">По выбранному фильтру бойцов нет.</div>',
     renderItem: (d) => {
       const id = d.id, sel = state.team.includes(id);
-      return '<button class="rc ' + (sel ? "sel" : "") + (id === mainCharacterId ? " main-character-card" : "") + '" data-pick="' + id + '">' + face(d) + '<div class="body"><div class="nm">' + d.name + '</div><div class="tp">' + ROLE_RU[roleKey(d)] + " · " + RARN[d.rar] + " · УР. " + heroLevel(d.id) + '</div><div style="margin-top:7px">' + pips(d.rar) + "</div></div></button>";
+      return '<button class="rc rar-' + d.rar + (sel ? " sel" : "") + (id === mainCharacterId ? " main-character-card" : "") + '" data-pick="' + id + '"><span class="rcRarBadge rarBadge-' + d.rar + '">' + RARN[d.rar] + "</span>" + face(d) + '<div class="body"><div class="nm">' + d.name + '</div><div class="tp">' + ROLE_RU[roleKey(d)] + " · УР. " + heroLevel(d.id) + '</div><div class="rcPipsRow">' + pips(d.rar) + "</div></div></button>";
     },
     onVisibleChange: ({ visibleItems, stats }) => {
       updateBadge(stats);
@@ -11820,7 +12154,7 @@ function renderCharacterDetail(id, keepSkins) {
     return '<div class="detailSkin" style="border-color:' + x.primary + '66"><div class="detailSkinPreview" id="skinPreview-' + x.id + '"><span class="mut">ЗАГРУЗКА 3D-МОДЕЛИ…</span></div><div style="display:none;background:radial-gradient(circle at 35% 25%,' + x.accent + "," + x.primary + ' 62%,#09090b)"></div><h4>' + x.name + '</h4><div class="mut" style="color:' + x.primary + '">' + rar + " · " + skinEffectName(x.rar) + '</div><div class="mut">' + (on ? "СЕЙЧАС ИСПОЛЬЗУЕТСЯ" : has ? "ПОЛУЧЕН" : "ЕЩЁ НЕ ПОЛУЧЕН") + "</div>" + (has ? '<button class="btn ' + (on ? "" : "primary") + '" data-detail-equip-skin="' + x.id + '" ' + (on ? "disabled" : "") + ">" + (on ? "НАДЕТО" : "ВЫБРАТЬ") + "</button>" : '<button class="btn" disabled>НУЖНО ПОЛУЧИТЬ</button>') + "</div>";
   }).join("");
   const inTeam = state.team.includes(id);
-  $("#scr-char").innerHTML = '<div class="hRow"><div><h1>' + d.name + '</h1><div class="sub">' + d.title + '</div></div><button class="btn" data-go="team">← НАЗАД К ОТРЯДУ</button></div><div class="detailHero"><div class="detailViewer' + (id === "pravosudie" ? " secretHeroViewer" : "") + '"><div class="detailMagicStage" aria-hidden="true"><svg class="magicBack" viewBox="0 0 360 360"><defs><radialGradient id="magicGlow"><stop offset="0" stop-color="#e4d3ff" stop-opacity=".85"/><stop offset=".25" stop-color="#a985ff" stop-opacity=".42"/><stop offset="1" stop-color="#8155e8" stop-opacity="0"/></radialGradient><linearGradient id="magicStroke" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0e4ff"/><stop offset=".5" stop-color="#9b78ff"/><stop offset="1" stop-color="#d8c4ff"/></linearGradient></defs><circle cx="180" cy="180" r="174" fill="url(#magicGlow)" opacity=".35"/><g class="magicOuter" fill="none" stroke="url(#magicStroke)"><circle cx="180" cy="180" r="150" stroke-width="2.4"/><circle cx="180" cy="180" r="163" stroke-width="1.2" stroke-dasharray="3 7"/><circle cx="180" cy="180" r="137" stroke-width="1.4"/><path d="M180 5 204 48 252 25 260 75 310 80 286 126 335 160 292 190 323 238 272 248 265 300 218 282 180 355 142 282 95 300 88 248 37 238 68 190 25 160 74 126 50 80 100 75 108 25 156 48Z" stroke-width="2.2"/><path d="M180 31V329M31 180H329M65 65 295 295M295 65 65 295" opacity=".5" stroke-width="1.2"/><path d="M180 31 210 150 329 180 210 210 180 329 150 210 31 180 150 150Z" stroke-width="1.8"/></g><g class="magicInner" fill="none" stroke="#d9c6ff"><circle cx="180" cy="180" r="112" stroke-width="2"/><circle cx="180" cy="180" r="91" stroke-width="1.4" stroke-dasharray="5 4"/><path d="M180 78 268 231 92 231Z M180 282 92 129 268 129Z" stroke-width="2.2"/><path d="M180 93 258 180 180 267 102 180Z" stroke-width="1.5"/><circle cx="180" cy="180" r="55" stroke-width="2.4"/></g><g class="magicPulse"><circle cx="180" cy="180" r="28" fill="url(#magicGlow)"/><circle cx="180" cy="180" r="19" fill="none" stroke="#f0e4ff" stroke-width="2.2"/><circle cx="180" cy="180" r="8" fill="#eadfff"/></g></svg><svg class="magicFloor" viewBox="0 0 360 150"><defs><linearGradient id="floorLine"><stop stop-color="#f2e8ff"/><stop offset=".5" stop-color="#a17bff"/><stop offset="1" stop-color="#eee2ff"/></linearGradient></defs><g class="magicFloorSpin" fill="none" stroke="url(#floorLine)"><ellipse cx="180" cy="83" rx="169" ry="53" stroke-width="3"/><ellipse cx="180" cy="83" rx="151" ry="43" stroke-width="1.5" stroke-dasharray="4 5"/><ellipse cx="180" cy="83" rx="111" ry="30" stroke-width="2"/><ellipse cx="180" cy="83" rx="89" ry="23" stroke-width="1" stroke-dasharray="3 4"/><path d="M180 24 198 65 244 46 222 83 244 120 198 101 180 142 162 101 116 120 138 83 116 46 162 65Z" stroke-width="1.8"/><path d="M18 83H342M180 28V138M70 47 290 119M290 47 70 119" stroke-width="1" opacity=".65"/></g></svg><i class="magicShard"></i><i class="magicShard"></i><i class="magicShard"></i><i class="magicShard"></i><i class="magicSpark"></i><i class="magicSpark"></i><i class="magicSpark"></i><i class="magicSpark"></i><i class="magicSpark"></i></div><div id="characterPreview"></div><div class="viewHint mut">Проведите пальцем или мышью, чтобы вращать персонажа</div></div><div class="card glass"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="tag">' + RARN[d.rar] + '</span><span class="mut">' + ROLE_RU[roleKey(d)] + " · " + (d.type === "melee" ? "БЛИЖНИЙ БОЙ" : "ДАЛЬНИЙ БОЙ") + (CANON_H[id] ? " · РОСТ: " + CANON_H[id].toFixed(2) + " м" : "") + '</span></div><h2 style="margin-top:15px">' + d.name + '</h2><div class="mut" style="margin-top:7px">' + (CHAR_DESC[id] || d.title) + '</div><div class="heroProgress"><div class="heroProgressTop"><b>УРОВЕНЬ ' + hpv.level + '</b><span class="mut">' + (hpv.max ? "МАКСИМУМ" : hpv.xp + " / " + hpv.next + " XP") + '</span></div><div class="taskBar"><i style="width:' + (hpv.max ? 100 : Math.min(100, hpv.xp / hpv.next * 100)) + '%"></i></div><div class="mut" style="margin-top:6px">За каждый бой боец получает опыт. Уровень повышает здоровье, урон и защиту.</div></div><div class="detailStats"><div class="detailStat"><span class="mut">Здоровье</span><b>' + eff.hp + '</b></div><div class="detailStat"><span class="mut">Урон базовой атаки</span><b>' + eff.dmg + '</b></div><div class="detailStat"><span class="mut">Скорость</span><b>' + eff.speed.toFixed(1) + '</b></div><div class="detailStat"><span class="mut">Дальность</span><b>' + eff.range.toFixed(1) + '</b></div><div class="detailStat"><span class="mut">ЗАЩИТА</span><b>' + eff.armor + '</b><div class="mut" style="font-size:11px">−' + Math.round(eff.armor / (eff.armor + 100) * 100) + '% урона</div><div class="bar" style="height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:' + Math.min(100, eff.armor) + '%;background:var(--accent,#ff7a1a)"></i></div></div></div><div class="heroProgress" style="margin-top:12px"><div class="heroProgressTop"><b>ВЕТКИ РАЗВИТИЯ</b><span class="mut">Очки навыков: ' + upData.points + '</span></div><div class="mut" style="margin:8px 0 10px">Улучшение требует 1 очко навыка и монеты. Первая ступень стоит 50 монет, далее цена растёт на 50 за каждый уровень ветки.</div>' + ["power", "vitality", "guard"].map((k) => {
+  $("#scr-char").innerHTML = '<div class="hRow"><div><h1>' + d.name + '</h1><div class="sub">' + d.title + '</div></div><button class="btn" data-go="team">← НАЗАД К ОТРЯДУ</button></div><div class="detailHero"><div class="detailViewer rar-' + d.rar + (id === "pravosudie" ? " secretHeroViewer" : "") + '"><div class="detailMagicStage" aria-hidden="true"><svg class="magicBack" viewBox="0 0 360 360"><defs><radialGradient id="magicGlow"><stop offset="0" stop-color="#e4d3ff" stop-opacity=".85"/><stop offset=".25" stop-color="#a985ff" stop-opacity=".42"/><stop offset="1" stop-color="#8155e8" stop-opacity="0"/></radialGradient><linearGradient id="magicStroke" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0e4ff"/><stop offset=".5" stop-color="#9b78ff"/><stop offset="1" stop-color="#d8c4ff"/></linearGradient></defs><circle cx="180" cy="180" r="174" fill="url(#magicGlow)" opacity=".35"/><g class="magicOuter" fill="none" stroke="url(#magicStroke)"><circle cx="180" cy="180" r="150" stroke-width="2.4"/><circle cx="180" cy="180" r="163" stroke-width="1.2" stroke-dasharray="3 7"/><circle cx="180" cy="180" r="137" stroke-width="1.4"/><path d="M180 5 204 48 252 25 260 75 310 80 286 126 335 160 292 190 323 238 272 248 265 300 218 282 180 355 142 282 95 300 88 248 37 238 68 190 25 160 74 126 50 80 100 75 108 25 156 48Z" stroke-width="2.2"/><path d="M180 31V329M31 180H329M65 65 295 295M295 65 65 295" opacity=".5" stroke-width="1.2"/><path d="M180 31 210 150 329 180 210 210 180 329 150 210 31 180 150 150Z" stroke-width="1.8"/></g><g class="magicInner" fill="none" stroke="#d9c6ff"><circle cx="180" cy="180" r="112" stroke-width="2"/><circle cx="180" cy="180" r="91" stroke-width="1.4" stroke-dasharray="5 4"/><path d="M180 78 268 231 92 231Z M180 282 92 129 268 129Z" stroke-width="2.2"/><path d="M180 93 258 180 180 267 102 180Z" stroke-width="1.5"/><circle cx="180" cy="180" r="55" stroke-width="2.4"/></g><g class="magicPulse"><circle cx="180" cy="180" r="28" fill="url(#magicGlow)"/><circle cx="180" cy="180" r="19" fill="none" stroke="#f0e4ff" stroke-width="2.2"/><circle cx="180" cy="180" r="8" fill="#eadfff"/></g></svg><svg class="magicFloor" viewBox="0 0 360 150"><defs><linearGradient id="floorLine"><stop stop-color="#f2e8ff"/><stop offset=".5" stop-color="#a17bff"/><stop offset="1" stop-color="#eee2ff"/></linearGradient></defs><g class="magicFloorSpin" fill="none" stroke="url(#floorLine)"><ellipse cx="180" cy="83" rx="169" ry="53" stroke-width="3"/><ellipse cx="180" cy="83" rx="151" ry="43" stroke-width="1.5" stroke-dasharray="4 5"/><ellipse cx="180" cy="83" rx="111" ry="30" stroke-width="2"/><ellipse cx="180" cy="83" rx="89" ry="23" stroke-width="1" stroke-dasharray="3 4"/><path d="M180 24 198 65 244 46 222 83 244 120 198 101 180 142 162 101 116 120 138 83 116 46 162 65Z" stroke-width="1.8"/><path d="M18 83H342M180 28V138M70 47 290 119M290 47 70 119" stroke-width="1" opacity=".65"/></g></svg><i class="magicShard"></i><i class="magicShard"></i><i class="magicShard"></i><i class="magicShard"></i><i class="magicSpark"></i><i class="magicSpark"></i><i class="magicSpark"></i><i class="magicSpark"></i><i class="magicSpark"></i></div><div id="characterPreview"></div><div class="viewHint mut">Проведите пальцем или мышью, чтобы вращать персонажа</div></div><div class="card glass"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="tag rarBadge-' + d.rar + '">' + RARN[d.rar] + '</span><span class="mut">' + ROLE_RU[roleKey(d)] + " · " + (d.type === "melee" ? "БЛИЖНИЙ БОЙ" : "ДАЛЬНИЙ БОЙ") + (CANON_H[id] ? " · РОСТ: " + CANON_H[id].toFixed(2) + " м" : "") + '</span></div><h2 style="margin-top:15px">' + d.name + '</h2><div class="mut" style="margin-top:7px">' + (CHAR_DESC[id] || d.title) + '</div><div class="heroProgress"><div class="heroProgressTop"><b>УРОВЕНЬ ' + hpv.level + '</b><span class="mut">' + (hpv.max ? "МАКСИМУМ" : hpv.xp + " / " + hpv.next + " XP") + '</span></div><div class="taskBar"><i style="width:' + (hpv.max ? 100 : Math.min(100, hpv.xp / hpv.next * 100)) + '%"></i></div><div class="mut" style="margin-top:6px">За каждый бой боец получает опыт. Уровень повышает здоровье, урон и защиту.</div></div><div class="detailStats"><div class="detailStat"><span class="mut">Здоровье</span><b>' + eff.hp + '</b></div><div class="detailStat"><span class="mut">Урон базовой атаки</span><b>' + eff.dmg + '</b></div><div class="detailStat"><span class="mut">Скорость</span><b>' + eff.speed.toFixed(1) + '</b></div><div class="detailStat"><span class="mut">Дальность</span><b>' + eff.range.toFixed(1) + '</b></div><div class="detailStat"><span class="mut">ЗАЩИТА</span><b>' + eff.armor + '</b><div class="mut" style="font-size:11px">−' + Math.round(eff.armor / (eff.armor + 100) * 100) + '% урона</div><div class="bar" style="height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:' + Math.min(100, eff.armor) + '%;background:var(--accent,#ff7a1a)"></i></div></div></div><div class="heroProgress" style="margin-top:12px"><div class="heroProgressTop"><b>ВЕТКИ РАЗВИТИЯ</b><span class="mut">Очки навыков: ' + upData.points + '</span></div><div class="mut" style="margin:8px 0 10px">Улучшение требует 1 очко навыка и монеты. Первая ступень стоит 50 монет, далее цена растёт на 50 за каждый уровень ветки.</div>' + ["power", "vitality", "guard"].map((k) => {
     const u = upData, names = { power: "СИЛА · +4% УРОНА", vitality: "ЖИВУЧЕСТЬ · +5% ЗДОРОВЬЯ", guard: "ЗАЩИТА · +4 БРОНИ" }, v = u[k], cost = heroUpgradeCost(v);
     return '<div class="kv"><span class="mut">' + names[k] + "</span><b>" + v + '/' + upgradeCap + '</b></div><div class="taskBar"><i style="width:' + (v / upgradeCap * 100) + '%"></i></div><button class="btn" data-upgrade="' + k + '" style="margin-top:7px" ' + (!isOwned || u.points < 1 || v >= upgradeCap ? "disabled" : "") + ">УЛУЧШИТЬ · 1 ОЧКО · " + cost + " МОНЕТ</button>";
   }).join("") + '<button class="btn" id="resetHeroUpgrades" style="margin-top:10px;border-color:rgba(255,180,90,.45)" ' + (!isOwned || upData.power + upData.vitality + upData.guard === 0 ? "disabled" : "") + ">СБРОСИТЬ ВЛОЖЕНИЯ · ВЕРНУТЬ " + (upData.power + upData.vitality + upData.guard) + ' ОЧКОВ</button><div class="mut" style="margin-top:6px;font-size:11px">Монеты за ранее купленные улучшения не возвращаются.</div></div><div style="margin-top:16px"><div class="mut">УЛЬТИМАТИВНЫЙ НАВЫК</div><b>' + d.skill.name + '</b><div class="mut" style="margin-top:11px">ПАССИВНАЯ СПОСОБНОСТЬ</div><div style="font-size:12px;margin-top:3px">' + d.passive + '</div></div><div class="detailActions"><button class="btn ' + (!isOwned || inTeam ? "" : "primary") + '" id="detailTeamAction" ' + (!isOwned ? "disabled" : "") + ">" + (!isOwned ? "БОЕЦ НЕ ПОЛУЧЕН" : inTeam ? "УБРАТЬ ИЗ ОТРЯДА" : "ДОБАВИТЬ В ОТРЯД") + '</button><button class="btn" id="detailSkinsToggle">ОБЛИКИ</button></div><div class="mut" style="margin-top:12px">Текущий облик: <b style="color:var(--text)">' + (sk ? sk.name : "Стандартный") + '</b></div></div></div><div id="detailSkinPanel" class="card glass" style="margin-top:16px;display:' + (detailSkinOpen ? "block" : "none") + '"><div class="hRow" style="margin-bottom:4px"><div><h2>ОБЛИКИ</h2><div class="sub">Все варианты этого персонажа · выбор доступен для полученных обликов</div></div></div><button class="btn" id="detailDefaultSkin">СТАНДАРТНЫЙ ОБЛИК</button><div class="detailSkinGrid">' + cards + "</div></div>";
@@ -19672,7 +20006,7 @@ function renderProfile() {
   const winRate = state.onlineMatches ? Math.round(state.onlineWins / state.onlineMatches * 100) : 0;
   const history = (state.matchHistory || []).filter((m) => m.type !== "stage").slice(0, 30);
   refreshTitles();
-  $("#scr-profile").innerHTML = '<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Профиль игрока и личные показатели</div></div></div><div class="profileHero card glass"><div class="profileHeroAvatar ' + profileFrameClass(state.profileFrameId) + '">' + (acc.photoUrl ? '<img src="' + socialEsc(acc.photoUrl) + '" alt="">' : "✦") + '<button class="profileAvatarEdit" data-open-frames title="Рамки профиля" aria-label="Рамки профиля">✎</button></div><div class="profileIdentity"><h2>' + socialEsc(acc.firstName || acc.username || "Игрок") + '</h2><div class="mut">' + (acc.username ? "@" + socialEsc(acc.username) : "АККАУНТ TELEGRAM") + '</div><div class="profileLevelProgress"><b>УРОВЕНЬ ' + accountLevel.level + '</b><span class="mut"> · ' + accountLevel.xp + " / " + (accountLevel.max ? "MAX" : accountLevel.next) + ' XP</span><div class="line"><i style="width:' + (accountLevel.max ? 100 : Math.round(accountLevel.xp / accountLevel.next * 100)) + '%"></i></div></div><div class="profileRankLine">' + rankEmblem(rank) + "<div><b>" + socialEsc(rank.name) + '</b><div class="mut">' + state.rating + " MMR · " + (rank.max === Infinity ? "Максимальный ранг" : "До следующего: " + Math.max(0, rank.max + 1 - state.rating) + " MMR") + '</div></div></div><div class="mut" style="margin-top:8px">' + (state.activeTitle ? socialEsc(TITLE_DEFS.find((t) => t.id === state.activeTitle)?.name || "") : "ТИТУЛ НЕ ВЫБРАН") + '</div><div class="mut profileClanLine" id="profileClanLine">КЛАН: ЗАГРУЗКА…</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Победы</span><b>' + state.onlineWins + '</b></div><div class="detailStat"><span class="mut">Поражения</span><b>' + state.onlineLosses + '</b></div><div class="detailStat"><span class="mut">Онлайн-матчи</span><b>' + state.onlineMatches + '</b></div><div class="detailStat"><span class="mut">Процент побед</span><b>' + winRate + "%</b></div></div>" + (favDef ? '<div class="favoriteHero card glass"><img src="' + socialEsc(PORTRAIT[favDef.id] || BLANK) + '" alt=""><div><div class="mut">ЛЮБИМЫЙ ПЕРСОНАЖ</div><b>' + socialEsc(favDef.name) + '</b><div class="mut">Уровень ' + heroLevel(favDef.id) + " · " + favStats.matches + " боёв · " + (favStats.matches ? Math.round(favStats.wins / favStats.matches * 100) : 0) + "% побед</div></div></div>" : '<div class="favoriteHero card glass"><div class="mut">Любимый персонаж появится после первых матчей.</div></div>') + '<div class="profGrid"><div class="card glass"><div class="taskSection" style="margin-top:0">СТАТИСТИКА ПО РЕЖИМАМ</div>' + modeStatLine("Рейтинговые бои", "ranked") + modeStatLine("Командные бои", "team") + modeStatLine("Выживание", "survival") + modeStatLine("Королевская битва", "royale") + modeStatLine("Рейды", "raid") + modeStatLine("Турниры", "tournament") + '<div class="kv"><span class="mut">Достижения</span><b>' + Object.keys(state.achievementClaimed || {}).filter((k) => /^a\d+$/.test(k)).length + '/30</b></div><div class="kv"><span class="mut">Титулы</span><b>' + state.unlockedTitles.length + '/10</b></div></div></div><div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Сводка результатов</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>' + state.bestWinStreak + '</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>' + state.currentWinStreak + '</b></div><div class="detailStat"><span class="mut">Время в боях</span><b>' + Math.floor((state.playSeconds || 0) / 3600) + " ч " + Math.floor((state.playSeconds || 0) % 3600 / 60) + ' мин</b></div></div></div><div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ ОНЛАЙН-МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">' + history.length + ' / 30</span></div><div class="historyVList" id="profileHistoryHost">' + (history.length ? "" : '<div class="mut">Онлайн-матчей пока нет.</div>') + "</div></div>";
+  $("#scr-profile").innerHTML = '<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Профиль игрока и личные показатели</div></div></div><div class="profileHero card glass"><div class="profileHeroAvatar ' + profileFrameClass(state.profileFrameId) + '">' + (acc.photoUrl ? '<img src="' + socialEsc(acc.photoUrl) + '" alt="">' : "✦") + '<button class="profileAvatarEdit" data-open-frames title="Рамки профиля" aria-label="Рамки профиля">✎</button></div><div class="profileIdentity"><h2>' + socialEsc(acc.firstName || acc.username || "Игрок") + '</h2><div class="mut">' + (acc.username ? "@" + socialEsc(acc.username) : "АККАУНТ TELEGRAM") + '</div><div class="profileLevelProgress"><b>УРОВЕНЬ ' + accountLevel.level + '</b><span class="mut"> · ' + accountLevel.xp + " / " + (accountLevel.max ? "MAX" : accountLevel.next) + ' XP</span><div class="line"><i style="width:' + (accountLevel.max ? 100 : Math.round(accountLevel.xp / accountLevel.next * 100)) + '%"></i></div></div><div class="profileRankLine">' + rankEmblem(rank) + "<div><b>" + socialEsc(rank.name) + '</b><div class="mut">' + state.rating + " MMR · " + (rank.max === Infinity ? "Максимальный ранг" : "До следующего: " + Math.max(0, rank.max + 1 - state.rating) + " MMR") + '</div></div></div><div class="mut" style="margin-top:8px">' + (state.activeTitle ? socialEsc(TITLE_DEFS.find((t) => t.id === state.activeTitle)?.name || "") : "ТИТУЛ НЕ ВЫБРАН") + '</div><div class="mut profileClanLine" id="profileClanLine">КЛАН: ЗАГРУЗКА…</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Победы</span><b>' + state.onlineWins + '</b></div><div class="detailStat"><span class="mut">Поражения</span><b>' + state.onlineLosses + '</b></div><div class="detailStat"><span class="mut">Онлайн-матчи</span><b>' + state.onlineMatches + '</b></div><div class="detailStat"><span class="mut">Процент побед</span><b>' + winRate + "%</b></div></div>" + (favDef ? '<div class="favoriteHero card glass rar-' + favDef.rar + '"><img src="' + socialEsc(PORTRAIT[favDef.id] || BLANK) + '" alt=""><div><div class="mut">ЛЮБИМЫЙ ПЕРСОНАЖ</div><b>' + socialEsc(favDef.name) + '</b><div class="mut">Уровень ' + heroLevel(favDef.id) + " · " + favStats.matches + " боёв · " + (favStats.matches ? Math.round(favStats.wins / favStats.matches * 100) : 0) + "% побед</div></div></div>" : '<div class="favoriteHero card glass"><div class="mut">Любимый персонаж появится после первых матчей.</div></div>') + '<div class="profGrid"><div class="card glass"><div class="taskSection" style="margin-top:0">СТАТИСТИКА ПО РЕЖИМАМ</div>' + modeStatLine("Рейтинговые бои", "ranked") + modeStatLine("Командные бои", "team") + modeStatLine("Выживание", "survival") + modeStatLine("Королевская битва", "royale") + modeStatLine("Рейды", "raid") + modeStatLine("Турниры", "tournament") + '<div class="kv"><span class="mut">Достижения</span><b>' + Object.keys(state.achievementClaimed || {}).filter((k) => /^a\d+$/.test(k)).length + '/30</b></div><div class="kv"><span class="mut">Титулы</span><b>' + state.unlockedTitles.length + '/10</b></div></div></div><div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Сводка результатов</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>' + state.bestWinStreak + '</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>' + state.currentWinStreak + '</b></div><div class="detailStat"><span class="mut">Время в боях</span><b>' + Math.floor((state.playSeconds || 0) / 3600) + " ч " + Math.floor((state.playSeconds || 0) % 3600 / 60) + ' мин</b></div></div></div><div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ ОНЛАЙН-МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">' + history.length + ' / 30</span></div><div class="historyVList" id="profileHistoryHost">' + (history.length ? "" : '<div class="mut">Онлайн-матчей пока нет.</div>') + "</div></div>";
   if (history.length) {
     mountVirtualGrid({
       container: $("#profileHistoryHost"),
