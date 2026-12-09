@@ -1,0 +1,260 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import worker, { AccountStore } from "../src/index.js";
+import {
+  createMeteorOrder,
+  settleMeteorPayment,
+  refundMeteorPayment,
+} from "../src/meteor-stars-orders.js";
+import { findMeteorPack } from "../src/meteor-stars-packs.js";
+
+class SqliteDurableObjectStorage {
+  constructor() {
+    this.db = new DatabaseSync(":memory:");
+    this.sql = {
+      exec: (query, ...values) => {
+        const sql = String(query).trim();
+        if (values.length === 0 && sql.includes(";")) {
+          this.db.exec(sql);
+          return { toArray: () => [], rowsWritten: 0 };
+        }
+        if (/^(SELECT|WITH|PRAGMA|EXPLAIN)\b/i.test(sql)) {
+          const rows = this.db.prepare(sql).all(...values);
+          return { toArray: () => rows, rowsWritten: 0 };
+        }
+        const result = this.db.prepare(sql).run(...values);
+        return { toArray: () => [], rowsWritten: Number(result.changes) };
+      },
+    };
+  }
+
+  transactionSync(callback) {
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const result = callback();
+      this.db.exec("COMMIT");
+      return result;
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  close() {
+    this.db.close();
+  }
+}
+
+async function makeSignedTelegramInitData(botToken, user, startParam = "") {
+  const params = new URLSearchParams();
+  params.set("auth_date", String(Math.floor(Date.now() / 1000)));
+  params.set("user", JSON.stringify(user));
+  if (startParam) params.set("start_param", startParam);
+
+  const dataCheckString = [...params.entries()]
+    .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+    .map(([key, value]) => key + "=" + value)
+    .join("\n");
+
+  const encoder = new TextEncoder();
+  const hmacKey = await crypto.subtle.importKey(
+    "raw", encoder.encode("WebAppData"),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const secret = await crypto.subtle.sign("HMAC", hmacKey, encoder.encode(botToken));
+  const dataKey = await crypto.subtle.importKey(
+    "raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const hash = new Uint8Array(await crypto.subtle.sign(
+    "HMAC", dataKey, encoder.encode(dataCheckString)
+  ));
+  params.set("hash", [...hash].map(byte => byte.toString(16).padStart(2, "0")).join(""));
+  return params.toString();
+}
+
+function payment(order, chargeId) {
+  return {
+    date: Math.floor(Date.now() / 1000),
+    from: { id: Number(order.telegramId) },
+    successful_payment: {
+      currency: "XTR",
+      total_amount: order.starsAmount,
+      invoice_payload: order.payload,
+      telegram_payment_charge_id: chargeId,
+    },
+  };
+}
+
+test("signed Telegram start_param, referral rewards, SQLite accounting and chargeback recovery work end-to-end", async (t) => {
+  const storage = new SqliteDurableObjectStorage();
+  t.after(() => storage.close());
+
+  const accountStore = new AccountStore({ storage }, {});
+  const botToken = "123456789:integration-test-token";
+  const env = {
+    TELEGRAM_BOT_TOKEN: botToken,
+    ACCOUNT_STORE: {
+      idFromName: () => "global-account-store",
+      get: () => accountStore,
+    },
+  };
+
+  async function authenticate(id, firstName, startParam = "") {
+    const initData = await makeSignedTelegramInitData(botToken, {
+      id: Number(id),
+      first_name: firstName,
+      username: "test_" + id,
+    }, startParam);
+    const response = await worker.fetch(new Request("https://worker.test/api/auth/telegram", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ initData }),
+    }), env);
+    assert.equal(response.status, 200);
+    return response.json();
+  }
+
+  const inviterId = "910000001";
+  const friendOneId = "910000002";
+  const friendTwoId = "910000003";
+  const inviter = await authenticate(inviterId, "Inviter");
+  assert.ok(inviter.referralCode);
+  assert.equal(inviter.isNew, true);
+
+  const friendOne = await authenticate(friendOneId, "Friend One", inviter.referralCode);
+  assert.equal(friendOne.isNew, true);
+
+  const inviterProfile = storage.sql.exec(
+    "SELECT data_json FROM profiles WHERE telegram_id=?",
+    inviterId
+  ).toArray()[0];
+  assert.equal(JSON.parse(inviterProfile.data_json).coins, 3200);
+
+  const firstOrder = createMeteorOrder(storage, {
+    telegramId: friendOneId,
+    pack: findMeteorPack("meteor_50"),
+  });
+  const firstSettlement = settleMeteorPayment(storage, {
+    payload: firstOrder.payload,
+    message: payment(firstOrder, "integration-charge-one"),
+  });
+  assert.equal(firstSettlement.ok, true);
+  assert.equal(firstSettlement.referralReward.bonus, 25);
+  assert.equal(firstSettlement.referralReward.credited, 25);
+
+  // Simulate the inviter spending the complete referral bonus before refund.
+  storage.sql.exec(
+    "UPDATE meteor_wallets SET balance=0 WHERE telegram_id=?",
+    inviterId
+  );
+  const refunded = refundMeteorPayment(storage, {
+    payload: firstOrder.payload,
+    message: {
+      date: Math.floor(Date.now() / 1000),
+      from: { id: Number(friendOneId) },
+      refunded_payment: {
+        currency: "XTR",
+        total_amount: firstOrder.starsAmount,
+        invoice_payload: firstOrder.payload,
+        telegram_payment_charge_id: "integration-charge-one",
+      },
+    },
+  });
+  assert.equal(refunded.ok, true);
+  assert.equal(refunded.referralRefund.shortfall, 25);
+  assert.equal(
+    Number(storage.sql.exec(
+      "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
+      inviterId
+    ).toArray()[0].balance),
+    25
+  );
+
+  // A later self-funded purchase must first recover the outstanding chargeback.
+  const personalOrder = createMeteorOrder(storage, {
+    telegramId: inviterId,
+    pack: findMeteorPack("meteor_10"),
+  });
+  const personalSettlement = settleMeteorPayment(storage, {
+    payload: personalOrder.payload,
+    message: payment(personalOrder, "integration-charge-two"),
+  });
+  assert.equal(personalSettlement.debtRecovery.withheld, 10);
+  assert.equal(personalSettlement.balance, 0);
+  assert.equal(
+    Number(storage.sql.exec(
+      "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
+      inviterId
+    ).toArray()[0].balance),
+    15
+  );
+
+  // A later referral bonus also contributes to debt recovery.
+  const friendTwo = await authenticate(friendTwoId, "Friend Two", inviter.referralCode);
+  assert.equal(friendTwo.isNew, true);
+  const secondOrder = createMeteorOrder(storage, {
+    telegramId: friendTwoId,
+    pack: findMeteorPack("meteor_50"),
+  });
+  const secondSettlement = settleMeteorPayment(storage, {
+    payload: secondOrder.payload,
+    message: payment(secondOrder, "integration-charge-three"),
+  });
+  assert.equal(secondSettlement.referralReward.bonus, 25);
+  assert.equal(secondSettlement.referralReward.debtRepaid, 15);
+  assert.equal(secondSettlement.referralReward.credited, 10);
+  assert.equal(secondSettlement.balance, 10);
+
+  const inviterWallet = storage.sql.exec(
+    "SELECT balance FROM meteor_wallets WHERE telegram_id=?",
+    inviterId
+  ).toArray()[0];
+  assert.equal(Number(inviterWallet.balance), 10);
+  assert.equal(storage.sql.exec(
+    "SELECT telegram_id FROM referral_meteor_debts WHERE telegram_id=?",
+    inviterId
+  ).toArray().length, 0);
+
+  const statsResponse = await accountStore.fetch(new Request(
+    "https://account.internal/social/referrals",
+    { headers: { authorization: "Bearer " + inviter.token } }
+  ));
+  assert.equal(statsResponse.status, 200);
+  const stats = await statsResponse.json();
+  assert.equal(stats.inviteCount, 2);
+  assert.equal(stats.registrationCoins, 6000);
+  assert.equal(stats.meteorMeteors, 0 + 25);
+  assert.equal(stats.meteorDebt, 0);
+
+  const recoveryRows = storage.sql.exec(
+    "SELECT provider,amount FROM meteor_transactions WHERE telegram_id=? AND kind='referral_debt_recovery' ORDER BY created_at,provider",
+    inviterId
+  ).toArray();
+  assert.deepEqual(
+    recoveryRows.map(row => [row.provider, Number(row.amount)]).sort((a, b) => a[0].localeCompare(b[0])),
+    [
+      ["purchase_debt_recovery", -10],
+      ["referral_bonus_debt_recovery", -15],
+    ]
+  );
+
+  const replay = settleMeteorPayment(storage, {
+    payload: secondOrder.payload,
+    message: payment(secondOrder, "integration-charge-three"),
+  });
+  assert.deepEqual(replay, { ok: true, duplicate: true, credited: 0 });
+  const refundReplay = refundMeteorPayment(storage, {
+    payload: firstOrder.payload,
+    message: {
+      from: { id: Number(friendOneId) },
+      refunded_payment: {
+        currency: "XTR",
+        total_amount: firstOrder.starsAmount,
+        invoice_payload: firstOrder.payload,
+        telegram_payment_charge_id: "integration-charge-one",
+      },
+    },
+  });
+  assert.deepEqual(refundReplay, { ok: true, duplicate: true, debited: 0 });
+});
