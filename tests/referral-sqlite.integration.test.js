@@ -234,7 +234,7 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   assert.deepEqual(
     recoveryRows.map(row => [row.provider, Number(row.amount)]).sort((a, b) => a[0].localeCompare(b[0])),
     [
-      ["purchase_debt_recovery", -10],
+      ["purchase_referral_debt_recovery", -10],
       ["referral_bonus_debt_recovery", -15],
     ]
   );
