@@ -338,7 +338,7 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
     referralDebtAdjustments.map(row => JSON.parse(row.details_json)).map(d => ({
       restoredDebtRepaid: Number(d.restoredDebtRepaid),
       newDebtFromSpentBonus: Number(d.newDebtFromSpentBonus),
-    })).sort((a, b) => a.newDebtFromSpentBonus - b.newDebtFromSpentBonus),
+    })).sort((a, b) => a.restoredDebtRepaid - b.restoredDebtRepaid),
     [
       { restoredDebtRepaid: 0, newDebtFromSpentBonus: 25 },
       { restoredDebtRepaid: 25, newDebtFromSpentBonus: 0 },
