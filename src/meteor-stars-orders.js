@@ -6,7 +6,7 @@
  * Telegram: invoice creation and update delivery live in the Worker.
  */
 import { normalizeMeteorStarsSuccessfulPayment } from "./meteor-stars-validation.js";
-import { initializeReferralStorage, rewardReferralMeteorPurchase, refundReferralMeteorPurchase } from "./referral-rewards.js";
+import { initializeReferralStorage, collectReferralDebtFromIncomingCredit, rewardReferralMeteorPurchase, refundReferralMeteorPurchase } from "./referral-rewards.js";
 
 export const PRODUCTION_PROVIDER = "telegram_stars";
 export const PRODUCTION_REFUND_PROVIDER = "telegram_stars_refund";
@@ -194,10 +194,29 @@ export function settleMeteorPayment(storage, { payload, message, now = Date.now(
       "UPDATE meteor_orders SET status='settled',settled_at=?,telegram_payment_charge_id=? WHERE order_id=? AND status='pending'",
       now, payment.telegramPaymentChargeId, order.orderId
     );
+    const debtRecovery = collectReferralDebtFromIncomingCredit(storage, {
+      telegramId: order.telegramId,
+      amount: order.meteors,
+      sourceId: order.orderId,
+      sourceType: "purchase",
+      now,
+    });
     const referralReward = rewardReferralMeteorPurchase(storage, {
       referredId: order.telegramId, orderId: order.orderId, meteors: order.meteors, now,
     });
-    return { ok: true, duplicate: false, credited: order.meteors, balance, transactionId, referralReward };
+    const finalBalance = storage.sql.exec(
+      "SELECT balance FROM meteor_wallets WHERE telegram_id=?",
+      order.telegramId
+    ).toArray()[0]?.balance;
+    return {
+      ok: true,
+      duplicate: false,
+      credited: order.meteors,
+      balance: Number(finalBalance ?? balance),
+      transactionId,
+      debtRecovery,
+      referralReward,
+    };
   });
 }
 
