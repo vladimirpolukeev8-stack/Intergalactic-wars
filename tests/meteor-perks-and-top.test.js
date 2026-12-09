@@ -159,20 +159,21 @@ test("Meteor weekly/monthly subscriptions and daily reward claims work server-si
   }), env);
   assert.equal(poorBuy.status, 409);
 
-  // Fund Meteor wallet and buy both weekly (35) and monthly (120) passes
+  // Fund Meteor wallet and buy both weekly (75) and monthly (250) passes
   const day1 = Date.UTC(2026, 11, 10, 12, 0, 0);
-  storage.sql.exec("INSERT OR REPLACE INTO meteor_wallets (telegram_id,balance,updated_at) VALUES (?,?,?)", "8200001", 200, day1);
+  storage.sql.exec("INSERT OR REPLACE INTO meteor_wallets (telegram_id,balance,updated_at) VALUES (?,?,?)", "8200001", 400, day1);
 
   const weeklyBuy = buyMeteorSubscription(storage, { telegramId: "8200001", planId: "weekly_pass", now: day1 });
   assert.equal(weeklyBuy.ok, true);
-  assert.equal(weeklyBuy.balance, 165);
-  assert.equal(weeklyBuy.profile.coins, 200 + 500);
-  assert.equal(weeklyBuy.profile.crystals, 1200 + 50);
+  assert.equal(weeklyBuy.balance, 325);
+  assert.equal(weeklyBuy.profile.coins, 200 + 300);
+  assert.equal(weeklyBuy.profile.crystals, 1200 + 20);
 
   const monthlyBuy = buyMeteorSubscription(storage, { telegramId: "8200001", planId: "monthly_pass", now: day1 });
   assert.equal(monthlyBuy.ok, true);
-  assert.equal(monthlyBuy.balance, 45);
-  assert.equal(monthlyBuy.profile.coins, 200 + 500 + 2000);
+  assert.equal(monthlyBuy.balance, 75);
+  assert.equal(monthlyBuy.profile.coins, 200 + 300 + 1000);
+  assert.equal(monthlyBuy.profile.crystals, 1200 + 20 + 75);
 
   // Claim day 1 for weekly pass via API
   const claimRes = await worker.fetch(new Request("https://worker.test/api/meteors/subscriptions/claim", {
@@ -182,8 +183,8 @@ test("Meteor weekly/monthly subscriptions and daily reward claims work server-si
   }), env);
   assert.equal(claimRes.status, 200);
   const claimed1 = await claimRes.json();
-  assert.equal(claimed1.coinsAdded, 750);
-  assert.equal(claimed1.crystalsAdded, 75);
+  assert.equal(claimed1.coinsAdded, 150);
+  assert.equal(claimed1.crystalsAdded, 15);
 
   // Second claim on the same day for weekly_pass fails (already claimed today)
   const replayClaim = await worker.fetch(new Request("https://worker.test/api/meteors/subscriptions/claim", {
@@ -197,8 +198,8 @@ test("Meteor weekly/monthly subscriptions and daily reward claims work server-si
   const day2 = day1 + 24 * 60 * 60 * 1000;
   const nextClaim = claimMeteorSubscriptionDaily(storage, { telegramId: "8200001", planId: "", now: day2 });
   assert.equal(nextClaim.ok, true);
-  assert.equal(nextClaim.coinsAdded, 750 + 1200);
-  assert.equal(nextClaim.crystalsAdded, 75 + 120);
+  assert.equal(nextClaim.coinsAdded, 150 + 200);
+  assert.equal(nextClaim.crystalsAdded, 15 + 20);
 });
 
 test("clan capacity can be expanded with Meteors by leadership and raises memberLimit above 50", async (t) => {

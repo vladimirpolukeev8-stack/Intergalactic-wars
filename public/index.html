@@ -20095,13 +20095,13 @@ function meteorPackCards(packs, paymentsEnabled) {
   }).join("");
 }
 var DEFAULT_METEOR_SUB_PLANS = [
-  { planId: "weekly_pass", name: "Звёздный Пропуск · 7 дней", days: 7, costMeteors: 35, instantCoins: 500, instantCrystals: 50, dailyCoins: 750, dailyCrystals: 75 },
-  { planId: "monthly_pass", name: "Галактический Премиум · 30 дней", days: 30, costMeteors: 120, instantCoins: 2000, instantCrystals: 200, dailyCoins: 1200, dailyCrystals: 120 }
+  { planId: "weekly_pass", name: "Звёздный Пропуск · 7 дней", days: 7, costMeteors: 75, instantCoins: 300, instantCrystals: 20, dailyCoins: 150, dailyCrystals: 15 },
+  { planId: "monthly_pass", name: "Галактический Премиум · 30 дней", days: 30, costMeteors: 250, instantCoins: 1000, instantCrystals: 75, dailyCoins: 200, dailyCrystals: 20 }
 ];
 function getLocalMeteorDemo() {
   if (!window.__igwLocalMeteors) {
     window.__igwLocalMeteors = {
-      balance: 200,
+      balance: 500,
       transactions: [],
       subs: {
         weekly_pass: { daysTotal: 0, daysClaimed: 0, lastClaimDay: "", expiresAt: 0 },
