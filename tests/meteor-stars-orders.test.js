@@ -75,9 +75,22 @@ class MemorySql {
       this.referralRewards.set(key, { id, referrer_id, referred_id, reward_type, source_id, currency, amount, created_at, details_json });
       return { toArray: () => [] };
     }
+    if (q.startsWith("SELECT amount,details_json FROM meteor_transactions WHERE telegram_id=? AND kind='referral_debt_recovery'")) {
+      const row = [...this.transactions.values()].find((x) =>
+        x.telegram_id === p[0] && x.kind === "referral_debt_recovery" &&
+        x.provider === p[1] && x.provider_charge_id === p[2]
+      );
+      return { toArray: () => row ? [{ amount: row.amount, details_json: row.details_json }] : [] };
+    }
     if (q.startsWith("SELECT id,telegram_id,details_json FROM meteor_transactions")) {
       const row = [...this.transactions.values()].find((x) => x.provider === p[0] && x.provider_charge_id === p[1]);
       return { toArray: () => row ? [{ id: row.id, telegram_id: row.telegram_id, details_json: row.details_json }] : [] };
+    }
+    if (q.startsWith("SELECT id FROM meteor_transactions WHERE telegram_id=? AND provider=?")) {
+      const row = [...this.transactions.values()].find((x) =>
+        x.telegram_id === p[0] && x.provider === p[1] && x.provider_charge_id === p[2]
+      );
+      return { toArray: () => row ? [{ id: row.id }] : [] };
     }
     if (q.startsWith("SELECT id FROM meteor_transactions")) {
       const row = [...this.transactions.values()].find((x) => x.provider === p[0] && x.provider_charge_id === p[1]);
