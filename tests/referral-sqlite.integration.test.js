@@ -98,9 +98,9 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
     ACCOUNT_STORE: {
       idFromName: () => "global-account-store",
       get: () => ({
-        fetch: async (request) => {
+        fetch: async (input, init) => {
           try {
-            return await accountStore.fetch(request);
+            return await accountStore.fetch(new Request(input, init));
           } catch (error) {
             internalError = error;
             throw error;
