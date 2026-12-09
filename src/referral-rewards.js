@@ -188,6 +188,73 @@ function writeReferralDebt(storage, telegramId, balance, now) {
 }
 
 /**
+ * Collect an outstanding referral chargeback from a new wallet credit.
+ * The caller must already have credited the amount and must call this helper
+ * inside the same transaction. Purchase and referral bonus credits use
+ * separate provider namespaces so their ledger keys cannot collide.
+ */
+export function collectReferralDebtFromIncomingCredit(storage, {
+  telegramId, amount, sourceId, sourceType, now = Date.now(),
+} = {}) {
+  requireStorage(storage);
+  const user = String(telegramId ?? "");
+  const source = String(sourceId ?? "");
+  const incoming = readPositiveInteger(amount);
+  if (!TELEGRAM_ID_RE.test(user) || !/^[0-9a-f-]{36}$/i.test(source) ||
+      !incoming || !["purchase", "referral_bonus"].includes(sourceType) ||
+      !Number.isSafeInteger(now) || now <= 0) return null;
+
+  const provider = sourceType === "purchase"
+    ? "purchase_referral_debt_recovery"
+    : "referral_bonus_debt_recovery";
+  const prior = storage.sql.exec(
+    "SELECT id FROM meteor_transactions WHERE provider=? AND provider_charge_id=?",
+    provider, source
+  ).toArray()[0];
+  if (prior) return { duplicate: true, withheld: 0 };
+
+  const debtRow = storage.sql.exec(
+    "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
+    user
+  ).toArray()[0];
+  const debt = readNonNegativeInteger(debtRow?.balance);
+  if (debt <= 0) return { duplicate: false, withheld: 0, remainingDebt: 0 };
+
+  const wallet = storage.sql.exec(
+    "SELECT balance FROM meteor_wallets WHERE telegram_id=?",
+    user
+  ).toArray()[0];
+  const currentBalance = readNonNegativeInteger(wallet?.balance);
+  // A caller must first add the complete credit. Fail closed if the wallet
+  // does not contain it, rather than silently erasing an outstanding debt.
+  if (!wallet || currentBalance < incoming) {
+    throw new Error("Referral debt recovery credit is missing from the Meteor wallet");
+  }
+
+  const withheld = Math.min(debt, incoming);
+  if (withheld <= 0) return { duplicate: false, withheld: 0, remainingDebt: debt };
+  const balance = currentBalance - withheld;
+  const remainingDebt = debt - withheld;
+  const details = {
+    sourceType,
+    sourceId: source,
+    incomingAmount: incoming,
+    withheld,
+    debtBefore: debt,
+    debtAfter: remainingDebt,
+  };
+
+  writeMeteorWallet(storage, user, balance, now);
+  writeReferralDebt(storage, user, remainingDebt, now);
+  storage.sql.exec(
+    "INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    crypto.randomUUID(), user, "referral_debt_recovery", -withheld, balance,
+    "completed", provider, source, now, JSON.stringify(details)
+  );
+  return { duplicate: false, withheld, remainingDebt, balance };
+}
+
+/**
  * Called inside settleMeteorPayment's transaction. A referral award first
  * repays any outstanding refund debt; only the remainder enters the wallet.
  */
@@ -214,13 +281,13 @@ export function rewardReferralMeteorPurchase(storage, { referredId, orderId, met
 
   const bonus = Math.floor(purchasedMeteors / 2);
   if (bonus <= 0) return null;
+
   const debtRow = storage.sql.exec(
     "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
     referrer
   ).toArray()[0];
   const debt = readNonNegativeInteger(debtRow?.balance);
   const debtRepaid = Math.min(debt, bonus);
-  const debtRemaining = debt - debtRepaid;
   const credited = bonus - debtRepaid;
 
   const wallet = storage.sql.exec(
@@ -228,10 +295,9 @@ export function rewardReferralMeteorPurchase(storage, { referredId, orderId, met
     referrer
   ).toArray()[0];
   const currentBalance = readNonNegativeInteger(wallet?.balance);
-  const balance = currentBalance + credited;
-  if (!Number.isSafeInteger(balance)) throw new RangeError("Referral Meteor balance overflow");
-  if (credited > 0) writeMeteorWallet(storage, referrer, balance, now);
-  if (debt > 0) writeReferralDebt(storage, referrer, debtRemaining, now);
+  const grossBalance = currentBalance + bonus;
+  if (!Number.isSafeInteger(grossBalance)) throw new RangeError("Referral Meteor balance overflow");
+  writeMeteorWallet(storage, referrer, grossBalance, now);
 
   const details = { orderId: source, referredId: referred, bonus, credited, debtRepaid };
   storage.sql.exec(
@@ -239,13 +305,16 @@ export function rewardReferralMeteorPurchase(storage, { referredId, orderId, met
     crypto.randomUUID(), referrer, referred, "purchase_meteors", source,
     "meteors", bonus, now, JSON.stringify(details)
   );
-  if (credited > 0) {
-    storage.sql.exec(
-      "INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
-      crypto.randomUUID(), referrer, "referral_bonus", credited, balance, "completed",
-      "referral_stars_bonus", source, now, JSON.stringify(details)
-    );
-  }
+  // Record the gross reward, then record any debt withholding separately.
+  storage.sql.exec(
+    "INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    crypto.randomUUID(), referrer, "referral_bonus", bonus, grossBalance, "completed",
+    "referral_stars_bonus", source, now, JSON.stringify(details)
+  );
+  const recovery = collectReferralDebtFromIncomingCredit(storage, {
+    telegramId: referrer, amount: bonus, sourceId: source, sourceType: "referral_bonus", now,
+  });
+  const balance = recovery?.balance ?? grossBalance;
   return { duplicate: false, referrerId: referrer, bonus, credited, debtRepaid, balance };
 }
 
@@ -284,6 +353,9 @@ export function refundReferralMeteorPurchase(storage, { orderId, now = Date.now(
   } catch {}
   const credited = Math.min(bonus, readNonNegativeInteger(details.credited));
   const debtRepaid = Math.min(bonus - credited, readNonNegativeInteger(details.debtRepaid));
+  if (credited + debtRepaid !== bonus) {
+    throw new Error("Referral reward ledger is inconsistent; refusing an unsafe refund");
+  }
 
   const wallet = storage.sql.exec(
     "SELECT balance FROM meteor_wallets WHERE telegram_id=?",
