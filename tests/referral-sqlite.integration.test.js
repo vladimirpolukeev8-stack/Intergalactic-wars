@@ -214,7 +214,9 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   assert.equal(secondSettlement.referralReward.bonus, 25);
   assert.equal(secondSettlement.referralReward.debtRepaid, 15);
   assert.equal(secondSettlement.referralReward.credited, 10);
-  assert.equal(secondSettlement.balance, 10);
+  // Settlement balance belongs to the paying friend; the inviter's balance
+  // is checked separately below after its referral award and debt recovery.
+  assert.equal(secondSettlement.balance, 50);
 
   const inviterWallet = storage.sql.exec(
     "SELECT balance FROM meteor_wallets WHERE telegram_id=?",
