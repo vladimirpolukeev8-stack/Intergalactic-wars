@@ -1,6 +1,12 @@
 // Server-owned promotional rewards. Add new entries here only after the owner
 // supplies the exact code, reward bundle, expiry and redemption limit.
-export const PROMO_CODES = Object.freeze({});
+export const PROMO_CODES = Object.freeze({
+  START: Object.freeze({
+    rewards: Object.freeze({ coins: 2000, crystals: 1000 }),
+    expiresAt: 0,
+    maxUses: 50,
+  }),
+});
 
 export function normalizePromoCode(value) {
   if (typeof value !== "string") return "";
