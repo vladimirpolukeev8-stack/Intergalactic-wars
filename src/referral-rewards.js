@@ -486,6 +486,7 @@ export function claimReferralRewards(storage, { telegramId, now = Date.now() } =
     storage.sql.exec("INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at", user, JSON.stringify(profile), now);
     storage.sql.exec("INSERT INTO economy_transactions (id,telegram_id,kind,currency,amount,balance_after,created_at,details_json) VALUES (?,?,?,?,?,?,?,?)", crypto.randomUUID(), user, "referral_claim", "coins", coins, nextCoins, now, JSON.stringify({ rewardCount: rows.length }));
   }
+  let meteorDebtRepaid = 0;
   if (meteors > 0) {
     const walletRow = storage.sql.exec("SELECT balance FROM meteor_wallets WHERE telegram_id=?", user).toArray()[0];
     const nextWallet = readNonNegativeInteger(walletRow?.balance) + meteors;
@@ -495,11 +496,19 @@ export function claimReferralRewards(storage, { telegramId, now = Date.now() } =
     storage.sql.exec("INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)", claimId, user, "referral_claim", meteors, nextWallet, "completed", "referral_claim", claimId, now, JSON.stringify({ rewardCount: rows.length }));
     const debtRecovery = collectReferralDebtFromIncomingCredit(storage, { telegramId:user, amount:meteors, sourceId:claimId, sourceType:"referral_bonus", now });
     if (!debtRecovery) throw new Error("Unable to settle referral claim debt");
+    meteorDebtRepaid = readNonNegativeInteger(debtRecovery.withheld);
   }
+  let debtRemaining = meteorDebtRepaid;
   for (const row of rows) {
     let details = {}; try { details=JSON.parse(row.details_json || "{}"); } catch {}
     details.pending = false;
     details.claimedAt = now;
+    if (row.currency === "meteors") {
+      const amount = readPositiveInteger(row.amount);
+      details.debtRepaid = Math.min(amount, debtRemaining);
+      details.credited = amount - details.debtRepaid;
+      debtRemaining -= details.debtRepaid;
+    }
     storage.sql.exec("UPDATE referral_rewards SET details_json=? WHERE id=?", JSON.stringify(details), row.reward_id);
   }
   storage.sql.exec("UPDATE referral_pending_rewards SET claimed_at=? WHERE telegram_id=? AND claimed_at=0 AND cancelled_at=0", now, user);
