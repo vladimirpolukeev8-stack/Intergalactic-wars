@@ -8,7 +8,6 @@ import {
   refundMeteorPayment,
 } from "../src/meteor-stars-orders.js";
 import { findMeteorPack } from "../src/meteor-stars-packs.js";
-import { claimReferralRewards } from "../src/referral-rewards.js";
 
 class SqliteDurableObjectStorage {
   constructor() {
@@ -149,9 +148,13 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   assert.equal(firstSettlement.ok, true);
   assert.equal(firstSettlement.referralReward.bonus, 5);
   assert.equal(firstSettlement.referralReward.pending, true);
-  const firstClaim = storage.transactionSync(() => claimReferralRewards(storage, { telegramId: inviterId }));
-  assert.deepEqual(firstClaim, { claimed: true, coins: 3000, meteors: 5 });
-  assert.deepEqual(storage.transactionSync(() => claimReferralRewards(storage, { telegramId: inviterId })), { claimed: false, coins: 0, meteors: 0 });
+  const claimRequest = () => accountStore.fetch(new Request("https://account.internal/social/referrals/claim", { method: "POST", headers: { authorization: "Bearer " + inviter.token } }));
+  const firstClaimResponse = await claimRequest();
+  assert.equal(firstClaimResponse.status, 200);
+  assert.deepEqual(await firstClaimResponse.json(), { claimed: true, coins: 3000, meteors: 5 });
+  const repeatedClaimResponse = await claimRequest();
+  assert.equal(repeatedClaimResponse.status, 200);
+  assert.deepEqual(await repeatedClaimResponse.json(), { claimed: false, coins: 0, meteors: 0 });
 
   // Simulate the inviter spending the complete referral bonus before refund.
   storage.sql.exec(
@@ -242,7 +245,8 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   });
   assert.equal(secondSettlement.referralReward.bonus, 10);
   assert.equal(secondSettlement.referralReward.pending, true);
-  const secondClaim = storage.transactionSync(() => claimReferralRewards(storage, { telegramId: inviterId }));
+  const secondClaimResponse = await claimRequest();
+  const secondClaim = await secondClaimResponse.json();
   assert.deepEqual(secondClaim, { claimed: true, coins: 3000, meteors: 10 });
   assert.equal(Number(storage.sql.exec("SELECT balance FROM meteor_wallets WHERE telegram_id=?", inviterId).toArray()[0].balance), 5);
 
@@ -287,7 +291,8 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   });
   assert.equal(thirdSettlement.referralReward.bonus, 10);
   assert.equal(thirdSettlement.referralReward.pending, true);
-  const thirdClaim = storage.transactionSync(() => claimReferralRewards(storage, { telegramId: inviterId }));
+  const thirdClaimResponse = await claimRequest();
+  const thirdClaim = await thirdClaimResponse.json();
   assert.deepEqual(thirdClaim, { claimed: true, coins: 3000, meteors: 10 });
 
   const inviterWallet = storage.sql.exec(
