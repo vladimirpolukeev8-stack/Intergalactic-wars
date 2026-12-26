@@ -351,7 +351,7 @@ export function rewardReferralMeteorPurchase(storage, { referredId, orderId, met
   ).toArray()[0];
   if (prior) return { duplicate: true, referrerId: referrer, bonus: 0, credited: 0 };
 
-  const bonus = Math.floor(purchasedMeteors / 2);
+  const bonus = Math.floor(purchasedMeteors * 0.10);
   if (bonus <= 0) return null;
 
   const debtRow = storage.sql.exec(
