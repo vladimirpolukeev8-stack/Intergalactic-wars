@@ -40,6 +40,7 @@ function createCodeCandidate() {
 }
 
 export function ensureReferralCode(storage, telegramId, now = Date.now()) {
+  initializeReferralStorage(storage);
   requireStorage(storage);
   const id = String(telegramId ?? "");
   if (!TELEGRAM_ID_RE.test(id) || !Number.isSafeInteger(now) || now <= 0) {
@@ -72,6 +73,7 @@ export function ensureReferralCode(storage, telegramId, now = Date.now()) {
  * updated, even if a later launch carries another start_param.
  */
 export function createReferralAttribution(storage, { referredId, referralCode, now = Date.now() } = {}) {
+  initializeReferralStorage(storage);
   requireStorage(storage);
   const referred = String(referredId ?? "");
   const code = String(referralCode ?? "");
@@ -111,6 +113,7 @@ export function createReferralAttribution(storage, { referredId, referralCode, n
  * exactly-once; the profile is updated in that same transaction.
  */
 export function grantReferralRegistrationCoins(storage, { referredId, now = Date.now() } = {}) {
+  initializeReferralStorage(storage);
   requireStorage(storage);
   const referred = String(referredId ?? "");
   if (!TELEGRAM_ID_RE.test(referred) || !Number.isSafeInteger(now) || now <= 0) return null;
@@ -460,6 +463,7 @@ export function refundReferralMeteorPurchase(storage, { orderId, now = Date.now(
 
 /** Atomically claim all queued referral rewards. Caller must use transactionSync. */
 export function claimReferralRewards(storage, { telegramId, now = Date.now() } = {}) {
+  initializeReferralStorage(storage);
   requireStorage(storage);
   const user = String(telegramId ?? "");
   if (!TELEGRAM_ID_RE.test(user) || !Number.isSafeInteger(now) || now <= 0) return null;
