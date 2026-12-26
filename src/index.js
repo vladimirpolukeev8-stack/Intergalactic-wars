@@ -1696,20 +1696,13 @@ export class AccountStore {
           const allTimeMatches = row.ledger_matches !== null && row.ledger_matches !== undefined
             ? Math.max(Math.max(0, Number(row.ledger_matches) || 0), totalModeMatches)
             : Math.max(Math.max(0, Number(profile.onlineMatches) || 0), totalModeMatches, clearedCount);
-          const team = Array.isArray(profile.team) ? profile.team : [];
-          const primaryCharId = team.find((x) => typeof x === "string" && x) || "";
           const heroStats = profile.heroStats && typeof profile.heroStats === "object" ? profile.heroStats : {};
-          let characterId = primaryCharId;
-          let heroObj = characterId && heroStats[characterId] && typeof heroStats[characterId] === "object" ? heroStats[characterId] : null;
-          if (!heroObj || (!Number(heroObj.wins) && !Number(heroObj.matches))) {
-            const bestHero = Object.entries(heroStats)
-              .filter(([, hs]) => hs && typeof hs === "object")
-              .sort((a, b) => (Number(b[1].wins) || 0) - (Number(a[1].wins) || 0) || (Number(b[1].mmr) || 0) - (Number(a[1].mmr) || 0) || (Number(b[1].matches) || 0) - (Number(a[1].matches) || 0))[0];
-            if (bestHero) {
-              characterId = bestHero[0];
-              heroObj = bestHero[1];
-            }
-          }
+          // Best character across the whole roster (not the currently selected main).
+          const bestHero = Object.entries(heroStats)
+            .filter(([, hs]) => hs && typeof hs === "object")
+            .sort((x, y) => (Number(y[1].mmr) || 0) - (Number(x[1].mmr) || 0) || (Number(y[1].wins) || 0) - (Number(x[1].wins) || 0) || (Number(y[1].matches) || 0) - (Number(x[1].matches) || 0) || String(x[0]).localeCompare(String(y[0])))[0];
+          const characterId = bestHero ? bestHero[0] : "";
+          const heroObj = bestHero ? bestHero[1] : null;
           const charWins = Math.max(0, Number(heroObj?.wins) || 0);
           const charMatches = Math.max(0, Number(heroObj?.matches) || 0);
           const charMmr = Math.max(0, Number(heroObj?.mmr) || 0);
@@ -1732,7 +1725,7 @@ export class AccountStore {
           .slice(0, 5000)
           .map((x, i) => ({ place: i + 1, player: x.player, rating: x.rating, wins: x.wins, matches: x.matches }));
         const charBoard = players.slice()
-          .sort((a, b) => b.charWins - a.charWins || b.characterMmr - a.characterMmr || b.charMatches - a.charMatches || b.rating - a.rating || a.player.id.localeCompare(b.player.id))
+          .sort((a, b) => b.characterMmr - a.characterMmr || b.charWins - a.charWins || b.charMatches - a.charMatches || b.rating - a.rating || a.player.id.localeCompare(b.player.id))
           .slice(0, 5000)
           .map((x, i) => ({ place: i + 1, player: x.player, characterId: x.characterId, characterMmr: x.characterMmr, wins: x.charWins, matches: x.charMatches, rating: x.rating }));
         const hoursBoard = players.slice()

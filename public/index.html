@@ -3924,12 +3924,35 @@ var SND = (() => {
     const make = (url) => {
       const audio = new Audio(url);
       audio.loop = true;
-      audio.preload = "none";
-      const source = ctx.createMediaElementSource(audio);
-      const gain = ctx.createGain();
-      gain.gain.value = 0;
-      source.connect(gain);
-      gain.connect(musF);
+      audio.preload = "auto";
+      const IS_ANDROID = /Android/i.test(navigator.userAgent || "");
+      let gain;
+      if (IS_ANDROID) {
+        let timer = 0;
+        const clamp = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+        audio.volume = 0;
+        gain = { gain: {
+          set value(v) { audio.volume = clamp(v); },
+          get value() { return audio.volume; },
+          cancelScheduledValues() { clearInterval(timer); },
+          setValueAtTime(v) { clearInterval(timer); audio.volume = clamp(v); },
+          setTargetAtTime(v, _t, tc) {
+            clearInterval(timer);
+            const target = clamp(v), k = Math.min(1, 0.1 / Math.max(tc || 0.1, 0.02));
+            timer = setInterval(() => {
+              const diff = target - audio.volume;
+              if (Math.abs(diff) < 0.01) { audio.volume = target; clearInterval(timer); return; }
+              audio.volume = clamp(audio.volume + diff * k);
+            }, 60);
+          }
+        } };
+      } else {
+        const source = ctx.createMediaElementSource(audio);
+        gain = ctx.createGain();
+        gain.gain.value = 0;
+        source.connect(gain);
+        gain.connect(musF);
+      }
       const item = { audio, gain, failed: false, fallback: null };
       audio.addEventListener("error", () => {
         item.failed = true;
@@ -3967,6 +3990,7 @@ var SND = (() => {
       return;
     }
     item.fallback = fallback;
+    try { Object.values(fileTracks).forEach((x) => { if (x.audio.preload !== "auto") x.audio.preload = "auto"; }); if (item.audio.readyState === 0) item.audio.load(); } catch (e) {}
     if (fileActive === item && !item.audio.paused) {
       filePending = null;
       want = null;
@@ -4013,7 +4037,7 @@ var SND = (() => {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       try {
-        ctx = new AC({ latencyHint: "interactive" });
+        ctx = new AC({ latencyHint: "playback" });
       } catch (e) {
         ctx = new AC();
       }
@@ -10673,7 +10697,7 @@ async function openPlayerProfile(target) {
     const d = await socialRequest("/players/profile", { target: String(target) }), p = d.profile || {}, r = rankForRating(d.rating);
     const modes = ["ranked", "team", "survival", "royale", "raid", "tournament"];
     const labels = { ranked: "Рейтинговые бои", team: "Командные бои", survival: "Выживание", royale: "Королевская битва", raid: "Рейды", tournament: "Турниры" };
-    const fav = Object.entries(p.heroStats || {}).sort((a, b) => (Number(b[1]?.matches) || 0) - (Number(a[1]?.matches) || 0))[0];
+    const fav = Object.entries(p.heroStats || {}).sort((a, b) => (Number(b[1]?.mmr) || 0) - (Number(a[1]?.mmr) || 0) || (Number(b[1]?.wins) || 0) - (Number(a[1]?.wins) || 0) || (Number(b[1]?.matches) || 0) - (Number(a[1]?.matches) || 0))[0];
     const favDef = fav && byId(fav[0]), favStats = fav ? fav[1] : {};
     const active = (p.unlockedTitles || []).find((t) => t.id === p.activeTitle);
     const rows = modes.map((k) => {
@@ -19954,10 +19978,10 @@ async function renderTop() {
       emptyHtml: '<div class="socialEmpty">Пока нет данных для этого рейтинга.</div>',
       renderItem: (x) => {
         const p = x.player || {}, self = String(p.id) === String(window.__igwAccount?.id || ""), tag = self ? "div" : "button", click = self ? "" : ' data-player-profile="' + socialEsc(p.id) + '"';
-        const val = topBoard === "mmr" ? (Number(x.rating) || 0) + " MMR" : topBoard === "character" ? (Number(x.wins) || 0) + " побед" : Math.floor((Number(x.seconds) || 0) / 3600) + " ч " + Math.floor((Number(x.seconds) || 0) % 3600 / 60) + " м";
+        const val = topBoard === "mmr" ? (Number(x.rating) || 0) + " MMR" : topBoard === "character" ? (Number(x.characterMmr) || 0) + " MMR" : Math.floor((Number(x.seconds) || 0) / 3600) + " ч " + Math.floor((Number(x.seconds) || 0) % 3600 / 60) + " м";
         let detail = "";
         if (topBoard === "mmr") detail = rankForRating(x.rating).name + " · " + Number(x.wins || 0) + " побед";
-        else if (topBoard === "character") detail = (byId(x.characterId)?.name || x.characterName || "Персонаж") + " · " + Number(x.matches || 0) + " боёв";
+        else if (topBoard === "character") detail = (byId(x.characterId)?.name || x.characterName || "Персонаж") + " · " + Number(x.wins || 0) + " побед · " + Number(x.matches || 0) + " боёв";
         else detail = Number(x.matches || 0) + " матчей · " + Number(x.wins || 0) + " побед";
         detail = "УР. " + (Number(p.level) || 1) + " · " + detail;
         const avatar = topBoard === "character" && x.characterId && byId(x.characterId) ? '<div class="socialAvatar ' + profileFrameClass(p.frameId) + '"><img loading="lazy" data-pid="' + socialEsc(x.characterId) + '" src="' + socialEsc(PORTRAIT[x.characterId] || BLANK) + '" alt=""></div>' : '<div class="socialAvatar ' + profileFrameClass(p.frameId) + '">' + (p.photoUrl ? '<img src="' + socialEsc(p.photoUrl) + '" alt="">' : "✦") + "</div>";
@@ -20001,7 +20025,7 @@ function renderProfileFrames() {
 function renderProfile() {
   const state = playerStore.state;
   const acc = window.__igwAccount || {}, accountLevel = accountLevelData(), rank = rankForRating(state.rating);
-  const fav = Object.entries(state.heroStats || {}).sort((a, b) => (b[1].matches || 0) - (a[1].matches || 0))[0];
+  const fav = Object.entries(state.heroStats || {}).sort((a, b) => (Number(b[1]?.mmr) || 0) - (Number(a[1]?.mmr) || 0) || (Number(b[1]?.wins) || 0) - (Number(a[1]?.wins) || 0) || (Number(b[1]?.matches) || 0) - (Number(a[1]?.matches) || 0))[0];
   const favDef = fav && byId(fav[0]), favStats = fav ? fav[1] : { matches: 0, wins: 0 };
   const winRate = state.onlineMatches ? Math.round(state.onlineWins / state.onlineMatches * 100) : 0;
   const history = (state.matchHistory || []).filter((m) => m.type !== "stage").slice(0, 30);
@@ -20095,8 +20119,8 @@ function meteorPackCards(packs, paymentsEnabled) {
   }).join("");
 }
 var DEFAULT_METEOR_SUB_PLANS = [
-  { planId: "weekly_pass", name: "Звёздный Пропуск · 7 дней", days: 7, costMeteors: 75, instantCoins: 300, instantCrystals: 20, dailyCoins: 150, dailyCrystals: 15 },
-  { planId: "monthly_pass", name: "Галактический Премиум · 30 дней", days: 30, costMeteors: 250, instantCoins: 1000, instantCrystals: 75, dailyCoins: 200, dailyCrystals: 20 }
+  { planId: "weekly_pass", name: "Звёздный Пропуск · 7 дней", days: 7, costMeteors: 75, instantCoins: 2000, instantCrystals: 500, dailyCoins: 500, dailyCrystals: 125, dailyMeteors: 10 },
+  { planId: "monthly_pass", name: "Галактический Премиум · 30 дней", days: 30, costMeteors: 250, instantCoins: 8000, instantCrystals: 2000, dailyCoins: 1000, dailyCrystals: 500, dailyMeteors: 10 }
 ];
 function getLocalMeteorDemo() {
   if (!window.__igwLocalMeteors) {
@@ -20139,12 +20163,12 @@ function renderMeteorSubscriptionsMarkup(subs, balance, isAuthedOrLocal) {
       : '<span class="tag">НЕ АКТИВНА</span>';
     const claimBtn = active
       ? (canClaim
-        ? '<button class="btn primary" type="button" data-sub-claim="' + socialEsc(sub.planId) + '" style="width:100%;margin-top:8px">ЗАБРАТЬ ДЕНЬ ' + (Number(sub.daysClaimed || 0) + 1) + ': +' + Number(sub.dailyCoins).toLocaleString("ru-RU") + ' М · +' + Number(sub.dailyCrystals) + ' К</button>'
+        ? '<button class="btn primary" type="button" data-sub-claim="' + socialEsc(sub.planId) + '" style="width:100%;margin-top:8px">ЗАБРАТЬ ДЕНЬ ' + (Number(sub.daysClaimed || 0) + 1) + ': +' + Number(sub.dailyCoins).toLocaleString("ru-RU") + ' М · +' + Number(sub.dailyCrystals) + ' К · +' + Number(sub.dailyMeteors || 0) + ' ☄</button>'
         : '<button class="btn" type="button" disabled style="width:100%;margin-top:8px;opacity:.75">СЕГОДНЯШНЯЯ НАГРАДА ПОЛУЧЕНА</button>')
       : "";
     const buyText = active ? ("ПРОДЛИТЬ (+" + sub.days + " ДН.) · " + sub.costMeteors + " ☄️") : ("ОФОРМИТЬ ЗА " + sub.costMeteors + " ☄️");
     const buyDisabled = !isAuthedOrLocal || (Number.isFinite(Number(balance)) && Number(balance) < Number(sub.costMeteors));
-    return '<div class="card glass meteorSubCard ' + (active ? "is-active" : "") + '"><div class="meteorSubTop"><b>' + socialEsc(sub.name) + '</b>' + statusBadge + '</div><div class="meteorSubRewards"><div><span>Сразу при покупке:</span><b>+' + Number(sub.instantCoins).toLocaleString("ru-RU") + ' монет · +' + Number(sub.instantCrystals) + ' кристаллов</b></div><div><span>Ежедневно (' + sub.days + ' дн.):</span><b style="color:#FFB830">+' + Number(sub.dailyCoins).toLocaleString("ru-RU") + ' монет · +' + Number(sub.dailyCrystals) + ' кристаллов / день</b></div></div>' + (active ? '<div class="taskMeta" style="margin-top:8px"><span>Забрано наград</span><b>' + Number(sub.daysClaimed || 0) + ' / ' + Number(sub.daysTotal || sub.days) + '</b></div><div class="taskBar"><i style="width:' + pct + '%"></i></div>' : "") + claimBtn + '<button class="btn ' + (active ? "" : "primary") + '" type="button" data-sub-buy="' + socialEsc(sub.planId) + '" style="width:100%;margin-top:8px"' + (buyDisabled ? " disabled" : "") + '>' + buyText + '</button></div>';
+    return '<div class="card glass meteorSubCard ' + (active ? "is-active" : "") + '"><div class="meteorSubTop"><b>' + socialEsc(sub.name) + '</b>' + statusBadge + '</div><div class="meteorSubRewards"><div><span>Сразу при покупке:</span><b>+' + Number(sub.instantCoins).toLocaleString("ru-RU") + ' монет · +' + Number(sub.instantCrystals) + ' кристаллов</b></div><div><span>Ежедневно (' + sub.days + ' дн.):</span><b style="color:#FFB830">+' + Number(sub.dailyCoins).toLocaleString("ru-RU") + ' монет · +' + Number(sub.dailyCrystals) + ' кристаллов · +' + Number(sub.dailyMeteors || 0) + ' метеоров / день</b></div></div>' + (active ? '<div class="taskMeta" style="margin-top:8px"><span>Забрано наград</span><b>' + Number(sub.daysClaimed || 0) + ' / ' + Number(sub.daysTotal || sub.days) + '</b></div><div class="taskBar"><i style="width:' + pct + '%"></i></div>' : "") + claimBtn + '<button class="btn ' + (active ? "" : "primary") + '" type="button" data-sub-buy="' + socialEsc(sub.planId) + '" style="width:100%;margin-top:8px"' + (buyDisabled ? " disabled" : "") + '>' + buyText + '</button></div>';
   }).join("");
   return '<div class="taskSection" style="margin-top:0">ЕЖЕДНЕВНЫЕ ПОДПИСКИ ЗА МЕТЕОРЫ</div><div class="meteorSubGrid">' + cards + '</div>';
 }
@@ -20210,9 +20234,10 @@ async function claimMeteorSubscriptionClient(planId, button) {
       d.subs[planId].lastClaimDay = today;
       playerStore.state.coins += target.dailyCoins;
       playerStore.state.crystals += target.dailyCrystals;
+      d.balance = (Number(d.balance) || 0) + (Number(target.dailyMeteors) || 0);
       save(); renderCur();
       SND.sfx("reward");
-      say2("ПОЛУЧЕНО: +" + target.dailyCoins + " МОНЕТ · +" + target.dailyCrystals + " КРИСТАЛЛОВ");
+      say2("ПОЛУЧЕНО: +" + target.dailyCoins + " МОНЕТ · +" + target.dailyCrystals + " КРИСТАЛЛОВ · +" + (Number(target.dailyMeteors) || 0) + " МЕТЕОРОВ");
       refreshMeteorWallet();
       return;
     }
@@ -20231,7 +20256,7 @@ async function claimMeteorSubscriptionClient(planId, button) {
       renderCur();
     }
     SND.sfx("reward");
-    say2("НАГРАДА ДНЯ: +" + Number(data.coinsAdded || 0) + " МОНЕТ · +" + Number(data.crystalsAdded || 0) + " КРИСТАЛЛОВ");
+    say2("НАГРАДА ДНЯ: +" + Number(data.coinsAdded || 0) + " МОНЕТ · +" + Number(data.crystalsAdded || 0) + " КРИСТАЛЛОВ · +" + Number(data.meteorsAdded || 0) + " МЕТЕОРОВ");
     refreshMeteorWallet();
   } catch (err) {
     say2(err.message || "ОШИБКА ПОЛУЧЕНИЯ НАГРАДЫ");

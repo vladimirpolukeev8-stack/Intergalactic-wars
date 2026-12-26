@@ -16,20 +16,22 @@ export const METEOR_SUBSCRIPTION_PLANS = Object.freeze({
     name: "Звёздный Пропуск · 7 дней",
     days: 7,
     costMeteors: 75,
-    instantCoins: 300,
-    instantCrystals: 20,
-    dailyCoins: 150,
-    dailyCrystals: 15,
+    instantCoins: 2000,
+    instantCrystals: 500,
+    dailyCoins: 500,
+    dailyCrystals: 125,
+    dailyMeteors: 10,
   }),
   monthly_pass: Object.freeze({
     id: "monthly_pass",
     name: "Галактический Премиум · 30 дней",
     days: 30,
     costMeteors: 250,
-    instantCoins: 1000,
-    instantCrystals: 75,
-    dailyCoins: 200,
-    dailyCrystals: 20,
+    instantCoins: 8000,
+    instantCrystals: 2000,
+    dailyCoins: 1000,
+    dailyCrystals: 500,
+    dailyMeteors: 10,
   }),
 });
 
@@ -149,6 +151,7 @@ export function readMeteorSubscriptionsSnapshot(storage, telegramId, now = Date.
       instantCrystals: plan.instantCrystals,
       dailyCoins: plan.dailyCoins,
       dailyCrystals: plan.dailyCrystals,
+      dailyMeteors: plan.dailyMeteors,
       active,
       canClaimToday,
       claimedToday: active && lastClaimDay === today,
@@ -290,6 +293,7 @@ export function claimMeteorSubscriptionDaily(storage, { telegramId, planId = "",
 
     let coinsAdded = 0;
     let crystalsAdded = 0;
+    let meteorsAdded = 0;
     const claimedPlans = [];
 
     for (const row of rows) {
@@ -306,12 +310,14 @@ export function claimMeteorSubscriptionDaily(storage, { telegramId, planId = "",
       );
       coinsAdded += plan.dailyCoins;
       crystalsAdded += plan.dailyCrystals;
+      meteorsAdded += plan.dailyMeteors;
       claimedPlans.push({
         planId: id,
         day: nextClaimed,
         daysTotal: Math.max(0, Math.floor(Number(row.days_total) || 0)),
         coins: plan.dailyCoins,
         crystals: plan.dailyCrystals,
+        meteors: plan.dailyMeteors,
       });
     }
 
@@ -334,6 +340,17 @@ export function claimMeteorSubscriptionDaily(storage, { telegramId, planId = "",
         recordEconomy("meteor_subscription_daily", "crystals", crystalsAdded, profile.crystals, { today, plans: claimedPlans });
       }
     }
+    let balance = readWalletBalance(storage, userId, now);
+    if (meteorsAdded > 0) {
+      balance += meteorsAdded;
+      storage.sql.exec("UPDATE meteor_wallets SET balance=?,updated_at=? WHERE telegram_id=?", balance, now, userId);
+      const txId = crypto.randomUUID();
+      storage.sql.exec(
+        "INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        txId, userId, "subscription_daily", meteorsAdded, balance, "completed",
+        "meteor_subscription", txId, now, JSON.stringify({ today, plans: claimedPlans })
+      );
+    }
     storage.sql.exec(
       "UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?",
       JSON.stringify(profile), now, userId
@@ -342,6 +359,8 @@ export function claimMeteorSubscriptionDaily(storage, { telegramId, planId = "",
     return {
       ok: true,
       status: 200,
+      meteorsAdded,
+      balance,
       coinsAdded,
       crystalsAdded,
       claimedPlans,
