@@ -25,7 +25,11 @@ export function initializeReferralStorage(storage) {
     "UNIQUE(reward_type,source_id));" +
     "CREATE INDEX IF NOT EXISTS referral_rewards_referrer_idx ON referral_rewards(referrer_id,created_at DESC);" +
     "CREATE TABLE IF NOT EXISTS referral_meteor_debts (" +
-    "telegram_id TEXT PRIMARY KEY, balance INTEGER NOT NULL CHECK(balance >= 0), updated_at INTEGER NOT NULL);"
+    "telegram_id TEXT PRIMARY KEY, balance INTEGER NOT NULL CHECK(balance >= 0), updated_at INTEGER NOT NULL);" +
+    "CREATE TABLE IF NOT EXISTS referral_pending_rewards (" +
+    "id TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, reward_id TEXT NOT NULL UNIQUE, currency TEXT NOT NULL, " +
+    "amount INTEGER NOT NULL CHECK(amount > 0), created_at INTEGER NOT NULL, claimed_at INTEGER NOT NULL DEFAULT 0, cancelled_at INTEGER NOT NULL DEFAULT 0);" +
+    "CREATE INDEX IF NOT EXISTS referral_pending_owner_idx ON referral_pending_rewards(telegram_id,claimed_at,cancelled_at);"
   );
 }
 
@@ -124,37 +128,17 @@ export function grantReferralRegistrationCoins(storage, { referredId, now = Date
   ).toArray()[0];
   if (prior) return { duplicate: true, referrerId: referrer, coins: 0 };
 
-  const profileRow = storage.sql.exec(
-    "SELECT data_json FROM profiles WHERE telegram_id=?",
-    referrer
-  ).toArray()[0];
-  let profile = { coins: 0 };
-  try {
-    const parsed = JSON.parse(profileRow?.data_json || "null");
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) profile = parsed;
-  } catch {}
-  const currentCoins = Math.max(0, Math.floor(Number(profile.coins) || 0));
-  const nextCoins = currentCoins + REFERRAL_REGISTRATION_COINS;
-  if (!Number.isSafeInteger(nextCoins)) throw new RangeError("Referral coin balance overflow");
-  profile.coins = nextCoins;
-
-  const details = { referredId: referred, referrerId: referrer };
+  const details = { referredId: referred, referrerId: referrer, pending: true };
+  const rewardId = crypto.randomUUID();
   storage.sql.exec(
     "INSERT INTO referral_rewards (id,referrer_id,referred_id,reward_type,source_id,currency,amount,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?)",
-    crypto.randomUUID(), referrer, referred, "registration_coins", referred,
-    "coins", REFERRAL_REGISTRATION_COINS, now, JSON.stringify(details)
+    rewardId, referrer, referred, "registration_coins", referred, "coins", REFERRAL_REGISTRATION_COINS, now, JSON.stringify(details)
   );
   storage.sql.exec(
-    "INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) " +
-    "ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at",
-    referrer, JSON.stringify(profile), now
+    "INSERT INTO referral_pending_rewards (id,telegram_id,reward_id,currency,amount,created_at) VALUES (?,?,?,?,?,?)",
+    crypto.randomUUID(), referrer, rewardId, "coins", REFERRAL_REGISTRATION_COINS, now
   );
-  storage.sql.exec(
-    "INSERT INTO economy_transactions (id,telegram_id,kind,currency,amount,balance_after,created_at,details_json) VALUES (?,?,?,?,?,?,?,?)",
-    crypto.randomUUID(), referrer, "referral_registration", "coins",
-    REFERRAL_REGISTRATION_COINS, nextCoins, now, JSON.stringify(details)
-  );
-  return { duplicate: false, referrerId: referrer, coins: REFERRAL_REGISTRATION_COINS, balance: nextCoins };
+  return { duplicate: false, referrerId: referrer, coins: REFERRAL_REGISTRATION_COINS, pending: true };
 }
 
 function readPositiveInteger(value) {
