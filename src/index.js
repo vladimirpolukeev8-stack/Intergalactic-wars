@@ -27,7 +27,7 @@ import {
   meteorBalanceWriteoffStatus,
 } from "./meteor-balance-writeoff.js";
 import { ensureReferralCode, createReferralAttribution, grantReferralRegistrationCoins, claimReferralRewards } from "./referral-rewards.js";
-import { getPromoDefinition } from "./promo-codes.js";
+import { getPromoDefinition, isPromoEligible } from "./promo-codes.js";
 import {
   CLAN_BASE_MEMBER_LIMIT,
   CLAN_CAPACITY_PACKS,
@@ -2207,6 +2207,12 @@ export class AccountStore {
         return Response.json({ error: messages[lookup.reason] || "Промокод недоступен", code: lookup.reason }, { status: lookup.reason === "not_found" ? 404 : 400 });
       }
       const { code, definition } = lookup;
+      if (definition.allowedTelegramUsernames !== undefined) {
+        const account = this.ctx.storage.sql.exec("SELECT username FROM users WHERE telegram_id=?", session.telegram_id).toArray()[0];
+        if (!isPromoEligible(definition, account?.username)) {
+          return Response.json({ error: "Этот промокод предназначен для другого аккаунта", code: "not_eligible" }, { status: 403 });
+        }
+      }
       const rewards = definition.rewards && typeof definition.rewards === "object" && !Array.isArray(definition.rewards) ? definition.rewards : {};
       const allowedKeys = ["coins", "crystals", "meteors", "accountXp", "characterId"];
       if (Object.keys(rewards).some(key => !allowedKeys.includes(key)) || !Object.keys(rewards).length ||
