@@ -24,10 +24,10 @@ test("the public auth route forwards the verified start_param, not a request-bod
 
 test("registration rewards are retried idempotently for an existing attribution", () => {
   const start = source.indexOf('url.pathname === "/session/create"');
-  const end = source.indexOf("if (url.pathname.startsWith(\"/social\"))", start);
+  const end = source.indexOf('if (url.pathname.startsWith("/social"))', start);
   const route = source.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(route, /createReferralAttribution/);
-  assert.match(route, /grantReferralRegistrationCoins\\(this\\.ctx\\.storage, \\{ referredId: String\\(user\\.id\\), now \\}\\)/);
-  assert.match(route, /if \\(!existing && startParam\\)[\\s\\S]*?\\}\\s*grantReferralRegistrationCoins/);
+  assert.match(route, /grantReferralRegistrationCoins\(this\.ctx\.storage, \{ referredId: String\(user\.id\), now \}\)/);
+  assert.match(route, /if \(!existing && startParam\)[\s\S]*?\}\s*grantReferralRegistrationCoins/);
 });
