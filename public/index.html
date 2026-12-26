@@ -3931,6 +3931,7 @@ var SND = (() => {
         let timer = 0;
         const clamp = (v) => Math.max(0, Math.min(1, Number(v) || 0));
         audio.volume = 0;
+        audio.addEventListener("pause", () => clearInterval(timer));
         gain = { gain: {
           set value(v) { audio.volume = clamp(v); },
           get value() { return audio.volume; },
@@ -3941,7 +3942,7 @@ var SND = (() => {
             const target = clamp(v), k = Math.min(1, 0.1 / Math.max(tc || 0.1, 0.02));
             timer = setInterval(() => {
               const diff = target - audio.volume;
-              if (Math.abs(diff) < 0.01) { audio.volume = target; clearInterval(timer); return; }
+              if (Math.abs(diff) < 0.01 || Math.abs(diff * k) < 1e-4) { audio.volume = target; clearInterval(timer); return; }
               audio.volume = clamp(audio.volume + diff * k);
             }, 60);
           }
@@ -4057,7 +4058,7 @@ var SND = (() => {
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       vols();
-      setInterval(tick, 40);
+      if (!SND._tickId) SND._tickId = setInterval(tick, 40);
     }
     if (ctx.state === "suspended") ctx.resume();
     if (filePending) playFileTrack(filePending.kind, filePending.fallback);
@@ -4068,10 +4069,15 @@ var SND = (() => {
     );
     document.addEventListener("visibilitychange", () => {
       if (!ctx) return;
-      if (document.hidden) ctx.suspend();
-      else ctx.resume().then(() => {
-        nextT = Math.max(nextT, ctx.currentTime + 0.05);
-      });
+      if (document.hidden) {
+        if (SND._tickId) { clearInterval(SND._tickId); SND._tickId = 0; }
+        ctx.suspend();
+      } else {
+        if (!SND._tickId) SND._tickId = setInterval(tick, 40);
+        ctx.resume().then(() => {
+          nextT = Math.max(nextT, ctx.currentTime + 0.05);
+        });
+      }
     });
   }
   function tone(f, t, dur, type, vol, out, f2, att) {
@@ -4884,7 +4890,11 @@ function loadState(maxStage = 1e3) {
   let parsed = null;
   try {
     const raw = localStorage.getItem("igw4");
-    if (raw) parsed = JSON.parse(raw);
+    if (raw) {
+      try { parsed = JSON.parse(raw); } catch (parseErr) {
+        try { localStorage.setItem("igw4_corrupt_backup", raw); } catch {}
+      }
+    }
   } catch (e) {
   }
   playerStore.state = normalizeState(parsed, maxStage);
@@ -9173,7 +9183,7 @@ async function cloudProfileFrame(action, frameId) {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
     body: JSON.stringify({ action, frameId })
-  });
+  }).catch(() => { throw new Error("Нет связи с сервером · проверь интернет"); });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.ok || !data.profile) throw new Error(data.error || "Сервер отклонил действие с рамкой");
   playerStore.state = normalizeState(data.profile, MAX_STAGE);
@@ -9187,7 +9197,7 @@ async function cloudOpenSkinCrate() {
   const response = await fetch(CLOUD_API + "/api/economy/open-skin-crate", {
     method: "POST",
     headers: { authorization: "Bearer " + cloudStore.token }
-  });
+  }).catch(() => { throw new Error("Нет связи с сервером · проверь интернет"); });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.ok || !data.profile || !data.skinId) throw new Error(data.error || "Сервер отклонил открытие ящика");
   playerStore.state = normalizeState(data.profile, MAX_STAGE);
@@ -9202,7 +9212,7 @@ async function cloudEquipSkin(skinId) {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
     body: JSON.stringify({ skinId })
-  });
+  }).catch(() => { throw new Error("Нет связи с сервером · проверь интернет"); });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.ok || !data.profile) throw new Error(data.error || "Сервер отклонил выбор облика");
   playerStore.state = normalizeState(data.profile, MAX_STAGE);
@@ -9217,7 +9227,7 @@ async function cloudOpenCharacterCrate(count) {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
     body: JSON.stringify({ count })
-  });
+  }).catch(() => { throw new Error("Нет связи с сервером · проверь интернет"); });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.ok || !data.profile || !Array.isArray(data.rewards)) throw new Error(data.error || "Сервер отклонил открытие ящика");
   playerStore.state = normalizeState(data.profile, MAX_STAGE);
@@ -9232,7 +9242,7 @@ async function cloudHeroUpgrade(action, id, key) {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
     body: JSON.stringify({ action, heroId: id, key })
-  });
+  }).catch(() => { throw new Error("Нет связи с сервером · проверь интернет"); });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.ok || !data.profile) {
     const error = new Error(data.error || "Сервер отклонил операцию");
@@ -9607,6 +9617,7 @@ async function refreshCloudProfileSnapshot() {
 function syncBattleProgression(payload) {
   if (!cloudStore.token) return null;
   const run = async () => {
+    try {
     const res = await fetch(CLOUD_API + "/api/progression/battle", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
@@ -9621,6 +9632,10 @@ function syncBattleProgression(payload) {
       if (authCallbacks.onProfileUpdated) authCallbacks.onProfileUpdated(routerStore.curScreen);
     }
     return data;
+    } catch (err) {
+      console.warn("Battle progression sync failed:", err);
+      return { ok: false, error: String(err && err.message || err) };
+    }
   };
   const next = (cloudStore.battlePromise || Promise.resolve()).then(run, run).finally(() => {
     if (cloudStore.battlePromise === next) cloudStore.battlePromise = null;
@@ -12052,6 +12067,7 @@ function stopCharacterPreview() {
     detailPreviewModel = null;
   }
   if (detailPreviewRenderer) {
+    try { detailPreviewRenderer.forceContextLoss(); } catch (e) {}
     detailPreviewRenderer.dispose();
     detailPreviewRenderer.domElement.remove();
   }
@@ -14395,6 +14411,7 @@ function releaseFxMesh(m) {
     const tk = m.userData.tk || "";
     const pool = tk ? (fxTexPools[tk] || (fxTexPools[tk] = [])) : fxPool;
     if (pool.length < FX_LIMIT) pool.push(m.material);
+    else if (!(m.material.userData && m.material.userData.shared)) m.material.dispose();
   }
   m.userData = {};
   if (fxMeshPool.length < FX_LIMIT + 40) {
@@ -15386,8 +15403,11 @@ async function connectRankedOnline(options = {}) {
     }
   }
   if (battleStore.onlineSession.ws) {
+    const oldWs = battleStore.onlineSession.ws;
+    battleStore.onlineSession.ws = null;
+    oldWs.onmessage = oldWs.onerror = oldWs.onclose = null;
     try {
-      battleStore.onlineSession.ws.close();
+      oldWs.close();
     } catch (e) {
     }
   }
@@ -15636,9 +15656,17 @@ async function connectRankedOnline(options = {}) {
     }
     if (m.type === "opponent-disconnected") handleOnlineOpponentExit("ИГРОК ОТКЛЮЧИЛСЯ", m.teamIndex);
   };
-  ws.onerror = () => say2("ОШИБКА ПОДКЛЮЧЕНИЯ К СЕРВЕРУ");
+  ws.onerror = () => { if (session.ws === ws) say2("ОШИБКА ПОДКЛЮЧЕНИЯ К СЕРВЕРУ"); };
   ws.onclose = () => {
+    if (session.ws !== ws) return;
     if (options.party && options.partyId) callbacks.onPartyQueueRelease(options.partyId);
+    if (session.active && !session.resultSubmitted) {
+      session.active = false;
+      session.ws = null;
+      (session.remoteUnits || []).forEach((u) => { if (u) u.netRemote = false; });
+      say2("СОЕДИНЕНИЕ С СЕРВЕРОМ ПОТЕРЯНО");
+      return;
+    }
     if (session.ws === ws && session.matchedPending) {
       clearOnlineStartCountdown();
       session.matchedPending = false;
@@ -16883,7 +16911,8 @@ function releaseProjectileVisual(p) {
   if (key && (!_projPool[key] || _projPool[key].length < 24)) {
     (_projPool[key] || (_projPool[key] = [])).push({ mesh: p.mesh, spinMesh: p.spinMesh, spinSpeed: p.spinSpeed, style: p.style, poolKey: key });
   } else {
-    p.mesh.traverse((o) => { if (o.isMesh && o.material) o.material.dispose(); });
+    if (p.mesh.parent) p.mesh.parent.remove(p.mesh);
+    disposeObject3D(p.mesh);
   }
 }
 function buildProjectileVisual(u, pc) {

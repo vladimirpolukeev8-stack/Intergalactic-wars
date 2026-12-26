@@ -408,7 +408,7 @@ export default {
 
     if (url.pathname === "/api/ranked/ticket" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-      const result = await accountRequest(env, "/ranked/ticket", "POST", {}, token);
+      const result = await accountRequest(env, "/social/ranked/ticket", "POST", {}, token);
       return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
 
@@ -432,18 +432,18 @@ export default {
         return Response.json({ error: "WebSocket upgrade required" }, { status: 426 });
       }
       const headers = new Headers(request.headers);
-      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode", "x-party-id", "x-party-user", "x-party-size", "x-ranked-user"]) headers.delete(key);
+      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode", "x-party-id", "x-party-user", "x-party-size", "x-ranked-user", "x-ticket-mode", "x-ticket-arena"]) headers.delete(key);
       const ticket = url.searchParams.get("ticket") || "";
       if (ticket) {
         if (!/^[A-Za-z0-9_-]{40,80}$/.test(ticket)) return Response.json({ error: "Invalid matchmaking ticket" }, { status: 401 });
         const consumed = await accountRequest(env, "/ticket/consume", "POST", { ticket });
         if (!consumed.ok) return new Response(consumed.body, { status: consumed.status, headers: JSON_HEADERS });
-        const access = await consumed.json();
+        const access = await consumed.json().catch(() => null);
         if (access?.ok && access.kind === "ranked") {
           if (!/^[0-9]{1,24}$/.test(access.userId || "") || access.mode !== "ranked_duel") return Response.json({ error: "Invalid ranked matchmaking ticket" }, { status: 401, headers: JSON_HEADERS });
           headers.set("x-ranked-user", access.userId);
-          url.searchParams.set("mode", "ranked_duel");
-          url.searchParams.set("arenaType", "ranked");
+          headers.set("x-ticket-mode", "ranked_duel");
+          headers.set("x-ticket-arena", "ranked");
         } else if (access?.ok && access.kind === "party") {
           if (!/^[0-9a-f-]{36}$/i.test(access.partyId || "") || !/^[0-9]{1,24}$/.test(access.userId || "") || !Number.isInteger(access.partySize) || access.partySize < 1 || access.partySize > 6 || !QUEUE_MODES.has(access.mode) || !ARENA_QUEUE_TYPES.has(access.arenaType)) {
             return Response.json({ error: "Invalid party matchmaking ticket" }, { status: 401, headers: JSON_HEADERS });
@@ -451,8 +451,8 @@ export default {
           headers.set("x-party-id", access.partyId);
           headers.set("x-party-user", access.userId);
           headers.set("x-party-size", String(access.partySize));
-          url.searchParams.set("mode", access.mode);
-          url.searchParams.set("arenaType", access.arenaType);
+          headers.set("x-ticket-mode", access.mode);
+          headers.set("x-ticket-arena", access.arenaType);
         } else {
           if (!access?.ok || !access.inviteId || !access.userId || !access.peerId || access.mode !== "ranked_duel") {
             return Response.json({ error: "Invalid private match ticket" }, { status: 401, headers: JSON_HEADERS });
@@ -461,11 +461,11 @@ export default {
           headers.set("x-match-user", access.userId);
           headers.set("x-match-peer", access.peerId);
           headers.set("x-match-mode", access.mode);
-          url.searchParams.set("mode", access.mode);
+          headers.set("x-ticket-mode", access.mode);
         }
       }
       const forwarded = new Request(request, { headers });
-      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode", "x-ranked-user"]) {
+      for (const key of ["x-match-invite", "x-match-user", "x-match-peer", "x-match-mode", "x-party-id", "x-party-user", "x-party-size", "x-ranked-user", "x-ticket-mode", "x-ticket-arena"]) {
         const value = headers.get(key);
         if (value) forwarded.headers.set(key, value);
         else forwarded.headers.delete(key);
@@ -498,8 +498,8 @@ export class Matchmaker {
     const url = new URL(request.url);
     const playerId = (url.searchParams.get("playerId") || "").slice(0, 80);
     let rating = Number(url.searchParams.get("rating") || 0);
-    const mode = url.searchParams.get("mode") || "ranked_duel";
-    const arenaType = url.searchParams.get("arenaType") || (mode === "boss_coop" ? "survival" : mode === "battle_royale" ? "royale" : "ranked");
+    const mode = request.headers.get("x-ticket-mode") || url.searchParams.get("mode") || "ranked_duel";
+    const arenaType = request.headers.get("x-ticket-arena") || url.searchParams.get("arenaType") || (mode === "boss_coop" ? "survival" : mode === "battle_royale" ? "royale" : "ranked");
     const inviteId = request.headers.get("x-match-invite") || "";
     const userId = request.headers.get("x-match-user") || "";
     const peerUserId = request.headers.get("x-match-peer") || "";
@@ -622,9 +622,56 @@ export class Matchmaker {
           return (aa.connectedAt || 0) - (bb.connectedAt || 0);
         });
 
-    const participants = [server, ...waiting.slice(0, teamSize - 1)];
+    let participants = [];
+    if (partyMode && partySize > 1) {
+      const sameParty = waiting.filter((s) => {
+        const d = s.deserializeAttachment() || {};
+        return d.partyId === partyId && d.userId !== partyUserId;
+      });
+      if (1 + sameParty.length >= partySize) {
+        const partyBlock = [server, ...sameParty.slice(0, partySize - 1)];
+        if (partyBlock.length === teamSize) {
+          participants = partyBlock;
+        } else {
+          const solos = waiting.filter((s) => {
+            const d = s.deserializeAttachment() || {};
+            return !d.partyId || Number(d.partySize) <= 1;
+          });
+          if (partyBlock.length + solos.length >= teamSize) {
+            participants = [...partyBlock, ...solos.slice(0, teamSize - partyBlock.length)];
+          }
+        }
+      }
+    } else {
+      const partyGroups = new Map();
+      const solos = [];
+      for (const s of waiting) {
+        const d = s.deserializeAttachment() || {};
+        if (d.partyId && Number(d.partySize) > 1) {
+          const g = partyGroups.get(d.partyId) || { size: Number(d.partySize), list: [] };
+          g.list.push(s);
+          partyGroups.set(d.partyId, g);
+        } else {
+          solos.push(s);
+        }
+      }
+      const picked = [server];
+      for (const g of partyGroups.values()) {
+        if (g.list.length >= g.size && picked.length + g.size <= teamSize) {
+          picked.push(...g.list.slice(0, g.size));
+        }
+      }
+      while (picked.length < teamSize && solos.length) picked.push(solos.shift());
+      if (picked.length === teamSize) participants = picked;
+    }
     if (participants.length === teamSize) {
       const roomId = crypto.randomUUID();
+      if (rankedMode) {
+        participants.forEach((socket) => {
+          const d0 = socket.deserializeAttachment() || {};
+          socket.serializeAttachment({ ...d0, status: "registering", roomId });
+        });
+      }
       let players = participants.map((socket) => {
         const data = socket.deserializeAttachment() || {};
         return {
@@ -744,13 +791,13 @@ export class Matchmaker {
       if (peer === socket || peer.readyState !== WebSocket.READY_STATE_OPEN) continue;
       const peerData = peer.deserializeAttachment() || {};
       if (peerData.status === "matched" && peerData.roomId === data.roomId) {
-        peer.send(JSON.stringify({
+        try { peer.send(JSON.stringify({
           type: "peer-event",
           roomId: data.roomId,
           playerId: data.playerId,
           teamIndex: data.teamIndex,
           event: packet,
-        }));
+        })); } catch {}
       }
     }
   }
@@ -771,12 +818,12 @@ export class Matchmaker {
       if (peer === socket || peer.readyState !== WebSocket.READY_STATE_OPEN) continue;
       const peerData = peer.deserializeAttachment() || {};
       if (peerData.roomId === data.roomId) {
-        peer.send(JSON.stringify({
+        try { peer.send(JSON.stringify({
           type,
           roomId: data.roomId,
           playerId: data.playerId,
           teamIndex: data.teamIndex,
-        }));
+        })); } catch {}
       }
     }
   }
@@ -1350,6 +1397,7 @@ export class AccountStore {
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
       const tokenHash = [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2, "0")).join("");
       const expiresAt = now + 30 * 24 * 60 * 60 * 1000;
+      try { this.ctx.storage.sql.exec("DELETE FROM sessions WHERE expires_at < ?", now); } catch {}
       this.ctx.storage.sql.exec("INSERT INTO sessions (token_hash, telegram_id, expires_at) VALUES (?, ?, ?)", tokenHash, String(user.id), expiresAt);
       return Response.json({ token, expiresAt, referralCode, user: { id: String(user.id), username: user.username || "", firstName: user.firstName || "", lastName: user.lastName || "", photoUrl: user.photoUrl || "", createdAt: Number(existing?.created_at || now) }, isNew: !existing });
     }
@@ -1443,7 +1491,7 @@ export class AccountStore {
         ).toArray().map(r => { let profile={}; try { profile=JSON.parse(r.data_json||"{}"); } catch {} return { ...userCard(r), ready: !!r.ready, roster:Array.isArray(profile.team)?profile.team.filter(id=>typeof id==="string").slice(0,3):[] }; });
         return { id: room.id, leaderId: room.leader_id, visibility: room.visibility, status: room.status, mode: room.mode || "", createdAt: room.created_at, members };
       };
-      if (path === "/ranked/ticket" && request.method === "POST") {
+      if (path === "/social/ranked/ticket" && request.method === "POST") {
         const raw = new Uint8Array(32); crypto.getRandomValues(raw);
         const ticket = btoa(String.fromCharCode(...raw)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
         const hashBytes = new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ticket)));
@@ -1545,6 +1593,7 @@ export class AccountStore {
         if (!membership) return Response.json({ error:"Ты не состоишь в лобби" }, { status:404 });
         const room = this.ctx.storage.sql.exec("SELECT leader_id FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
         this.ctx.storage.sql.exec("DELETE FROM party_members WHERE room_id=? AND telegram_id=?",membership.room_id,me);
+        this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=? AND user_id=?",membership.room_id,me);
         const remaining = this.ctx.storage.sql.exec("SELECT telegram_id FROM party_members WHERE room_id=? ORDER BY joined_at LIMIT 1",membership.room_id).toArray()[0];
         if (!remaining) this.ctx.storage.sql.exec("DELETE FROM party_rooms WHERE id=?",membership.room_id);
         else if (room?.leader_id === me) this.ctx.storage.sql.exec("UPDATE party_rooms SET leader_id=?,updated_at=? WHERE id=?",remaining.telegram_id,now,membership.room_id);
@@ -1558,6 +1607,7 @@ export class AccountStore {
         if (!room || room.leader_id !== me) return Response.json({ error:"Только лидер может исключать участников" }, { status:403 });
         if (target === me) return Response.json({ error:"Лидер не может исключить себя" }, { status:400 });
         const removed = this.ctx.storage.sql.exec("DELETE FROM party_members WHERE room_id=? AND telegram_id=?",membership.room_id,target);
+        this.ctx.storage.sql.exec("DELETE FROM party_match_tickets WHERE room_id=? AND user_id=?",membership.room_id,target);
         if (removed.rowsWritten !== 1) return Response.json({ error:"Участник не найден" }, { status:404 });
         this.ctx.storage.sql.exec("UPDATE party_rooms SET updated_at=? WHERE id=?",now,membership.room_id);
         return Response.json({ ok:true, room:roomCard(membership.room_id) });
@@ -1566,6 +1616,8 @@ export class AccountStore {
         const membership = this.ctx.storage.sql.exec("SELECT room_id FROM party_members WHERE telegram_id=?",me).toArray()[0];
         const room = membership && this.ctx.storage.sql.exec("SELECT leader_id FROM party_rooms WHERE id=?",membership.room_id).toArray()[0];
         if (!room || room.leader_id !== me) return Response.json({ error:"Настройки меняет только лидер" }, { status:403 });
+        const roomStatus = this.ctx.storage.sql.exec("SELECT status FROM party_rooms WHERE id=?",membership.room_id).toArray()[0]?.status;
+        if (roomStatus && roomStatus !== "open" && body.mode !== undefined) return Response.json({ error:"Подбор уже запущен" }, { status:409 });
         const visibility = ["public","friends","private"].includes(body.visibility) ? body.visibility : null;
         const modeValue = typeof body.mode === "string" && ["ranked","team","survival","royale","raid","tournament"].includes(body.mode) ? body.mode : null;
         if (visibility && modeValue) this.ctx.storage.sql.exec("UPDATE party_rooms SET visibility=?,mode=?,updated_at=? WHERE id=?",visibility,modeValue,now,membership.room_id);
@@ -1610,7 +1662,7 @@ export class AccountStore {
         const ticket=btoa(String.fromCharCode(...raw)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
         const hashBytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ticket)));
         const hash=[...hashBytes].map(v=>v.toString(16).padStart(2,"0")).join("");
-        this.ctx.storage.sql.exec("INSERT INTO party_match_tickets (token_hash,ticket,room_id,user_id,mode,party_size,expires_at,consumed_at) VALUES (?,?,?,?,?,?,?,0)",hash,ticket,membership.room_id,me,queueMode,count,now+90000);
+        this.ctx.storage.sql.exec("INSERT OR REPLACE INTO party_match_tickets (token_hash,ticket,room_id,user_id,mode,party_size,expires_at,consumed_at) VALUES (?,?,?,?,?,?,?,0)",hash,ticket,membership.room_id,me,queueMode,count,now+90000);
         return Response.json({ok:true,ticket,mode:queueMode,arenaType:room.mode,partyId:membership.room_id,partySize:count,expiresAt:now+90000});
       }
       if (path === "/social/rooms/cancel" && request.method === "POST") {
@@ -1788,7 +1840,8 @@ export class AccountStore {
         if (!targetUser) return Response.json({error:"Игрок не найден. Он должен хотя бы раз открыть игру."},{status:404});
         if (targetUser.telegram_id === me) return Response.json({error:"Нельзя добавить самого себя"},{status:400});
         if (!checkPrivacyAllow(me, targetUser.telegram_id, getPrivacy(targetUser.telegram_id).friendRequests)) return Response.json({error:"Игрок закрыл приём заявок в друзья в настройках конфиденциальности"},{status:403});
-        const existing=this.ctx.storage.sql.exec("SELECT id,status FROM friend_requests WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?)",me,targetUser.telegram_id,targetUser.telegram_id,me).toArray()[0];
+        let existing=this.ctx.storage.sql.exec("SELECT id,status FROM friend_requests WHERE (from_id=? AND to_id=?) OR (from_id=? AND to_id=?)",me,targetUser.telegram_id,targetUser.telegram_id,me).toArray()[0];
+        if(existing&&existing.status==="declined"){this.ctx.storage.sql.exec("DELETE FROM friend_requests WHERE id=?",existing.id);existing=undefined;}
         if(existing){if(existing.status==="accepted")return Response.json({error:"Вы уже друзья"},{status:409});return Response.json({error:"Заявка уже существует"},{status:409});}
         this.ctx.storage.sql.exec("INSERT INTO friend_requests (id,from_id,to_id,status,created_at,updated_at) VALUES (?,?,?,'pending',?,?)",crypto.randomUUID(),me,targetUser.telegram_id,now,now);
         return Response.json({ok:true});

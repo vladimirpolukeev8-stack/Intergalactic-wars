@@ -314,7 +314,7 @@ export function applyServerBattleProgression(profile, input, heroRarityMap, now 
   const kills = Math.max(0, Math.min(30, Math.floor(Number(input.kills) || 0)));
   const attacks = Math.max(0, Math.min(300, Math.floor(Number(input.attacks) || 0)));
   const comboBest = Math.max(0, Math.min(500, Math.floor(Number(input.comboBest) || 0)));
-  const durationSec = Math.max(1, Math.min(3600, Math.floor(Number(input.durationSec) || 1)));
+  const durationSec = Math.max(1, Math.min(300, Math.floor(Number(input.durationSec) || 1)));
 
   const ownedSet = new Set(profile.owned);
   const rawHeroIds = Array.isArray(input.heroIds) ? input.heroIds : [];
@@ -355,7 +355,7 @@ export function applyServerBattleProgression(profile, input, heroRarityMap, now 
     else profile.tournamentLosses = (Number(profile.tournamentLosses) || 0) + 1;
   }
 
-  if (input.online === true) {
+  if (input.online === true && type !== "stage") {
     profile.onlineMatches = (Number(profile.onlineMatches) || 0) + 1;
     if (win) profile.onlineWins = (Number(profile.onlineWins) || 0) + 1;
     else profile.onlineLosses = (Number(profile.onlineLosses) || 0) + 1;

@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import worker, { AccountStore } from "../src/index.js";
@@ -109,7 +109,7 @@ test("new accounts start with 0 MMR and /api/social/top returns all-time leaderb
   // Seed legacy / all-time stats (not tied to monthly season_ratings)
   const storedProf = JSON.parse(storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", "8100001").toArray()[0].data_json);
   storedProf.playSeconds = 7200;
-  storedProf.heroStats = { kratos: { wins: 19, matches: 24, mmr: 420 } };
+  storedProf.team = ["kael", "vega", "dorn"]; storedProf.heroStats = { kael: { wins: 5, matches: 8, mmr: 120 }, kratos: { wins: 19, matches: 24, mmr: 420 } };
   storedProf.rating = 1450;
   storage.sql.exec("UPDATE profiles SET data_json=? WHERE telegram_id=?", JSON.stringify(storedProf), "8100001");
   storage.sql.exec(
@@ -243,4 +243,73 @@ test("clan capacity can be expanded with Meteors by leadership and raises member
     headers: { authorization: "Bearer " + authLeader.token },
   }), env).then(r => r.json());
   assert.equal(socialData.clan.memberLimit, 55);
+});
+
+test("/api/ranked/ticket issues a valid single-use ranked ticket and declined friend requests can be re-sent", async (t) => {
+  const storage = new SqliteDurableObjectStorage();
+  t.after(() => storage.close());
+  const accountStore = new AccountStore({ storage }, {});
+  const botToken = "99887766:audit-token";
+  const env = makeEnv(accountStore, botToken);
+
+  const initA = await makeSignedTelegramInitData(botToken, { id: 8400001, first_name: "Alpha", username: "alpha_p" });
+  const initB = await makeSignedTelegramInitData(botToken, { id: 8400002, first_name: "Bravo", username: "bravo_p" });
+  const authA = await worker.fetch(new Request("https://worker.test/api/auth/telegram", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: initA }),
+  }), env).then(r => r.json());
+  const authB = await worker.fetch(new Request("https://worker.test/api/auth/telegram", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: initB }),
+  }), env).then(r => r.json());
+
+  // 1. /api/ranked/ticket must return 200 with a 1-time ticket
+  const ticketRes = await worker.fetch(new Request("https://worker.test/api/ranked/ticket", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + authA.token },
+    body: "{}",
+  }), env);
+  assert.equal(ticketRes.status, 200);
+  const ticketData = await ticketRes.json();
+  assert.equal(ticketData.ok, true);
+  assert.ok(typeof ticketData.ticket === "string" && ticketData.ticket.length >= 40);
+
+  const consume1 = await accountStore.fetch(new Request("https://account.internal/ticket/consume", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ticket: ticketData.ticket }),
+  }));
+  assert.equal(consume1.status, 200);
+  const consumedBody = await consume1.json();
+  assert.equal(consumedBody.kind, "ranked");
+  assert.equal(consumedBody.userId, "8400001");
+
+  const consume2 = await accountStore.fetch(new Request("https://account.internal/ticket/consume", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ticket: ticketData.ticket }),
+  }));
+  assert.equal(consume2.status, 401);
+
+  // 2. Declined friend request can be re-sent
+  const req1 = await worker.fetch(new Request("https://worker.test/api/social/friends/request", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + authA.token },
+    body: JSON.stringify({ target: "bravo_p" }),
+  }), env);
+  assert.equal(req1.status, 200);
+
+  const snapB = await worker.fetch(new Request("https://worker.test/api/social", {
+    headers: { authorization: "Bearer " + authB.token },
+  }), env).then(r => r.json());
+  const reqId = snapB.incoming[0]?.requestId;
+  assert.ok(reqId);
+
+  const dec = await worker.fetch(new Request("https://worker.test/api/social/friends/respond", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + authB.token },
+    body: JSON.stringify({ requestId: reqId, action: "decline" }),
+  }), env);
+  assert.equal(dec.status, 200);
+
+  const req2 = await worker.fetch(new Request("https://worker.test/api/social/friends/request", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + authA.token },
+    body: JSON.stringify({ target: "bravo_p" }),
+  }), env);
+  assert.equal(req2.status, 200);
 });
