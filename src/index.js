@@ -27,6 +27,7 @@ import {
   meteorBalanceWriteoffStatus,
 } from "./meteor-balance-writeoff.js";
 import { ensureReferralCode, createReferralAttribution, grantReferralRegistrationCoins } from "./referral-rewards.js";
+import { getPromoDefinition } from "./promo-codes.js";
 import {
   CLAN_BASE_MEMBER_LIMIT,
   CLAN_CAPACITY_PACKS,
@@ -154,6 +155,15 @@ export default {
       } catch {
         return Response.json({ error: "Account service unavailable" }, { status: 503, headers: JSON_HEADERS });
       }
+    }
+    if (url.pathname === "/api/profile/promo/redeem" && request.method === "POST") {
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const parsed = await readJsonBody(request, 1024);
+      if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value) || typeof parsed.value.code !== "string") {
+        return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid promo code request" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
+      }
+      const result = await accountRequest(env, "/profile/promo/redeem", "POST", { code: parsed.value.code }, token);
+      return new Response(result.body, { status: result.status, headers: JSON_HEADERS });
     }
     if (url.pathname === "/api/profile/promotion" && request.method === "POST") {
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -1062,6 +1072,8 @@ export class AccountStore {
       "CREATE TABLE IF NOT EXISTS users (telegram_id TEXT PRIMARY KEY, username TEXT NOT NULL DEFAULT '', first_name TEXT NOT NULL DEFAULT '', last_name TEXT NOT NULL DEFAULT '', photo_url TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);" +
       "CREATE TABLE IF NOT EXISTS account_promotions (telegram_id TEXT PRIMARY KEY, granted_at INTEGER NOT NULL);" +
+      "CREATE TABLE IF NOT EXISTS promo_redemptions (id TEXT PRIMARY KEY, code TEXT NOT NULL, telegram_id TEXT NOT NULL, redeemed_at INTEGER NOT NULL, rewards_json TEXT NOT NULL DEFAULT '{}', UNIQUE(code,telegram_id));" +
+      "CREATE INDEX IF NOT EXISTS promo_redemptions_code_idx ON promo_redemptions(code,redeemed_at);" +
       "CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, expires_at INTEGER NOT NULL);" +
       "CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);" +
       "CREATE TABLE IF NOT EXISTS profiles (telegram_id TEXT PRIMARY KEY, data_json TEXT NOT NULL, updated_at INTEGER NOT NULL);" +
@@ -1360,10 +1372,10 @@ export class AccountStore {
           const attribution = createReferralAttribution(this.ctx.storage, {
             referredId: String(user.id), referralCode: startParam, now,
           });
-          if (attribution?.created) {
-            grantReferralRegistrationCoins(this.ctx.storage, { referredId: String(user.id), now });
-          }
         }
+        // Retry safely for an existing immutable attribution. The reward ledger
+        // makes registration grants exactly-once and repairs older missed grants.
+        grantReferralRegistrationCoins(this.ctx.storage, { referredId: String(user.id), now });
       });
       // Optional reference-account grant. A mutable Telegram username must not
       // be used as an authorization key; the immutable Telegram ID is supplied
@@ -2182,6 +2194,69 @@ export class AccountStore {
       const user = this.ctx.storage.sql.exec("SELECT telegram_id, username, first_name, last_name, photo_url, created_at, updated_at FROM users WHERE telegram_id = ?", session.telegram_id).toArray()[0];
       return Response.json({ user: user ? { id: user.telegram_id, username: user.username, firstName: user.first_name, lastName: user.last_name, photoUrl: user.photo_url, createdAt: user.created_at, updatedAt: user.updated_at } : null });
     }
+    if (url.pathname === "/profile/promo/redeem" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      const lookup = getPromoDefinition(body?.code, Date.now());
+      if (!lookup.ok) {
+        const messages = { invalid_code: "Проверь формат промокода", not_found: "Промокод не найден", expired: "Срок действия промокода истёк", invalid_definition: "Промокод временно недоступен" };
+        return Response.json({ error: messages[lookup.reason] || "Промокод недоступен", code: lookup.reason }, { status: lookup.reason === "not_found" ? 404 : 400 });
+      }
+      const { code, definition } = lookup;
+      const rewards = definition.rewards && typeof definition.rewards === "object" && !Array.isArray(definition.rewards) ? definition.rewards : {};
+      const allowedKeys = ["coins", "crystals", "meteors", "accountXp", "characterId"];
+      if (Object.keys(rewards).some(key => !allowedKeys.includes(key)) || !Object.keys(rewards).length ||
+          ["coins", "crystals", "meteors", "accountXp"].some(key => rewards[key] !== undefined && (!Number.isSafeInteger(rewards[key]) || rewards[key] <= 0 || rewards[key] > 1000000000)) ||
+          (rewards.characterId !== undefined && (typeof rewards.characterId !== "string" || !Object.prototype.hasOwnProperty.call(SERVER_HERO_RARITY, rewards.characterId)))) {
+        return Response.json({ error: "Награда промокода настроена некорректно", code: "invalid_definition" }, { status: 503 });
+      }
+      const now = Date.now();
+      const result = this.ctx.storage.transactionSync(() => {
+        const prior = this.ctx.storage.sql.exec("SELECT id FROM promo_redemptions WHERE code=? AND telegram_id=?", code, session.telegram_id).toArray()[0];
+        if (prior) return { ok: false, status: 409, error: "Ты уже активировал этот промокод", code: "already_redeemed" };
+        const maxUses = Number(definition.maxUses) || 0;
+        if (maxUses > 0) {
+          const used = Number(this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM promo_redemptions WHERE code=?", code).toArray()[0]?.n) || 0;
+          if (used >= maxUses) return { ok: false, status: 409, error: "Лимит активаций этого промокода исчерпан", code: "limit_reached" };
+        }
+        const row = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", session.telegram_id).toArray()[0];
+        if (!row) return { ok: false, status: 409, error: "Профиль ещё не создан", code: "profile_missing" };
+        let profile;
+        try { profile = JSON.parse(row.data_json || "{}"); } catch { profile = null; }
+        if (!profile || typeof profile !== "object" || Array.isArray(profile)) return { ok: false, status: 409, error: "Данные профиля повреждены", code: "profile_invalid" };
+        const granted = {};
+        for (const key of ["coins", "crystals", "accountXp"]) {
+          if (rewards[key] === undefined) continue;
+          const before = Math.max(0, Math.floor(Number(profile[key]) || 0));
+          const after = before + rewards[key];
+          if (!Number.isSafeInteger(after)) throw new RangeError("Promo reward balance overflow");
+          profile[key] = after;
+          granted[key] = rewards[key];
+          this.recordEconomyTransaction(session.telegram_id, "promo_code", key === "accountXp" ? "xp" : key, rewards[key], after, { code }, now);
+        }
+        if (rewards.characterId) {
+          profile.owned = Array.isArray(profile.owned) ? profile.owned : [];
+          if (!profile.owned.includes(rewards.characterId)) {
+            profile.owned.push(rewards.characterId);
+            granted.characterId = rewards.characterId;
+          } else {
+            granted.characterAlreadyOwned = rewards.characterId;
+          }
+        }
+        if (rewards.meteors !== undefined) {
+          const wallet = this.ctx.storage.sql.exec("SELECT balance FROM meteor_wallets WHERE telegram_id=?", session.telegram_id).toArray()[0];
+          const before = Math.max(0, Math.floor(Number(wallet?.balance) || 0));
+          const after = before + rewards.meteors;
+          if (!Number.isSafeInteger(after)) throw new RangeError("Promo Meteor balance overflow");
+          this.ctx.storage.sql.exec("INSERT INTO meteor_wallets (telegram_id,balance,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET balance=excluded.balance,updated_at=excluded.updated_at", session.telegram_id, after, now);
+          this.ctx.storage.sql.exec("INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)", crypto.randomUUID(), session.telegram_id, "promo_code", rewards.meteors, after, "completed", "promo_code", code + ":" + session.telegram_id, now, JSON.stringify({ code }));
+          granted.meteors = rewards.meteors;
+        }
+        this.ctx.storage.sql.exec("INSERT INTO promo_redemptions (id,code,telegram_id,redeemed_at,rewards_json) VALUES (?,?,?,?,?)", crypto.randomUUID(), code, session.telegram_id, now, JSON.stringify(granted));
+        this.ctx.storage.sql.exec("UPDATE profiles SET data_json=?,updated_at=? WHERE telegram_id=?", JSON.stringify(profile), now, session.telegram_id);
+        return { ok: true, code, rewards: granted, profile, updatedAt: now };
+      });
+      return Response.json(result, { status: result.status || (result.ok ? 200 : 400) });
+    }
     if (url.pathname === "/profile/promotion" && request.method === "POST") {
       const result = this.ctx.storage.transactionSync(() => {
         const user = this.ctx.storage.sql.exec("SELECT created_at FROM users WHERE telegram_id=?", session.telegram_id).toArray()[0];
@@ -2343,7 +2418,7 @@ export class AccountStore {
         profile.sinceLeg++;
         const secretDrop = randomUnit() < 0.003;
         const roll = randomUnit() * 100;
-        const rolledRarity = secretDrop ? 6 : roll < 49.7 ? 1 : roll < 84.7 ? 2 : roll < 94.7 ? 3 : roll < 98.7 ? 4 : 5;
+        const rolledRarity = secretDrop ? 6 : roll < 65 ? 1 : roll < 90 ? 2 : roll < 97 ? 3 : roll < 99 ? 4 : 5;
         const pity = applyCharacterCratePity(rolledRarity, profile.sinceEpic, profile.sinceLeg);
         const rarity = pity.rarity;
         profile.sinceEpic = pity.sinceEpic;
