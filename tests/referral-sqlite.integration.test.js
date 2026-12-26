@@ -195,13 +195,10 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   });
   assert.equal(personalSettlement.debtRecovery.withheld, 5);
   assert.equal(personalSettlement.balance, 5);
-  assert.equal(
-    Number(storage.sql.exec(
-      "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
-      inviterId
-    ).toArray()[0].balance),
-    0
-  );
+  assert.equal(storage.sql.exec(
+    "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
+    inviterId
+  ).toArray().length, 0);
 
   // If the personal purchase that repaid part of the chargeback is itself
   // refunded, its recovered amount must return to the debt, not be charged
