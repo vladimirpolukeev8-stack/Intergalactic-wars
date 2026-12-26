@@ -2427,7 +2427,7 @@ export class AccountStore {
       for (let i = 0; i < count; i++) {
         profile.sinceEpic++;
         profile.sinceLeg++;
-        const secretDrop = randomUnit() < 0.003;
+        const secretDrop = randomUnit() < 0.0001;
         const roll = randomUnit() * 100;
         const rolledRarity = secretDrop ? 6 : roll < 65 ? 1 : roll < 90 ? 2 : roll < 97 ? 3 : roll < 99 ? 4 : 5;
         const pity = applyCharacterCratePity(rolledRarity, profile.sinceEpic, profile.sinceLeg);
