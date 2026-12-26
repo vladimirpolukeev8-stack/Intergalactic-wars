@@ -157,7 +157,7 @@ export default {
       }
     }
     if (url.pathname === "/api/profile/promo/redeem" && request.method === "POST") {
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const parsed = await readJsonBody(request, 1024);
       if (!parsed.ok || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value) || typeof parsed.value.code !== "string") {
         return Response.json({ error: parsed.reason === "payload_too_large" ? "Payload too large" : "Invalid promo code request" }, { status: parsed.ok ? 400 : parsed.status, headers: JSON_HEADERS });
