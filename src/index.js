@@ -26,7 +26,7 @@ import {
   writeOffAllMeteorBalances,
   meteorBalanceWriteoffStatus,
 } from "./meteor-balance-writeoff.js";
-import { ensureReferralCode, createReferralAttribution, grantReferralRegistrationCoins } from "./referral-rewards.js";
+import { ensureReferralCode, createReferralAttribution, grantReferralRegistrationCoins, claimReferralRewards } from "./referral-rewards.js";
 import { getPromoDefinition } from "./promo-codes.js";
 import {
   CLAN_BASE_MEMBER_LIMIT,
@@ -1452,6 +1452,11 @@ export class AccountStore {
       const me = session.telegram_id, now = Date.now(), path = url.pathname;
       this.grantSeasonReward(me,now);
       const body = request.method === "GET" ? {} : await request.json().catch(() => ({}));
+      if (path === "/social/referrals/claim" && request.method === "POST") {
+        const result = this.ctx.storage.transactionSync(() => claimReferralRewards(this.ctx.storage, { telegramId: me, now }));
+        if (!result) return Response.json({ error: "Invalid referral claim" }, { status: 400 });
+        return Response.json(result);
+      }
       if (path === "/social/referrals" && request.method === "GET") {
         const code = this.ctx.storage.transactionSync(() => ensureReferralCode(this.ctx.storage, me, now));
         const countRow = this.ctx.storage.sql.exec(
@@ -1459,9 +1464,9 @@ export class AccountStore {
           me
         ).toArray()[0];
         const totals = this.ctx.storage.sql.exec(
-          "SELECT COALESCE(SUM(CASE WHEN reward_type='registration_coins' THEN amount ELSE 0 END),0) AS registration_coins, " +
+          "SELECT COALESCE(SUM(CASE WHEN currency='coins' THEN amount ELSE 0 END),0) AS registration_coins, " +
           "COALESCE(SUM(CASE WHEN currency='meteors' THEN amount ELSE 0 END),0) AS meteor_meteors " +
-          "FROM referral_rewards WHERE referrer_id=?",
+          "FROM referral_pending_rewards WHERE telegram_id=? AND claimed_at=0 AND cancelled_at=0",
           me
         ).toArray()[0] || {};
         const debtRow = this.ctx.storage.sql.exec(
