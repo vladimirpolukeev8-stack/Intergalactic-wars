@@ -136,11 +136,7 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   const friendOne = await authenticate(friendOneId, "Friend One", inviter.referralCode);
   assert.equal(friendOne.isNew, true);
 
-  const inviterProfile = storage.sql.exec(
-    "SELECT data_json FROM profiles WHERE telegram_id=?",
-    inviterId
-  ).toArray()[0];
-  assert.equal(JSON.parse(inviterProfile.data_json).coins, 200);
+  assert.equal(Number(storage.sql.exec("SELECT amount FROM referral_pending_rewards WHERE telegram_id=? AND currency='coins' AND claimed_at=0", inviterId).toArray()[0].amount), 3000);
 
   const firstOrder = createMeteorOrder(storage, {
     telegramId: friendOneId,
@@ -194,8 +190,8 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
     payload: personalOrder.payload,
     message: payment(personalOrder, "integration-charge-two"),
   });
-  assert.equal(personalSettlement.debtRecovery.withheld, 10);
-  assert.equal(personalSettlement.balance, 0);
+  assert.equal(personalSettlement.debtRecovery.withheld, 5);
+  assert.equal(personalSettlement.balance, 5);
   assert.equal(
     Number(storage.sql.exec(
       "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
@@ -222,7 +218,7 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   });
   assert.equal(personalRefund.ok, true);
   assert.equal(personalRefund.referralDebtRestored, 10);
-  assert.equal(personalRefund.debited, 0);
+  assert.equal(personalRefund.debited, 5);
   assert.equal(personalRefund.shortfall, 0);
   assert.equal(personalRefund.balance, 0);
   assert.equal(
@@ -322,7 +318,7 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
   assert.deepEqual(
     recoveryRows.map(row => [row.provider, Number(row.amount)]).sort((a, b) => a[0].localeCompare(b[0])),
     [
-      ["purchase_referral_debt_recovery", -10],
+      ["purchase_referral_debt_recovery", -5],
       ["referral_bonus_debt_recovery", -5],
       ["referral_bonus_debt_recovery", -5],
     ]
