@@ -35,7 +35,7 @@ test("profile frame purchases and equip actions require server-owned state", () 
 });
 
 test("character crate preserves the configured secret drop and pity distribution", () => {
-  assert.match(source, /const secretDrop = randomUnit\(\) < 0\.003/);
+  assert.match(source, /const secretDrop = randomUnit\(\) < 0\.0001/);
   assert.match(source, /secretDrop \? 6 : roll < 65 \? 1 : roll < 90 \? 2 : roll < 97 \? 3 : roll < 99 \? 4 : 5/);
   assert.match(source, /applyCharacterCratePity\(rolledRarity, profile\.sinceEpic, profile\.sinceLeg\)/);
   assert.match(pityRules, /if \(rarity !== 6\)/);
