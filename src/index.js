@@ -512,6 +512,18 @@ export class Matchmaker {
     const rankedMode = !!rankedUserId;
     const teamSize = privateMode ? 2 : (mode === "boss_coop" ? 3 : mode === "battle_royale" ? 6 : 2);
     let roster = [];
+    let heroLevels = {};
+
+    try {
+      const parsedLv = JSON.parse(url.searchParams.get("levels") || "{}");
+      if (parsedLv && typeof parsedLv === "object" && !Array.isArray(parsedLv)) {
+        for (const [k, v] of Object.entries(parsedLv)) {
+          if (/^[a-zA-Z0-9_-]{1,48}$/.test(k)) {
+            heroLevels[k] = Math.max(1, Math.min(150, Math.floor(Number(v) || 1)));
+          }
+        }
+      }
+    } catch {}
 
     try {
       const parsed = JSON.parse(url.searchParams.get("roster") || "[]");
@@ -570,6 +582,7 @@ export class Matchmaker {
       playerId,
       rating: Math.round(rating),
       roster,
+      heroLevels,
       mode,
       teamSize,
       status: "waiting",
@@ -678,6 +691,7 @@ export class Matchmaker {
           playerId: data.playerId,
           rating: data.rating,
           roster: data.roster,
+          heroLevels: data.heroLevels || {},
           accountId: data.rankedUserId || null,
         };
       });
@@ -693,7 +707,7 @@ export class Matchmaker {
             const byUserId = new Map((identityBody.identities || []).map(x => [String(x.userId), x]));
             players = players.map(p => {
               const identity = byUserId.get(String(p.accountId)) || {};
-              return { ...p, username: identity.username || "", firstName: identity.firstName || "", lastName: identity.lastName || "" };
+              return { ...p, username: identity.username || "", firstName: identity.firstName || "", lastName: identity.lastName || "", heroLevels: (identity.heroLevels && Object.keys(identity.heroLevels).length) ? identity.heroLevels : (p.heroLevels || {}) };
             });
           }
         }
@@ -1181,7 +1195,21 @@ export class AccountStore {
       const identities = ids.map(userId => {
         const row = this.ctx.storage.sql.exec("SELECT username,first_name,last_name FROM users WHERE telegram_id=?", userId).toArray()[0] || {};
         const ledger = this.ctx.storage.sql.exec("SELECT rating FROM ranked_ratings WHERE user_id=?", userId).toArray()[0];
-        return { userId, username: String(row.username || ""), firstName: String(row.first_name || ""), lastName: String(row.last_name || ""), rating: ledger ? Math.max(0, Number(ledger.rating) || 0) : 0 };
+        const profRow = this.ctx.storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", userId).toArray()[0];
+        const heroLevels = {};
+        if (profRow?.data_json) {
+          try {
+            const hp = JSON.parse(profRow.data_json)?.heroProgress;
+            if (hp && typeof hp === "object") {
+              for (const [hid, entry] of Object.entries(hp)) {
+                let xp = Math.max(0, Number(entry?.xp) || 0), lv = 1, need = 100;
+                while (lv < 150 && xp >= need) { xp -= need; lv++; need = 100 + lv * 45; }
+                heroLevels[hid] = lv;
+              }
+            }
+          } catch {}
+        }
+        return { userId, username: String(row.username || ""), firstName: String(row.first_name || ""), lastName: String(row.last_name || ""), rating: ledger ? Math.max(0, Number(ledger.rating) || 0) : 0, heroLevels };
       });
       return Response.json({ identities });
     }

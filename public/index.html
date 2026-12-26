@@ -4325,16 +4325,71 @@ var SND = (() => {
       vols();
     }
   }
+  const VOICE_URLS = { "1": "/voice/1.wav", "2": "/voice/2.wav", "3": "/voice/3.wav", "4": "/voice/4.wav", "6": "/voice/6.wav" };
+  const voiceBuffers = {}, voiceLoading = {}, voiceEls = {};
+  let voiceGain = null, voiceBusy = false, voiceCurStop = null, voiceQueue = null;
+  function preloadVoices() {
+    if (typeof fetch !== "function" || typeof location === "undefined" || !/^https?:/i.test(location.protocol || "")) return;
+    Object.keys(VOICE_URLS).forEach((k) => {
+      if (voiceBuffers[k] || voiceLoading[k]) return;
+      voiceLoading[k] = fetch(VOICE_URLS[k]).then((r) => r.ok ? r.arrayBuffer() : null).then((ab) => {
+        if (!ab || !ctx) return ab;
+        return ctx.decodeAudioData(ab.slice(0)).then((buf) => { voiceBuffers[k] = buf; return null; }).catch(() => null);
+      }).catch(() => null);
+    });
+  }
+  function stopVoice() {
+    voiceQueue = null;
+    voiceBusy = false;
+    if (voiceCurStop) { const fn = voiceCurStop; voiceCurStop = null; try { fn(); } catch (e) {} }
+  }
+  function flushVoiceQueue() {
+    if (voiceBusy || !voiceQueue) return;
+    const q = voiceQueue; voiceQueue = null;
+    if (performance.now() - q.at <= 3800) playVoice(q.key);
+  }
+  function playVoice(key) {
+    const url = VOICE_URLS[key];
+    if (!url) return;
+    const st = readAudioState();
+    if (st.muted || (Number(st.sfxVol) || 0) <= 0.01) return;
+    if (voiceBusy) { voiceQueue = { key, at: performance.now() }; return; }
+    const vol = Math.max(0, Math.min(1, (Number(st.sfxVol) || 0.8) * 1.1));
+    if (ctx && ctx.state === "running" && voiceBuffers[key]) {
+      if (!voiceGain) { voiceGain = ctx.createGain(); voiceGain.connect(master); }
+      voiceGain.gain.setValueAtTime(Math.min(1.25, (Number(st.sfxVol) || 0.8) * 1.2), ctx.currentTime);
+      const src = ctx.createBufferSource();
+      src.buffer = voiceBuffers[key];
+      src.connect(voiceGain);
+      voiceBusy = true;
+      let ended = false;
+      const done = () => { if (ended) return; ended = true; voiceBusy = false; voiceCurStop = null; flushVoiceQueue(); };
+      src.onended = done;
+      voiceCurStop = () => { ended = true; try { src.stop(); } catch (e) {} };
+      src.start(0);
+      return;
+    }
+    preloadVoices();
+    try {
+      const el = voiceEls[key] || (voiceEls[key] = new Audio(url));
+      el.volume = vol;
+      el.currentTime = 0;
+      voiceBusy = true;
+      const done = () => { el.onended = el.onerror = null; voiceBusy = false; voiceCurStop = null; flushVoiceQueue(); };
+      el.onended = done;
+      el.onerror = done;
+      voiceCurStop = () => { el.onended = el.onerror = null; try { el.pause(); el.currentTime = 0; } catch (e) {} };
+      const p = el.play();
+      if (p && p.catch) p.catch(done);
+    } catch (e) { voiceBusy = false; }
+  }
   return {
-    menu() {
-      danger = 0;
-      playFileTrack("lobby", MENU_T);
-    },
-    battle(lv) {
-      playFileTrack("battle", battleTrack(lv));
-    },
-    stinger,
+    menu() { stopVoice(); danger = 0; playFileTrack("lobby", MENU_T); },
+    battle(lv) { stopVoice(); preloadVoices(); playFileTrack("battle", battleTrack(lv)); },
+    stinger(win) { stopVoice(); return stinger(win); },
     sfx,
+    voice: playVoice,
+    stopVoice,
     stopBuild,
     gachaAudio,
     danger(x) {
@@ -15436,6 +15491,8 @@ async function connectRankedOnline(options = {}) {
   url.searchParams.set("playerId", playerId);
   url.searchParams.set("rating", String(Math.max(0, Number.isFinite(Number(state.rating)) ? Number(state.rating) : 0)));
   url.searchParams.set("roster", JSON.stringify(own));
+  const ownLevels = {}; own.forEach((hid) => { ownLevels[hid] = heroLevel(hid); });
+  url.searchParams.set("levels", JSON.stringify(ownLevels));
   url.searchParams.set("mode", queueMode);
   url.searchParams.set("arenaType", arenaType);
   if (options.ticket) {
@@ -15542,7 +15599,7 @@ async function connectRankedOnline(options = {}) {
         if (battleStore.onlineSession.ws !== ws || !session.matchedPending) return;
         session.matchedPending = false;
         session.active = true;
-        callbacks.onStartBattle({ type, idx: state.stage, wave: 1, online: true, onlineOpponentIds: opp, rankedOpponentIds: opp, rankedOpponentRating: m.opponent.rating, onlineArenaType: arenaType, onlineStartAt: Number(m.startAt) || Date.now() + 7e3 });
+        callbacks.onStartBattle({ type, idx: state.stage, wave: 1, online: true, onlineOpponentIds: opp, onlineOpponentLevels: (m.opponent && m.opponent.heroLevels) || {}, rankedOpponentIds: opp, rankedOpponentRating: m.opponent.rating, onlineArenaType: arenaType, onlineStartAt: Number(m.startAt) || Date.now() + 7e3 });
       } else {
         const team = Array.isArray(m.team) ? m.team : [];
         if (team.length !== (m.mode === "battle_royale" ? 6 : 3)) {
@@ -16304,6 +16361,7 @@ function makeUnit(def, team, mult) {
   if (u.role === "tank") u.speed *= 0.9;
   else if (u.role === "fighter") u.speed *= 1.05;
   if (def.pk === "speed") u.speed *= 1.08;
+  u.level = Math.max(1, Math.min(150, 1 + Math.round(((Number(mult) || 1) - 1) / 0.025)));
   if (team === "player") {
     const lv = heroLevel(def.id), boost = 1 + (lv - 1) * 0.025, up = heroUpgradeData(def.id);
     u.level = lv;
@@ -17865,6 +17923,7 @@ function advanceModeWave() {
       const enemyIndex = onlineSession.teamIndex === 0 ? 1 : 0;
       battleCfg.onlineOpponentIds.map(byId).filter(Boolean).slice(0, 3).forEach((def, i) => {
         const u = makeUnit(def, "enemy", 1);
+        if (battleCfg.onlineOpponentLevels && battleCfg.onlineOpponentLevels[def.id]) u.level = Math.max(1, Math.min(150, Number(battleCfg.onlineOpponentLevels[def.id]) || 1));
         u.netRemote = true;
         u.netTeamIndex = enemyIndex;
         u.netUnitIndex = i;
@@ -17878,6 +17937,7 @@ function advanceModeWave() {
     }
     formUp("enemy");
     buildEnemyPorts();
+    battleStore._voiceState = { elapsed: 0, v1Done: false, v2Done: false, last3: -99, last4: -99 };
     battleStore.battleOver = false;
     banner((battleCfg.type === "survival" ? "ВОЛНА " : "РАУНД ") + battleCfg.wave, "ПРОТИВНИКИ УСИЛЕНЫ · ЗДОРОВЬЕ СОХРАНЕНО");
   }, 1100);
@@ -17901,6 +17961,7 @@ function startBattle(cfg) {
   battleStore.arenaHazard.active = false;
   battleStore.climaxTriggered = false;
   battleStore.slowMoT = 0;
+  battleStore._voiceState = { elapsed: 0, v1Done: false, v2Done: false, last3: -99, last4: -99 };
   hazardIndicator.visible = false;
   battleStore.curLv = levelInfo(cfg.idx);
   const curLv = battleStore.curLv;
@@ -17951,6 +18012,7 @@ function startBattle(cfg) {
     const enemyIndex = onlineSession.teamIndex === 0 ? 1 : 0;
     cfg.onlineOpponentIds.map(byId).filter(Boolean).slice(0, 3).forEach((def, i) => {
       const u = makeUnit(def, "enemy", 1);
+      if (cfg.onlineOpponentLevels && cfg.onlineOpponentLevels[def.id]) u.level = Math.max(1, Math.min(150, Number(cfg.onlineOpponentLevels[def.id]) || 1));
       u.netRemote = true;
       u.netTeamIndex = enemyIndex;
       u.netUnitIndex = i;
@@ -17965,6 +18027,7 @@ function startBattle(cfg) {
       const def = byId((member.roster || [])[0]);
       if (!def) return;
       const u = makeUnit(def, "enemy", 1);
+      if (member && member.heroLevels && member.heroLevels[def.id]) u.level = Math.max(1, Math.min(150, Number(member.heroLevels[def.id]) || 1));
       if (cfg.coop) {
         u.team = "player";
         u.bar.classList.remove("en");
@@ -18070,6 +18133,7 @@ function checkEnd() {
   }
 }
 function endBattle(win) {
+  if (SND && SND.stopVoice) SND.stopVoice();
   closeTutorial(false);
   if (routerStore.curScreen !== "battle") return;
   const state = playerStore.state;
@@ -18713,7 +18777,10 @@ function startGameLoop() {
       else if (u.team !== "player") _enemyUnits.push(u);
       if (u.alive) _aliveUnits.push(u);
     }
-    if (!battleStore.battleOver) battleStore.QA.simT += dt;
+    if (!battleStore.battleOver) {
+      battleStore.QA.simT += dt;
+      if (battleStore._voiceState) battleStore._voiceState.elapsed += dt;
+    }
     // Arena Climax (triggers when boss < 50% HP or after 24s of intense combat)
     if (!battleStore.battleOver && !battleStore.climaxTriggered) {
       const bossHalf = _enemyUnits.some((e) => e.alive && e.isBoss && e.hp <= e.max * 0.5);
@@ -19567,6 +19634,75 @@ function startGameLoop() {
         if (cdA) cdA.style.display = act.cds.atk > 0 ? "flex" : "none";
       }
       syncGuardHud(act);
+      if (!battleStore.battleOver && !battleStore.startLocked && !battleStore.tutorialPause && battleStore._voiceState) {
+        const vs = battleStore._voiceState, vt = vs.elapsed;
+        const pAlive = [], eAlive = [];
+        for (let vi = 0; vi < _psUnits.length; vi++) if (_psUnits[vi] && _psUnits[vi].alive && _psUnits[vi].hp > 0) pAlive.push(_psUnits[vi]);
+        for (let vi = 0; vi < _enemyUnits.length; vi++) if (_enemyUnits[vi] && _enemyUnits[vi].alive && _enemyUnits[vi].hp > 0) eAlive.push(_enemyUnits[vi]);
+        if (pAlive.length && eAlive.length) {
+          if (!vs.v1Done && vt >= 0.9) {
+            vs.v1Done = true;
+            let pMelee = 0, maxPLv = 1, maxELv = 1, minELv = 999;
+            for (let vi = 0; vi < pAlive.length; vi++) {
+              if (pAlive[vi].def && pAlive[vi].def.type === "melee") pMelee++;
+              const lv = Number(pAlive[vi].level) || 1;
+              if (lv > maxPLv) maxPLv = lv;
+            }
+            for (let vi = 0; vi < eAlive.length; vi++) {
+              const lv = Number(eAlive[vi].level) || 1;
+              if (lv > maxELv) maxELv = lv;
+              if (lv < minELv) minELv = lv;
+            }
+            const actLv = act && act.alive ? (Number(act.level) || 1) : maxPLv;
+            if (pMelee > 1 || (maxPLv - maxELv >= 10) || (actLv - minELv >= 10)) SND.voice("1");
+          }
+          if (!vs.v2Done && vt >= 10) {
+            vs.v2Done = true;
+            let eMelee = 0, maxPLv = 1, enemyExceeds10 = false;
+            for (let vi = 0; vi < pAlive.length; vi++) {
+              const lv = Number(pAlive[vi].level) || 1;
+              if (lv > maxPLv) maxPLv = lv;
+            }
+            const refPLv = act && act.alive ? (Number(act.level) || 1) : maxPLv;
+            for (let vi = 0; vi < eAlive.length; vi++) {
+              const eu = eAlive[vi];
+              if (eu.def && eu.def.type === "melee") eMelee++;
+              const elv = Number(eu.level) || 1;
+              if (elv - refPLv >= 10 || elv - maxPLv >= 10) enemyExceeds10 = true;
+            }
+            if (eMelee >= 2 || enemyExceeds10) SND.voice("2");
+          }
+          for (let vi = 0; vi < _psUnits.length; vi++) {
+            const pu = _psUnits[vi];
+            if (!pu) continue;
+            const uReady = !!(pu.alive && pu.skillHits >= 5 && !pu.skillActive && (pu.cds.skill || 0) <= 0);
+            if (pu === act) {
+              if (uReady && !pu._voicedUltReady) { pu._voicedUltReady = true; SND.voice("6"); }
+              else if (!uReady) { pu._voicedUltReady = false; }
+            } else {
+              pu._voicedUltReady = uReady;
+            }
+          }
+          for (let vi = 0; vi < pAlive.length; vi++) {
+            const pu = pAlive[vi], hrRatio = pu.hp / Math.max(1, pu.max);
+            if (pu._voicedLowHp && hrRatio > 0.32) pu._voicedLowHp = false;
+            if (!pu._voicedLowHp && hrRatio < 0.2) {
+              pu._voicedLowHp = true;
+              if (vt - vs.last3 >= 4) { vs.last3 = vt; SND.voice("3"); }
+            }
+          }
+          for (let vi = 0; vi < eAlive.length; vi++) {
+            const eu = eAlive[vi];
+            if (!eu.def || eu.def.type !== "ranged") continue;
+            const hrRatio = eu.hp / Math.max(1, eu.max);
+            if (eu._voicedLowHp && hrRatio > 0.32) eu._voicedLowHp = false;
+            if (!eu._voicedLowHp && hrRatio < 0.2) {
+              eu._voicedLowHp = true;
+              if (vt - vs.last4 >= 4) { vs.last4 = vt; SND.voice("4"); }
+            }
+          }
+        }
+      }
     }
     if (combatLight && combatLight.intensity > 0.01) {
       combatLight.intensity *= Math.max(0, 1 - dt * 7.5);
