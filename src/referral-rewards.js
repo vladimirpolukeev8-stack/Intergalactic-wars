@@ -337,41 +337,17 @@ export function rewardReferralMeteorPurchase(storage, { referredId, orderId, met
 
   const bonus = Math.floor(purchasedMeteors * 0.10);
   if (bonus <= 0) return null;
-
-  const debtRow = storage.sql.exec(
-    "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
-    referrer
-  ).toArray()[0];
-  const debt = readNonNegativeInteger(debtRow?.balance);
-  const debtRepaid = Math.min(debt, bonus);
-  const credited = bonus - debtRepaid;
-
-  const wallet = storage.sql.exec(
-    "SELECT balance FROM meteor_wallets WHERE telegram_id=?",
-    referrer
-  ).toArray()[0];
-  const currentBalance = readNonNegativeInteger(wallet?.balance);
-  const grossBalance = currentBalance + bonus;
-  if (!Number.isSafeInteger(grossBalance)) throw new RangeError("Referral Meteor balance overflow");
-  writeMeteorWallet(storage, referrer, grossBalance, now);
-
-  const details = { orderId: source, referredId: referred, bonus, credited, debtRepaid };
+  const details = { orderId: source, referredId: referred, bonus, credited: 0, debtRepaid: 0, pending: true };
+  const rewardId = crypto.randomUUID();
   storage.sql.exec(
     "INSERT INTO referral_rewards (id,referrer_id,referred_id,reward_type,source_id,currency,amount,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?)",
-    crypto.randomUUID(), referrer, referred, "purchase_meteors", source,
-    "meteors", bonus, now, JSON.stringify(details)
+    rewardId, referrer, referred, "purchase_meteors", source, "meteors", bonus, now, JSON.stringify(details)
   );
-  // Record the gross reward, then record any debt withholding separately.
   storage.sql.exec(
-    "INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
-    crypto.randomUUID(), referrer, "referral_bonus", bonus, grossBalance, "completed",
-    "referral_stars_bonus", source, now, JSON.stringify(details)
+    "INSERT INTO referral_pending_rewards (id,telegram_id,reward_id,currency,amount,created_at) VALUES (?,?,?,?,?,?)",
+    crypto.randomUUID(), referrer, rewardId, "meteors", bonus, now
   );
-  const recovery = collectReferralDebtFromIncomingCredit(storage, {
-    telegramId: referrer, amount: bonus, sourceId: source, sourceType: "referral_bonus", now,
-  });
-  const balance = recovery?.balance ?? grossBalance;
-  return { duplicate: false, referrerId: referrer, bonus, credited, debtRepaid, balance };
+  return { duplicate: false, referrerId: referrer, bonus, credited: 0, pending: true };
 }
 
 /**
