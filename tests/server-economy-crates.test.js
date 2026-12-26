@@ -85,12 +85,12 @@ test("pity helper is imported and UI retries re-enable the upgrade button", () =
 });
 
 test("profile promo redemption is server-side and visible in the profile", () => {
-  assert.match(source, /url\\.pathname === "\\/profile\\/promo\\/redeem"/);
-  assert.match(source, /UNIQUE\\(code,telegram_id\\)/);
+  assert.match(source, /url\.pathname === "\/profile\/promo\/redeem"/);
+  assert.match(source, /UNIQUE\(code,telegram_id\)/);
   assert.match(source, /promo_redemptions/);
-  assert.match(source, /rewards\\.meteors/);
-  assert.match(source, /rewards\\.characterId/);
+  assert.match(source, /rewards\.meteors/);
+  assert.match(source, /rewards\.characterId/);
   assert.match(client, /id="profilePromoInput"/);
   assert.match(client, /data-promo-redeem/);
-  assert.match(client, /cloudRedeemPromo\\(code\\)/);
+  assert.match(client, /cloudRedeemPromo\(code\)/);
 });
