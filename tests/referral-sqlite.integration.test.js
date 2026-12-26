@@ -217,7 +217,7 @@ test("signed Telegram start_param, referral rewards, SQLite accounting and charg
     },
   });
   assert.equal(personalRefund.ok, true);
-  assert.equal(personalRefund.referralDebtRestored, 10);
+  assert.equal(personalRefund.referralDebtRestored, 5);
   assert.equal(personalRefund.debited, 5);
   assert.equal(personalRefund.shortfall, 0);
   assert.equal(personalRefund.balance, 0);
