@@ -13,3 +13,12 @@ test("unknown promo codes fail closed", () => {
     ok: false, reason: "not_found",
   });
 });
+
+test("START grants the configured rewards with a 50-redemption cap", () => {
+  const result = getPromoDefinition("  sTaRt  ", 1796500000000);
+  assert.equal(result.ok, true);
+  assert.equal(result.code, "START");
+  assert.deepEqual(result.definition.rewards, { coins: 2000, crystals: 1000 });
+  assert.equal(result.definition.maxUses, 50);
+  assert.equal(result.definition.expiresAt, 0);
+});
