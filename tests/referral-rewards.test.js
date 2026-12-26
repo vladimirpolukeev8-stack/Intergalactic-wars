@@ -14,6 +14,7 @@ class MemorySql {
     this.rewards = new Map();
     this.profiles = new Map();
     this.economy = new Map();
+    this.pending = new Map();
   }
   exec(query, ...p) {
     const q = query.replace(/\s+/g, " ").trim();
@@ -59,6 +60,11 @@ class MemorySql {
       const key = reward_type + ":" + source_id;
       if (this.rewards.has(key)) throw new Error("duplicate referral reward");
       this.rewards.set(key, { id, referrer_id, referred_id, reward_type, source_id, currency, amount, created_at, details_json });
+      return { toArray: () => [] };
+    }
+    if (q.startsWith("INSERT INTO referral_pending_rewards")) {
+      const [id, telegram_id, reward_id, currency, amount, created_at] = p;
+      this.pending.set(id, { id, telegram_id, reward_id, currency, amount, created_at, claimed_at: 0, cancelled_at: 0 });
       return { toArray: () => [] };
     }
     if (q.startsWith("INSERT INTO profiles")) {
@@ -126,7 +132,7 @@ test("referral attribution is immutable and rejects self-referral or unknown cod
   }), null);
 });
 
-test("first registration grants exactly 3000 coins and records the economy ledger", () => {
+test("first registration queues exactly 3000 coins without changing the existing balance", () => {
   const storage = new MemoryStorage();
   initializeReferralStorage(storage);
   const code = ensureReferralCode(storage, "100000001", 1796500000000);
@@ -147,15 +153,16 @@ test("first registration grants exactly 3000 coins and records the economy ledge
   const profile = JSON.parse(storage.sql.profiles.get("100000001").data_json);
 
   assert.equal(granted.coins, 3000);
-  assert.equal(granted.balance, 3125);
-  assert.equal(profile.coins, 3125);
+  assert.equal(granted.pending, true);
+  assert.equal(profile.coins, 125);
   assert.equal(profile.crystals, 40);
   assert.equal(replay.duplicate, true);
   assert.equal(storage.sql.rewards.size, 1);
-  assert.equal(storage.sql.economy.size, 1);
-  const row = [...storage.sql.economy.values()][0];
-  assert.equal(row.kind, "referral_registration");
+  assert.equal(storage.sql.economy.size, 0);
+  assert.equal(storage.sql.pending.size, 1);
+  const row = [...storage.sql.pending.values()][0];
+  assert.equal(row.telegram_id, "100000001");
   assert.equal(row.currency, "coins");
   assert.equal(row.amount, 3000);
-  assert.equal(row.balance_after, 3125);
+  assert.equal(row.claimed_at, 0);
 });

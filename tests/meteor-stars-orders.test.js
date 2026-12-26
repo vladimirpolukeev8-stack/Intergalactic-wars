@@ -23,6 +23,7 @@ class MemorySql {
     this.referralAttributions = new Map();
     this.referralRewards = new Map();
     this.referralDebts = new Map();
+    this.referralPending = new Map();
     this.failLedger = false;
   }
   exec(query, ...p) {
@@ -52,6 +53,11 @@ class MemorySql {
       const row = this.referralRewards.get(p[0] + ":" + p[1]);
       return { toArray: () => row ? [{ id: row.id }] : [] };
     }
+    if (q.startsWith("SELECT p.id,p.amount FROM referral_pending_rewards")) {
+      const reward = this.referralRewards.get(p[0] + ":" + p[1]);
+      const row = reward && [...this.referralPending.values()].find(x => x.reward_id === reward.id && x.claimed_at === 0 && x.cancelled_at === 0);
+      return { toArray: () => row ? [{ id: row.id, amount: row.amount }] : [] };
+    }
     if (q.startsWith("SELECT referrer_id,referred_id,amount,details_json FROM referral_rewards")) {
       const row = this.referralRewards.get(p[0] + ":" + p[1]);
       return { toArray: () => row ? [{ referrer_id: row.referrer_id, referred_id: row.referred_id, amount: row.amount, details_json: row.details_json }] : [] };
@@ -66,6 +72,16 @@ class MemorySql {
     }
     if (q.startsWith("DELETE FROM referral_meteor_debts")) {
       this.referralDebts.delete(p[0]);
+      return { toArray: () => [] };
+    }
+    if (q.startsWith("INSERT INTO referral_pending_rewards")) {
+      const [id, telegram_id, reward_id, currency, amount, created_at] = p;
+      this.referralPending.set(id, { id, telegram_id, reward_id, currency, amount, created_at, claimed_at: 0, cancelled_at: 0 });
+      return { toArray: () => [] };
+    }
+    if (q.startsWith("UPDATE referral_pending_rewards SET cancelled_at")) {
+      const row = this.referralPending.get(p[1]);
+      if (row && row.claimed_at === 0 && row.cancelled_at === 0) row.cancelled_at = p[0];
       return { toArray: () => [] };
     }
     if (q.startsWith("INSERT INTO referral_rewards")) {
@@ -140,6 +156,7 @@ class MemoryStorage {
       referralAttributions: structuredClone(this.sql.referralAttributions),
       referralRewards: structuredClone(this.sql.referralRewards),
       referralDebts: structuredClone(this.sql.referralDebts),
+      referralPending: structuredClone(this.sql.referralPending),
     };
     try {
       const result = callback();
@@ -152,6 +169,7 @@ class MemoryStorage {
       this.sql.referralAttributions = snapshot.referralAttributions;
       this.sql.referralRewards = snapshot.referralRewards;
       this.sql.referralDebts = snapshot.referralDebts;
+      this.sql.referralPending = snapshot.referralPending;
       throw error;
     }
   }
@@ -341,7 +359,7 @@ test("Bot API transport reports failures without leaking the token", async () =>
   assert.equal(calls[0].url, "https://api.telegram.org/bot123456:secret-token/createInvoiceLink");
 });
 
-test("referral receives half of a confirmed purchase, and a refund creates debt without a negative wallet", () => {
+test("referral receives 10 percent as pending credit and unclaimed refunded rewards are cancelled", () => {
   const storage = new MemoryStorage();
   const order = newOrder(storage, "meteor_50", USER);
   storage.sql.referralAttributions.set(USER, {
@@ -350,13 +368,14 @@ test("referral receives half of a confirmed purchase, and a refund creates debt 
 
   const settled = settleMeteorPayment(storage, { payload: order.payload, message: payment(order) });
   assert.equal(settled.ok, true);
-  assert.equal(settled.referralReward.bonus, 25);
-  assert.equal(settled.referralReward.credited, 25);
+  assert.equal(settled.referralReward.bonus, 5);
+  assert.equal(settled.referralReward.pending, true);
   assert.equal(storage.sql.wallets.get(USER).balance, 50);
-  assert.equal(storage.sql.wallets.get(OTHER_USER).balance, 25);
+  assert.equal(storage.sql.wallets.has(OTHER_USER), false);
+  const pending = [...storage.sql.referralPending.values()][0];
+  assert.equal(pending.amount, 5);
+  assert.equal(pending.currency, "meteors");
 
-  // The inviter spends most of the bonus before the original purchase is refunded.
-  storage.sql.wallets.set(OTHER_USER, { balance: 5, updated_at: 1795710001000 });
   const refundMessage = {
     date: 1795710100,
     from: { id: Number(USER) },
@@ -369,22 +388,22 @@ test("referral receives half of a confirmed purchase, and a refund creates debt 
   };
   const refunded = refundMeteorPayment(storage, { payload: order.payload, message: refundMessage });
   assert.equal(refunded.ok, true);
-  assert.equal(refunded.referralRefund.debited, 5);
-  assert.equal(refunded.referralRefund.shortfall, 20);
-  assert.equal(storage.sql.wallets.get(OTHER_USER).balance, 0);
-  assert.equal(storage.sql.referralDebts.get(OTHER_USER).balance, 20);
+  assert.equal(refunded.referralRefund.cancelledPending, true);
+  assert.equal(refunded.referralRefund.debited, 0);
+  assert.equal(storage.sql.wallets.has(OTHER_USER), false);
+  assert.equal(storage.sql.referralDebts.has(OTHER_USER), false);
+  assert.ok(storage.sql.referralPending.get(pending.id).cancelled_at > 0);
 
   const nextOrder = newOrder(storage, "meteor_100", USER);
   const next = settleMeteorPayment(storage, {
     payload: nextOrder.payload,
     message: payment(nextOrder, { telegram_payment_charge_id: "prod-charge-2" }),
   });
-  assert.equal(next.referralReward.bonus, 50);
-  assert.equal(next.referralReward.debtRepaid, 20);
-  assert.equal(next.referralReward.credited, 30);
-  assert.equal(storage.sql.wallets.get(OTHER_USER).balance, 30);
+  assert.equal(next.referralReward.bonus, 10);
+  assert.equal(next.referralReward.pending, true);
+  assert.equal(storage.sql.wallets.has(OTHER_USER), false);
   assert.equal(storage.sql.referralDebts.has(OTHER_USER), false);
-  assert.equal(storage.sql.referralRewards.get("purchase_meteors:" + order.orderId).amount, 25);
-  assert.equal(storage.sql.referralRewards.get("refund_meteors:" + order.orderId).amount, -25);
+  assert.equal(storage.sql.referralRewards.get("purchase_meteors:" + order.orderId).amount, 5);
+  assert.equal(storage.sql.referralRewards.get("refund_meteors:" + order.orderId).amount, -5);
 });
 

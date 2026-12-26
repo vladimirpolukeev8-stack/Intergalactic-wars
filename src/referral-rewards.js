@@ -25,7 +25,11 @@ export function initializeReferralStorage(storage) {
     "UNIQUE(reward_type,source_id));" +
     "CREATE INDEX IF NOT EXISTS referral_rewards_referrer_idx ON referral_rewards(referrer_id,created_at DESC);" +
     "CREATE TABLE IF NOT EXISTS referral_meteor_debts (" +
-    "telegram_id TEXT PRIMARY KEY, balance INTEGER NOT NULL CHECK(balance >= 0), updated_at INTEGER NOT NULL);"
+    "telegram_id TEXT PRIMARY KEY, balance INTEGER NOT NULL CHECK(balance >= 0), updated_at INTEGER NOT NULL);" +
+    "CREATE TABLE IF NOT EXISTS referral_pending_rewards (" +
+    "id TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, reward_id TEXT NOT NULL UNIQUE, currency TEXT NOT NULL, " +
+    "amount INTEGER NOT NULL CHECK(amount > 0), created_at INTEGER NOT NULL, claimed_at INTEGER NOT NULL DEFAULT 0, cancelled_at INTEGER NOT NULL DEFAULT 0);" +
+    "CREATE INDEX IF NOT EXISTS referral_pending_owner_idx ON referral_pending_rewards(telegram_id,claimed_at,cancelled_at);"
   );
 }
 
@@ -36,6 +40,7 @@ function createCodeCandidate() {
 }
 
 export function ensureReferralCode(storage, telegramId, now = Date.now()) {
+  initializeReferralStorage(storage);
   requireStorage(storage);
   const id = String(telegramId ?? "");
   if (!TELEGRAM_ID_RE.test(id) || !Number.isSafeInteger(now) || now <= 0) {
@@ -68,6 +73,7 @@ export function ensureReferralCode(storage, telegramId, now = Date.now()) {
  * updated, even if a later launch carries another start_param.
  */
 export function createReferralAttribution(storage, { referredId, referralCode, now = Date.now() } = {}) {
+  initializeReferralStorage(storage);
   requireStorage(storage);
   const referred = String(referredId ?? "");
   const code = String(referralCode ?? "");
@@ -107,6 +113,7 @@ export function createReferralAttribution(storage, { referredId, referralCode, n
  * exactly-once; the profile is updated in that same transaction.
  */
 export function grantReferralRegistrationCoins(storage, { referredId, now = Date.now() } = {}) {
+  initializeReferralStorage(storage);
   requireStorage(storage);
   const referred = String(referredId ?? "");
   if (!TELEGRAM_ID_RE.test(referred) || !Number.isSafeInteger(now) || now <= 0) return null;
@@ -124,37 +131,17 @@ export function grantReferralRegistrationCoins(storage, { referredId, now = Date
   ).toArray()[0];
   if (prior) return { duplicate: true, referrerId: referrer, coins: 0 };
 
-  const profileRow = storage.sql.exec(
-    "SELECT data_json FROM profiles WHERE telegram_id=?",
-    referrer
-  ).toArray()[0];
-  let profile = { coins: 0 };
-  try {
-    const parsed = JSON.parse(profileRow?.data_json || "null");
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) profile = parsed;
-  } catch {}
-  const currentCoins = Math.max(0, Math.floor(Number(profile.coins) || 0));
-  const nextCoins = currentCoins + REFERRAL_REGISTRATION_COINS;
-  if (!Number.isSafeInteger(nextCoins)) throw new RangeError("Referral coin balance overflow");
-  profile.coins = nextCoins;
-
-  const details = { referredId: referred, referrerId: referrer };
+  const details = { referredId: referred, referrerId: referrer, pending: true };
+  const rewardId = crypto.randomUUID();
   storage.sql.exec(
     "INSERT INTO referral_rewards (id,referrer_id,referred_id,reward_type,source_id,currency,amount,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?)",
-    crypto.randomUUID(), referrer, referred, "registration_coins", referred,
-    "coins", REFERRAL_REGISTRATION_COINS, now, JSON.stringify(details)
+    rewardId, referrer, referred, "registration_coins", referred, "coins", REFERRAL_REGISTRATION_COINS, now, JSON.stringify(details)
   );
   storage.sql.exec(
-    "INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) " +
-    "ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at",
-    referrer, JSON.stringify(profile), now
+    "INSERT INTO referral_pending_rewards (id,telegram_id,reward_id,currency,amount,created_at) VALUES (?,?,?,?,?,?)",
+    crypto.randomUUID(), referrer, rewardId, "coins", REFERRAL_REGISTRATION_COINS, now
   );
-  storage.sql.exec(
-    "INSERT INTO economy_transactions (id,telegram_id,kind,currency,amount,balance_after,created_at,details_json) VALUES (?,?,?,?,?,?,?,?)",
-    crypto.randomUUID(), referrer, "referral_registration", "coins",
-    REFERRAL_REGISTRATION_COINS, nextCoins, now, JSON.stringify(details)
-  );
-  return { duplicate: false, referrerId: referrer, coins: REFERRAL_REGISTRATION_COINS, balance: nextCoins };
+  return { duplicate: false, referrerId: referrer, coins: REFERRAL_REGISTRATION_COINS, pending: true };
 }
 
 function readPositiveInteger(value) {
@@ -351,43 +338,19 @@ export function rewardReferralMeteorPurchase(storage, { referredId, orderId, met
   ).toArray()[0];
   if (prior) return { duplicate: true, referrerId: referrer, bonus: 0, credited: 0 };
 
-  const bonus = Math.floor(purchasedMeteors / 2);
+  const bonus = Math.floor(purchasedMeteors * 0.10);
   if (bonus <= 0) return null;
-
-  const debtRow = storage.sql.exec(
-    "SELECT balance FROM referral_meteor_debts WHERE telegram_id=?",
-    referrer
-  ).toArray()[0];
-  const debt = readNonNegativeInteger(debtRow?.balance);
-  const debtRepaid = Math.min(debt, bonus);
-  const credited = bonus - debtRepaid;
-
-  const wallet = storage.sql.exec(
-    "SELECT balance FROM meteor_wallets WHERE telegram_id=?",
-    referrer
-  ).toArray()[0];
-  const currentBalance = readNonNegativeInteger(wallet?.balance);
-  const grossBalance = currentBalance + bonus;
-  if (!Number.isSafeInteger(grossBalance)) throw new RangeError("Referral Meteor balance overflow");
-  writeMeteorWallet(storage, referrer, grossBalance, now);
-
-  const details = { orderId: source, referredId: referred, bonus, credited, debtRepaid };
+  const details = { orderId: source, referredId: referred, bonus, credited: 0, debtRepaid: 0, pending: true };
+  const rewardId = crypto.randomUUID();
   storage.sql.exec(
     "INSERT INTO referral_rewards (id,referrer_id,referred_id,reward_type,source_id,currency,amount,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?)",
-    crypto.randomUUID(), referrer, referred, "purchase_meteors", source,
-    "meteors", bonus, now, JSON.stringify(details)
+    rewardId, referrer, referred, "purchase_meteors", source, "meteors", bonus, now, JSON.stringify(details)
   );
-  // Record the gross reward, then record any debt withholding separately.
   storage.sql.exec(
-    "INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
-    crypto.randomUUID(), referrer, "referral_bonus", bonus, grossBalance, "completed",
-    "referral_stars_bonus", source, now, JSON.stringify(details)
+    "INSERT INTO referral_pending_rewards (id,telegram_id,reward_id,currency,amount,created_at) VALUES (?,?,?,?,?,?)",
+    crypto.randomUUID(), referrer, rewardId, "meteors", bonus, now
   );
-  const recovery = collectReferralDebtFromIncomingCredit(storage, {
-    telegramId: referrer, amount: bonus, sourceId: source, sourceType: "referral_bonus", now,
-  });
-  const balance = recovery?.balance ?? grossBalance;
-  return { duplicate: false, referrerId: referrer, bonus, credited, debtRepaid, balance };
+  return { duplicate: false, referrerId: referrer, bonus, credited: 0, pending: true };
 }
 
 /**
@@ -411,6 +374,20 @@ export function refundReferralMeteorPurchase(storage, { orderId, now = Date.now(
     "refund_meteors", source
   ).toArray()[0];
   if (prior) return { duplicate: true, referrerId: String(purchase.referrer_id), debited: 0 };
+
+  const pendingRow = storage.sql.exec(
+    "SELECT p.id,p.amount FROM referral_pending_rewards p JOIN referral_rewards r ON r.id=p.reward_id WHERE r.reward_type=? AND r.source_id=? AND p.claimed_at=0 AND p.cancelled_at=0",
+    "purchase_meteors", source
+  ).toArray()[0];
+  if (pendingRow) {
+    storage.sql.exec("UPDATE referral_pending_rewards SET cancelled_at=? WHERE id=? AND claimed_at=0 AND cancelled_at=0", now, pendingRow.id);
+    storage.sql.exec(
+      "INSERT INTO referral_rewards (id,referrer_id,referred_id,reward_type,source_id,currency,amount,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?)",
+      crypto.randomUUID(), String(purchase.referrer_id), String(purchase.referred_id), "refund_meteors", source, "meteors",
+      -readPositiveInteger(pendingRow.amount), now, JSON.stringify({ cancelledPending: true })
+    );
+    return { duplicate: false, referrerId: String(purchase.referrer_id), debited: 0, cancelledPending: true };
+  }
 
   const referrer = String(purchase.referrer_id ?? "");
   const referred = String(purchase.referred_id ?? "");
@@ -482,4 +459,58 @@ export function refundReferralMeteorPurchase(storage, { orderId, now = Date.now(
     );
   }
   return { duplicate: false, referrerId: referrer, bonus, debited, shortfall, debtRestored, balance };
+}
+
+/** Atomically claim all queued referral rewards. Caller must use transactionSync. */
+export function claimReferralRewards(storage, { telegramId, now = Date.now() } = {}) {
+  initializeReferralStorage(storage);
+  requireStorage(storage);
+  const user = String(telegramId ?? "");
+  if (!TELEGRAM_ID_RE.test(user) || !Number.isSafeInteger(now) || now <= 0) return null;
+  const rows = storage.sql.exec(
+    "SELECT p.id,p.reward_id,p.currency,p.amount,r.details_json FROM referral_pending_rewards p " +
+    "JOIN referral_rewards r ON r.id=p.reward_id WHERE p.telegram_id=? AND p.claimed_at=0 AND p.cancelled_at=0 ORDER BY p.created_at,p.id",
+    user
+  ).toArray();
+  const coins = rows.filter(r => r.currency === "coins").reduce((sum,r) => sum + readPositiveInteger(r.amount), 0);
+  const meteors = rows.filter(r => r.currency === "meteors").reduce((sum,r) => sum + readPositiveInteger(r.amount), 0);
+  if (!Number.isSafeInteger(coins) || !Number.isSafeInteger(meteors)) throw new RangeError("Referral reward total overflow");
+  if (!rows.length) return { claimed:false, coins:0, meteors:0 };
+  if (coins > 0) {
+    const profileRow = storage.sql.exec("SELECT data_json FROM profiles WHERE telegram_id=?", user).toArray()[0];
+    let profile = {};
+    try { const parsed=JSON.parse(profileRow?.data_json || "{}"); if(parsed && typeof parsed==="object" && !Array.isArray(parsed)) profile=parsed; } catch {}
+    const nextCoins = readNonNegativeInteger(profile.coins) + coins;
+    if (!Number.isSafeInteger(nextCoins)) throw new RangeError("Coin balance overflow");
+    profile.coins = nextCoins;
+    storage.sql.exec("INSERT INTO profiles (telegram_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at", user, JSON.stringify(profile), now);
+    storage.sql.exec("INSERT INTO economy_transactions (id,telegram_id,kind,currency,amount,balance_after,created_at,details_json) VALUES (?,?,?,?,?,?,?,?)", crypto.randomUUID(), user, "referral_claim", "coins", coins, nextCoins, now, JSON.stringify({ rewardCount: rows.length }));
+  }
+  let meteorDebtRepaid = 0;
+  if (meteors > 0) {
+    const walletRow = storage.sql.exec("SELECT balance FROM meteor_wallets WHERE telegram_id=?", user).toArray()[0];
+    const nextWallet = readNonNegativeInteger(walletRow?.balance) + meteors;
+    if (!Number.isSafeInteger(nextWallet)) throw new RangeError("Meteor balance overflow");
+    writeMeteorWallet(storage, user, nextWallet, now);
+    const claimId = crypto.randomUUID();
+    storage.sql.exec("INSERT INTO meteor_transactions (id,telegram_id,kind,amount,balance_after,status,provider,provider_charge_id,created_at,details_json) VALUES (?,?,?,?,?,?,?,?,?,?)", claimId, user, "referral_claim", meteors, nextWallet, "completed", "referral_claim", claimId, now, JSON.stringify({ rewardCount: rows.length }));
+    const debtRecovery = collectReferralDebtFromIncomingCredit(storage, { telegramId:user, amount:meteors, sourceId:claimId, sourceType:"referral_bonus", now });
+    if (!debtRecovery) throw new Error("Unable to settle referral claim debt");
+    meteorDebtRepaid = readNonNegativeInteger(debtRecovery.withheld);
+  }
+  let debtRemaining = meteorDebtRepaid;
+  for (const row of rows) {
+    let details = {}; try { details=JSON.parse(row.details_json || "{}"); } catch {}
+    details.pending = false;
+    details.claimedAt = now;
+    if (row.currency === "meteors") {
+      const amount = readPositiveInteger(row.amount);
+      details.debtRepaid = Math.min(amount, debtRemaining);
+      details.credited = amount - details.debtRepaid;
+      debtRemaining -= details.debtRepaid;
+    }
+    storage.sql.exec("UPDATE referral_rewards SET details_json=? WHERE id=?", JSON.stringify(details), row.reward_id);
+  }
+  storage.sql.exec("UPDATE referral_pending_rewards SET claimed_at=? WHERE telegram_id=? AND claimed_at=0 AND cancelled_at=0", now, user);
+  return { claimed:true, coins, meteors };
 }
