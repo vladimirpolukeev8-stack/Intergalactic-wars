@@ -20177,6 +20177,22 @@ function initTopEvents() {
 }
 
 // public/client/pages/profile/ui/profile-page.js
+async function cloudRedeemPromo(code) {
+  if (!cloudStore.token || !cloudStore.syncReady) throw new Error("Сначала подключи аккаунт Telegram");
+  const response = await fetch(CLOUD_API + "/api/profile/promo/redeem", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + cloudStore.token },
+    body: JSON.stringify({ code })
+  }).catch(() => { throw new Error("Нет связи с сервером · проверь интернет"); });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok || !data.profile) throw new Error(data.error || "Не удалось активировать промокод");
+  playerStore.state = normalizeState(data.profile, MAX_STAGE);
+  playerStore.state._cloudUpdatedAt = Number(data.updatedAt) || Date.now();
+  try { localStorage.setItem("igw4", JSON.stringify(playerStore.state)); } catch {}
+  renderCur();
+  if (typeof refreshMeteorWallet === "function") refreshMeteorWallet();
+  return data;
+}
 function renderProfileFrames() {
   const state = playerStore.state;
   const html = PROFILE_FRAMES.map((f) => {
@@ -20195,7 +20211,7 @@ function renderProfile() {
   const winRate = state.onlineMatches ? Math.round(state.onlineWins / state.onlineMatches * 100) : 0;
   const history = (state.matchHistory || []).filter((m) => m.type !== "stage").slice(0, 30);
   refreshTitles();
-  $("#scr-profile").innerHTML = '<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Профиль игрока и личные показатели</div></div></div><div class="profileHero card glass"><div class="profileHeroAvatar ' + profileFrameClass(state.profileFrameId) + '">' + (acc.photoUrl ? '<img src="' + socialEsc(acc.photoUrl) + '" alt="">' : "✦") + '<button class="profileAvatarEdit" data-open-frames title="Рамки профиля" aria-label="Рамки профиля">✎</button></div><div class="profileIdentity"><h2>' + socialEsc(acc.firstName || acc.username || "Игрок") + '</h2><div class="mut">' + (acc.username ? "@" + socialEsc(acc.username) : "АККАУНТ TELEGRAM") + '</div><div class="profileLevelProgress"><b>УРОВЕНЬ ' + accountLevel.level + '</b><span class="mut"> · ' + accountLevel.xp + " / " + (accountLevel.max ? "MAX" : accountLevel.next) + ' XP</span><div class="line"><i style="width:' + (accountLevel.max ? 100 : Math.round(accountLevel.xp / accountLevel.next * 100)) + '%"></i></div></div><div class="profileRankLine">' + rankEmblem(rank) + "<div><b>" + socialEsc(rank.name) + '</b><div class="mut">' + state.rating + " MMR · " + (rank.max === Infinity ? "Максимальный ранг" : "До следующего: " + Math.max(0, rank.max + 1 - state.rating) + " MMR") + '</div></div></div><div class="mut" style="margin-top:8px">' + (state.activeTitle ? socialEsc(TITLE_DEFS.find((t) => t.id === state.activeTitle)?.name || "") : "ТИТУЛ НЕ ВЫБРАН") + '</div><div class="mut profileClanLine" id="profileClanLine">КЛАН: ЗАГРУЗКА…</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Победы</span><b>' + state.onlineWins + '</b></div><div class="detailStat"><span class="mut">Поражения</span><b>' + state.onlineLosses + '</b></div><div class="detailStat"><span class="mut">Онлайн-матчи</span><b>' + state.onlineMatches + '</b></div><div class="detailStat"><span class="mut">Процент побед</span><b>' + winRate + "%</b></div></div>" + (favDef ? '<div class="favoriteHero card glass rar-' + favDef.rar + '"><img src="' + socialEsc(PORTRAIT[favDef.id] || BLANK) + '" alt=""><div><div class="mut">ЛЮБИМЫЙ ПЕРСОНАЖ</div><b>' + socialEsc(favDef.name) + '</b><div class="mut">Уровень ' + heroLevel(favDef.id) + " · " + favStats.matches + " боёв · " + (favStats.matches ? Math.round(favStats.wins / favStats.matches * 100) : 0) + "% побед</div></div></div>" : '<div class="favoriteHero card glass"><div class="mut">Любимый персонаж появится после первых матчей.</div></div>') + '<div class="profGrid"><div class="card glass"><div class="taskSection" style="margin-top:0">СТАТИСТИКА ПО РЕЖИМАМ</div>' + modeStatLine("Рейтинговые бои", "ranked") + modeStatLine("Командные бои", "team") + modeStatLine("Выживание", "survival") + modeStatLine("Королевская битва", "royale") + modeStatLine("Рейды", "raid") + modeStatLine("Турниры", "tournament") + '<div class="kv"><span class="mut">Достижения</span><b>' + Object.keys(state.achievementClaimed || {}).filter((k) => /^a\d+$/.test(k)).length + '/30</b></div><div class="kv"><span class="mut">Титулы</span><b>' + state.unlockedTitles.length + '/10</b></div></div></div><div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Сводка результатов</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>' + state.bestWinStreak + '</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>' + state.currentWinStreak + '</b></div><div class="detailStat"><span class="mut">Время в боях</span><b>' + Math.floor((state.playSeconds || 0) / 3600) + " ч " + Math.floor((state.playSeconds || 0) % 3600 / 60) + ' мин</b></div></div></div><div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ ОНЛАЙН-МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">' + history.length + ' / 30</span></div><div class="historyVList" id="profileHistoryHost">' + (history.length ? "" : '<div class="mut">Онлайн-матчей пока нет.</div>') + "</div></div>";
+  $("#scr-profile").innerHTML = '<div class="hRow"><div><h1>ПРОФ<em>ИЛЬ</em></h1><div class="sub">Профиль игрока и личные показатели</div></div></div><div class="profileHero card glass"><div class="profileHeroAvatar ' + profileFrameClass(state.profileFrameId) + '">' + (acc.photoUrl ? '<img src="' + socialEsc(acc.photoUrl) + '" alt="">' : "✦") + '<button class="profileAvatarEdit" data-open-frames title="Рамки профиля" aria-label="Рамки профиля">✎</button></div><div class="profileIdentity"><h2>' + socialEsc(acc.firstName || acc.username || "Игрок") + '</h2><div class="mut">' + (acc.username ? "@" + socialEsc(acc.username) : "АККАУНТ TELEGRAM") + '</div><div class="profileLevelProgress"><b>УРОВЕНЬ ' + accountLevel.level + '</b><span class="mut"> · ' + accountLevel.xp + " / " + (accountLevel.max ? "MAX" : accountLevel.next) + ' XP</span><div class="line"><i style="width:' + (accountLevel.max ? 100 : Math.round(accountLevel.xp / accountLevel.next * 100)) + '%"></i></div></div><div class="profileRankLine">' + rankEmblem(rank) + "<div><b>" + socialEsc(rank.name) + '</b><div class="mut">' + state.rating + " MMR · " + (rank.max === Infinity ? "Максимальный ранг" : "До следующего: " + Math.max(0, rank.max + 1 - state.rating) + " MMR") + '</div></div></div><div class="mut" style="margin-top:8px">' + (state.activeTitle ? socialEsc(TITLE_DEFS.find((t) => t.id === state.activeTitle)?.name || "") : "ТИТУЛ НЕ ВЫБРАН") + '</div><div class="mut profileClanLine" id="profileClanLine">КЛАН: ЗАГРУЗКА…</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Победы</span><b>' + state.onlineWins + '</b></div><div class="detailStat"><span class="mut">Поражения</span><b>' + state.onlineLosses + '</b></div><div class="detailStat"><span class="mut">Онлайн-матчи</span><b>' + state.onlineMatches + '</b></div><div class="detailStat"><span class="mut">Процент побед</span><b>' + winRate + "%</b></div></div>" + (favDef ? '<div class="favoriteHero card glass rar-' + favDef.rar + '"><img src="' + socialEsc(PORTRAIT[favDef.id] || BLANK) + '" alt=""><div><div class="mut">ЛЮБИМЫЙ ПЕРСОНАЖ</div><b>' + socialEsc(favDef.name) + '</b><div class="mut">Уровень ' + heroLevel(favDef.id) + " · " + favStats.matches + " боёв · " + (favStats.matches ? Math.round(favStats.wins / favStats.matches * 100) : 0) + "% побед</div></div></div>" : '<div class="favoriteHero card glass"><div class="mut">Любимый персонаж появится после первых матчей.</div></div>') + '<div class="profGrid"><div class="card glass"><div class="taskSection" style="margin-top:0">СТАТИСТИКА ПО РЕЖИМАМ</div>' + modeStatLine("Рейтинговые бои", "ranked") + modeStatLine("Командные бои", "team") + modeStatLine("Выживание", "survival") + modeStatLine("Королевская битва", "royale") + modeStatLine("Рейды", "raid") + modeStatLine("Турниры", "tournament") + '<div class="kv"><span class="mut">Достижения</span><b>' + Object.keys(state.achievementClaimed || {}).filter((k) => /^a\d+$/.test(k)).length + '/30</b></div><div class="kv"><span class="mut">Титулы</span><b>' + state.unlockedTitles.length + '/10</b></div></div></div><div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ЛИЧНЫЕ РЕКОРДЫ</h2><div class="sub">Сводка результатов</div></div></div><div class="detailStats"><div class="detailStat"><span class="mut">Лучшая серия побед</span><b>' + state.bestWinStreak + '</b></div><div class="detailStat"><span class="mut">Текущая серия</span><b>' + state.currentWinStreak + '</b></div><div class="detailStat"><span class="mut">Время в боях</span><b>' + Math.floor((state.playSeconds || 0) / 3600) + " ч " + Math.floor((state.playSeconds || 0) % 3600 / 60) + ' мин</b></div></div></div><div class="card glass profilePromoCard" style="margin-top:16px;padding:18px"><div class="hRow"><div><h2>ПРОМОКОД</h2><div class="sub">Введи код и забери награду</div></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="profilePromoInput" type="text" maxlength="40" autocomplete="off" placeholder="ВВЕДИ ПРОМОКОД" style="flex:1;min-width:150px;text-transform:uppercase"><button class="btn primary" type="button" data-promo-redeem>АКТИВИРОВАТЬ</button></div><div class="mut" style="margin-top:9px;font-size:10px">Каждый промокод можно активировать только один раз на аккаунт.</div></div><div class="card glass" style="margin-top:16px"><div class="hRow"><div><h2>ИСТОРИЯ ОНЛАЙН-МАТЧЕЙ</h2><div class="sub">Последние 30 результатов</div></div><span class="tag">' + history.length + ' / 30</span></div><div class="historyVList" id="profileHistoryHost">' + (history.length ? "" : '<div class="mut">Онлайн-матчей пока нет.</div>') + "</div></div>";
   if (history.length) {
     mountVirtualGrid({
       container: $("#profileHistoryHost"),
@@ -20237,6 +20253,25 @@ function initProfileEvents() {
     }
     if (e.target.closest("[data-open-frames]")) {
       renderProfileFrames();
+      return;
+    }
+    const promoButton = e.target.closest("[data-promo-redeem]");
+    if (promoButton) {
+      const input = document.getElementById("profilePromoInput");
+      const code = String(input?.value || "").trim();
+      if (!code) { say2("ВВЕДИ ПРОМОКОД"); return; }
+      promoButton.disabled = true;
+      try {
+        const result = await cloudRedeemPromo(code);
+        const rewardParts = Object.entries(result.rewards || {}).map(([key, value]) => key === "characterId" ? String(value) : key === "characterAlreadyOwned" ? "персонаж уже есть" : "+" + Number(value).toLocaleString("ru-RU") + " " + ({ coins: "монет", crystals: "кристаллов", meteors: "метеоров", accountXp: "XP" }[key] || key));
+        if (input) input.value = "";
+        say2("ПРОМОКОД АКТИВИРОВАН · " + (rewardParts.join(" · ") || "НАГРАДА ПОЛУЧЕНА"));
+        renderProfile();
+      } catch (error) {
+        say2(error.message || "ОШИБКА АКТИВАЦИИ");
+      } finally {
+        if (promoButton.isConnected) promoButton.disabled = false;
+      }
       return;
     }
     const b = e.target.closest("[data-frame-action]");
