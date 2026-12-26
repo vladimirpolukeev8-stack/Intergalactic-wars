@@ -36,7 +36,7 @@ test("profile frame purchases and equip actions require server-owned state", () 
 
 test("character crate preserves the configured secret drop and pity distribution", () => {
   assert.match(source, /const secretDrop = randomUnit\(\) < 0\.003/);
-  assert.match(source, /secretDrop \? 6 : roll < 49\.7 \? 1 : roll < 84\.7 \? 2 : roll < 94\.7 \? 3 : roll < 98\.7 \? 4 : 5/);
+  assert.match(source, /secretDrop \? 6 : roll < 65 \? 1 : roll < 90 \? 2 : roll < 97 \? 3 : roll < 99 \? 4 : 5/);
   assert.match(source, /applyCharacterCratePity\(rolledRarity, profile\.sinceEpic, profile\.sinceLeg\)/);
   assert.match(pityRules, /if \(rarity !== 6\)/);
 });
@@ -82,4 +82,15 @@ test("pity helper is imported and UI retries re-enable the upgrade button", () =
   assert.match(handler, /try \{/);
   assert.match(handler, /finally \{/);
   assert.match(handler, /if \(b\.isConnected\) b\.disabled = false/);
+});
+
+test("profile promo redemption is server-side and visible in the profile", () => {
+  assert.match(source, /url\\.pathname === "\\/profile\\/promo\\/redeem"/);
+  assert.match(source, /UNIQUE\\(code,telegram_id\\)/);
+  assert.match(source, /promo_redemptions/);
+  assert.match(source, /rewards\\.meteors/);
+  assert.match(source, /rewards\\.characterId/);
+  assert.match(client, /id="profilePromoInput"/);
+  assert.match(client, /data-promo-redeem/);
+  assert.match(client, /cloudRedeemPromo\\(code\\)/);
 });
