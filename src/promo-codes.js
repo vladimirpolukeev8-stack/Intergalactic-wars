@@ -12,11 +12,12 @@ export function getPromoDefinition(value, now = Date.now()) {
   const code = normalizePromoCode(value);
   if (!code) return { ok: false, reason: "invalid_code" };
   const definition = PROMO_CODES[code];
-  if (!definition) return { ok: false, reason: "not_found" };
+  if (definition === undefined) return { ok: false, reason: "not_found" };
+  if (!definition || typeof definition !== "object" || Array.isArray(definition)) return { ok: false, reason: "invalid_definition" };
   if (!Number.isSafeInteger(now) || now <= 0) return { ok: false, reason: "invalid_time" };
-  const expiresAt = Number(definition.expiresAt) || 0;
-  const maxUses = Number(definition.maxUses) || 0;
+  const expiresAt = definition.expiresAt === undefined ? 0 : Number(definition.expiresAt);
+  const maxUses = definition.maxUses === undefined ? 0 : Number(definition.maxUses);
+  if (!Number.isSafeInteger(expiresAt) || expiresAt < 0 || !Number.isSafeInteger(maxUses) || maxUses < 0) return { ok: false, reason: "invalid_definition" };
   if (expiresAt > 0 && now > expiresAt) return { ok: false, reason: "expired" };
-  if (maxUses < 0 || !Number.isSafeInteger(maxUses)) return { ok: false, reason: "invalid_definition" };
   return { ok: true, code, definition };
 }
